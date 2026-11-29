@@ -31,19 +31,37 @@
         "name": "Schematic1",
         "board": "2bd83290c98510fa",
         "source": "",
-        "version": "1795656789042",
-        "updateTime": 1795656789042
+        "version": "1795925281404",
+        "updateTime": 1795925281404
       }
     },
     "sheets": {
+      "7e021ddef95c7a30": {
+        "uuid": "7e021ddef95c7a30",
+        "title": "接口",
+        "schematic_uuid": "fafc34b8fd779f75",
+        "zIndex": 3,
+        "source": "",
+        "version": "1795925281404",
+        "updateTime": 1795925281404
+      },
+      "d4aa9c6b4a8063c9": {
+        "uuid": "d4aa9c6b4a8063c9",
+        "title": "控制芯片",
+        "schematic_uuid": "fafc34b8fd779f75",
+        "zIndex": 2,
+        "source": "",
+        "version": "1795873206274",
+        "updateTime": 1795873206274
+      },
       "b27981605fb893c9": {
         "uuid": "b27981605fb893c9",
         "title": "电源输入",
         "schematic_uuid": "fafc34b8fd779f75",
         "zIndex": 1,
         "source": "",
-        "version": "1795656789042",
-        "updateTime": 1795656789042
+        "version": "1795922278646",
+        "updateTime": 1795922278646
       }
     },
     "pcbs": {
