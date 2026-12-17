@@ -1,0 +1,1275 @@
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccb9JS8f.s 			page 1
+
+
+   1              		.cpu cortex-m3
+   2              		.arch armv7-m
+   3              		.fpu softvfp
+   4              		.eabi_attribute 20, 1
+   5              		.eabi_attribute 21, 1
+   6              		.eabi_attribute 23, 3
+   7              		.eabi_attribute 24, 1
+   8              		.eabi_attribute 25, 1
+   9              		.eabi_attribute 26, 1
+  10              		.eabi_attribute 30, 1
+  11              		.eabi_attribute 34, 1
+  12              		.eabi_attribute 18, 4
+  13              		.file	"excavator_app.c"
+  14              		.text
+  15              	.Ltext0:
+  16              		.cfi_sections	.debug_frame
+  17              		.file 1 "Modules/excavator_app.c"
+  18              		.section	.text.check_power_channels_ready,"ax",%progbits
+  19              		.align	1
+  20              		.syntax unified
+  21              		.thumb
+  22              		.thumb_func
+  24              	check_power_channels_ready:
+  25              	.LFB67:
+   1:Modules/excavator_app.c **** /**
+   2:Modules/excavator_app.c ****  ******************************************************************************
+   3:Modules/excavator_app.c ****  * @file    excavator_app.c
+   4:Modules/excavator_app.c ****  * @brief   挖掘机主控顶层应用调度、云台控制与电气安全自检实现
+   5:Modules/excavator_app.c ****  ******************************************************************************
+   6:Modules/excavator_app.c ****  */
+   7:Modules/excavator_app.c **** 
+   8:Modules/excavator_app.c **** #include "excavator_app.h"
+   9:Modules/excavator_app.c **** #include "excavator_cmd.h"
+  10:Modules/excavator_app.c **** #include "excavator_ui.h"
+  11:Modules/excavator_app.c **** #include "ps2_controller.h"
+  12:Modules/excavator_app.c **** #include "oled_ssd1306.h"
+  13:Modules/excavator_app.c **** #include "chassis_control.h"
+  14:Modules/excavator_app.c **** #include "turret_motor.h"
+  15:Modules/excavator_app.c **** #include "arm_control.h"
+  16:Modules/excavator_app.c **** #include "tim.h"
+  17:Modules/excavator_app.c **** #include "main.h"
+  18:Modules/excavator_app.c **** 
+  19:Modules/excavator_app.c **** static PS2_State_t s_ps2;
+  20:Modules/excavator_app.c **** static uint32_t    s_last_ctrl_tick = 0U;
+  21:Modules/excavator_app.c **** static uint32_t    s_last_ui_tick   = 0U;
+  22:Modules/excavator_app.c **** static int16_t     s_turret_speed   = 0;
+  23:Modules/excavator_app.c **** static bool        s_was_lost       = false;
+  24:Modules/excavator_app.c **** 
+  25:Modules/excavator_app.c **** /**
+  26:Modules/excavator_app.c ****  * @brief 检测 2 路履带电机、1 路云台电机、3 路电推杆对应的硬件定时器与 
+  27:Modules/excavator_app.c ****  * @note  【硬件说明】
+  28:Modules/excavator_app.c ****  *        紫色 D24A (TB6612) 模块没有电流/故障回传引脚，因此单片机层面主要�
+  29:Modules/excavator_app.c ****  *          - TIM3（左/右履带、云台、丝杆1）与 TIM4（丝杆2、丝杆3）定时器已
+  30:Modules/excavator_app.c ****  *          - TIM1/TIM2（左右履带编码器）已使能计数
+  31:Modules/excavator_app.c ****  *        以及通过 PS2 SPI 协议真实双向检测手柄信号！
+  32:Modules/excavator_app.c ****  */
+  33:Modules/excavator_app.c **** static bool check_power_channels_ready(void)
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccb9JS8f.s 			page 2
+
+
+  34:Modules/excavator_app.c **** {
+  26              		.loc 1 34 1 view -0
+  27              		.cfi_startproc
+  28              		@ args = 0, pretend = 0, frame = 0
+  29              		@ frame_needed = 0, uses_anonymous_args = 0
+  30              		@ link register save eliminated.
+  35:Modules/excavator_app.c ****     bool tim3_on = ((TIM3->CR1 & TIM_CR1_CEN) != 0U);
+  31              		.loc 1 35 5 view .LVU1
+  32              		.loc 1 35 26 is_stmt 0 view .LVU2
+  33 0000 0F4B     		ldr	r3, .L7
+  34 0002 1868     		ldr	r0, [r3]
+  35              	.LVL0:
+  36:Modules/excavator_app.c ****     bool tim4_on = ((TIM4->CR1 & TIM_CR1_CEN) != 0U);
+  36              		.loc 1 36 5 is_stmt 1 view .LVU3
+  37              		.loc 1 36 26 is_stmt 0 view .LVU4
+  38 0004 03F58063 		add	r3, r3, #1024
+  39 0008 1B68     		ldr	r3, [r3]
+  40              		.loc 1 36 32 view .LVU5
+  41 000a 03F00103 		and	r3, r3, #1
+  42              	.LVL1:
+  37:Modules/excavator_app.c ****     bool enc1_on = ((TIM1->CR1 & TIM_CR1_CEN) != 0U);
+  43              		.loc 1 37 5 is_stmt 1 view .LVU6
+  44              		.loc 1 37 26 is_stmt 0 view .LVU7
+  45 000e 0D4A     		ldr	r2, .L7+4
+  46 0010 1268     		ldr	r2, [r2]
+  47              		.loc 1 37 32 view .LVU8
+  48 0012 02F00102 		and	r2, r2, #1
+  49              	.LVL2:
+  38:Modules/excavator_app.c ****     bool enc2_on = ((TIM2->CR1 & TIM_CR1_CEN) != 0U);
+  50              		.loc 1 38 5 is_stmt 1 view .LVU9
+  51              		.loc 1 38 26 is_stmt 0 view .LVU10
+  52 0016 4FF08041 		mov	r1, #1073741824
+  53 001a 0968     		ldr	r1, [r1]
+  54              		.loc 1 38 32 view .LVU11
+  55 001c 01F00101 		and	r1, r1, #1
+  56              	.LVL3:
+  39:Modules/excavator_app.c ****     return (tim3_on && tim4_on && enc1_on && enc2_on);
+  57              		.loc 1 39 5 is_stmt 1 view .LVU12
+  58              		.loc 1 39 43 is_stmt 0 view .LVU13
+  59 0020 10F0010F 		tst	r0, #1
+  60 0024 04D0     		beq	.L3
+  61              		.loc 1 39 21 discriminator 1 view .LVU14
+  62 0026 2BB1     		cbz	r3, .L4
+  63              		.loc 1 39 32 discriminator 3 view .LVU15
+  64 0028 32B1     		cbz	r2, .L5
+  65              		.loc 1 39 43 discriminator 5 view .LVU16
+  66 002a 39B9     		cbnz	r1, .L6
+  67              		.loc 1 39 43 discriminator 8 view .LVU17
+  68 002c 0020     		movs	r0, #0
+  69              	.LVL4:
+  70              		.loc 1 39 43 discriminator 8 view .LVU18
+  71 002e 7047     		bx	lr
+  72              	.LVL5:
+  73              	.L3:
+  74              		.loc 1 39 43 discriminator 8 view .LVU19
+  75 0030 0020     		movs	r0, #0
+  76              	.LVL6:
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccb9JS8f.s 			page 3
+
+
+  77              		.loc 1 39 43 discriminator 8 view .LVU20
+  78 0032 7047     		bx	lr
+  79              	.LVL7:
+  80              	.L4:
+  81              		.loc 1 39 43 discriminator 8 view .LVU21
+  82 0034 0020     		movs	r0, #0
+  83              	.LVL8:
+  84              		.loc 1 39 43 discriminator 8 view .LVU22
+  85 0036 7047     		bx	lr
+  86              	.LVL9:
+  87              	.L5:
+  88              		.loc 1 39 43 discriminator 8 view .LVU23
+  89 0038 0020     		movs	r0, #0
+  90              	.LVL10:
+  91              		.loc 1 39 43 discriminator 8 view .LVU24
+  92 003a 7047     		bx	lr
+  93              	.LVL11:
+  94              	.L6:
+  95              		.loc 1 39 43 discriminator 7 view .LVU25
+  96 003c 0120     		movs	r0, #1
+  97              	.LVL12:
+  40:Modules/excavator_app.c **** }
+  98              		.loc 1 40 1 view .LVU26
+  99 003e 7047     		bx	lr
+ 100              	.L8:
+ 101              		.align	2
+ 102              	.L7:
+ 103 0040 00040040 		.word	1073742848
+ 104 0044 002C0140 		.word	1073818624
+ 105              		.cfi_endproc
+ 106              	.LFE67:
+ 108              		.section	.text.ExcavatorApp_Init,"ax",%progbits
+ 109              		.align	1
+ 110              		.global	ExcavatorApp_Init
+ 111              		.syntax unified
+ 112              		.thumb
+ 113              		.thumb_func
+ 115              	ExcavatorApp_Init:
+ 116              	.LFB68:
+  41:Modules/excavator_app.c **** 
+  42:Modules/excavator_app.c **** void ExcavatorApp_Init(void)
+  43:Modules/excavator_app.c **** {
+ 117              		.loc 1 43 1 is_stmt 1 view -0
+ 118              		.cfi_startproc
+ 119              		@ args = 0, pretend = 0, frame = 0
+ 120              		@ frame_needed = 0, uses_anonymous_args = 0
+ 121 0000 F8B5     		push	{r3, r4, r5, r6, r7, lr}
+ 122              	.LCFI0:
+ 123              		.cfi_def_cfa_offset 24
+ 124              		.cfi_offset 3, -24
+ 125              		.cfi_offset 4, -20
+ 126              		.cfi_offset 5, -16
+ 127              		.cfi_offset 6, -12
+ 128              		.cfi_offset 7, -8
+ 129              		.cfi_offset 14, -4
+  44:Modules/excavator_app.c ****     /* 1. 初始化 OLED 并立即点亮显示复古 "STARTING UP" 画面 */
+  45:Modules/excavator_app.c ****     OLED_Init();
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccb9JS8f.s 			page 4
+
+
+ 130              		.loc 1 45 5 view .LVU28
+ 131 0002 FFF7FEFF 		bl	OLED_Init
+ 132              	.LVL13:
+  46:Modules/excavator_app.c ****     ExcavatorUI_ShowStartingUp(15U, false, false, true);
+ 133              		.loc 1 46 5 view .LVU29
+ 134 0006 0123     		movs	r3, #1
+ 135 0008 0022     		movs	r2, #0
+ 136 000a 1146     		mov	r1, r2
+ 137 000c 0F20     		movs	r0, #15
+ 138 000e FFF7FEFF 		bl	ExcavatorUI_ShowStartingUp
+ 139              	.LVL14:
+  47:Modules/excavator_app.c **** 
+  48:Modules/excavator_app.c ****     /* 2. 初始化全部底层动力模块、串口/蓝牙指令接口、底盘与挖臂逻辑、P
+  49:Modules/excavator_app.c ****     ExcavatorCmd_Init();
+ 140              		.loc 1 49 5 view .LVU30
+ 141 0012 FFF7FEFF 		bl	ExcavatorCmd_Init
+ 142              	.LVL15:
+  50:Modules/excavator_app.c ****     Chassis_Init();
+ 143              		.loc 1 50 5 view .LVU31
+ 144 0016 FFF7FEFF 		bl	Chassis_Init
+ 145              	.LVL16:
+  51:Modules/excavator_app.c ****     ArmControl_Init();
+ 146              		.loc 1 51 5 view .LVU32
+ 147 001a FFF7FEFF 		bl	ArmControl_Init
+ 148              	.LVL17:
+  52:Modules/excavator_app.c ****     PS2_Init();
+ 149              		.loc 1 52 5 view .LVU33
+ 150 001e FFF7FEFF 		bl	PS2_Init
+ 151              	.LVL18:
+  53:Modules/excavator_app.c **** 
+  54:Modules/excavator_app.c ****     bool hw_ok  = check_power_channels_ready();
+ 152              		.loc 1 54 5 view .LVU34
+ 153              		.loc 1 54 19 is_stmt 0 view .LVU35
+ 154 0022 FFF7FEFF 		bl	check_power_channels_ready
+ 155              	.LVL19:
+ 156 0026 0446     		mov	r4, r0
+ 157              	.LVL20:
+  55:Modules/excavator_app.c ****     bool ps2_ok = false;
+ 158              		.loc 1 55 5 is_stmt 1 view .LVU36
+  56:Modules/excavator_app.c **** 
+  57:Modules/excavator_app.c ****     ExcavatorUI_ShowStartingUp(55U, hw_ok, false, false);
+ 159              		.loc 1 57 5 view .LVU37
+ 160 0028 0023     		movs	r3, #0
+ 161 002a 1A46     		mov	r2, r3
+ 162 002c 0146     		mov	r1, r0
+ 163 002e 3720     		movs	r0, #55
+ 164              	.LVL21:
+ 165              		.loc 1 57 5 is_stmt 0 view .LVU38
+ 166 0030 FFF7FEFF 		bl	ExcavatorUI_ShowStartingUp
+ 167              	.LVL22:
+  58:Modules/excavator_app.c **** 
+  59:Modules/excavator_app.c ****     /*
+  60:Modules/excavator_app.c ****      * 3. 电气安全开机自检：
+  61:Modules/excavator_app.c ****      *    持续轮询直到所有动力通道就绪 且 收到来自 PS2 手柄的有效信号（0
+  62:Modules/excavator_app.c ****      *    等待期间依然允许 USB/蓝牙串口指令响应，并闪烁板载 DEBUG_LED (PC13) 
+  63:Modules/excavator_app.c ****      */
+  64:Modules/excavator_app.c ****     uint32_t blink_tick = HAL_GetTick();
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccb9JS8f.s 			page 5
+
+
+ 168              		.loc 1 64 5 is_stmt 1 view .LVU39
+ 169              		.loc 1 64 27 is_stmt 0 view .LVU40
+ 170 0034 FFF7FEFF 		bl	HAL_GetTick
+ 171              	.LVL23:
+ 172 0038 0646     		mov	r6, r0
+ 173              	.LVL24:
+  65:Modules/excavator_app.c ****     bool     blink      = true;
+ 174              		.loc 1 65 5 is_stmt 1 view .LVU41
+  66:Modules/excavator_app.c **** 
+  67:Modules/excavator_app.c ****     while (!(hw_ok && ps2_ok))
+ 175              		.loc 1 67 5 view .LVU42
+  65:Modules/excavator_app.c ****     bool     blink      = true;
+ 176              		.loc 1 65 14 is_stmt 0 view .LVU43
+ 177 003a 0127     		movs	r7, #1
+  55:Modules/excavator_app.c **** 
+ 178              		.loc 1 55 10 view .LVU44
+ 179 003c 0025     		movs	r5, #0
+ 180              		.loc 1 67 11 view .LVU45
+ 181 003e 10E0     		b	.L10
+ 182              	.LVL25:
+ 183              	.L13:
+  68:Modules/excavator_app.c ****     {
+  69:Modules/excavator_app.c ****         ExcavatorCmd_Poll();
+ 184              		.loc 1 69 9 is_stmt 1 view .LVU46
+ 185 0040 FFF7FEFF 		bl	ExcavatorCmd_Poll
+ 186              	.LVL26:
+  70:Modules/excavator_app.c **** 
+  71:Modules/excavator_app.c ****         hw_ok  = check_power_channels_ready();
+ 187              		.loc 1 71 9 view .LVU47
+ 188              		.loc 1 71 18 is_stmt 0 view .LVU48
+ 189 0044 FFF7FEFF 		bl	check_power_channels_ready
+ 190              	.LVL27:
+ 191 0048 0446     		mov	r4, r0
+ 192              	.LVL28:
+  72:Modules/excavator_app.c ****         ps2_ok = PS2_Poll(&s_ps2);
+ 193              		.loc 1 72 9 is_stmt 1 view .LVU49
+ 194              		.loc 1 72 18 is_stmt 0 view .LVU50
+ 195 004a 2448     		ldr	r0, .L17
+ 196 004c FFF7FEFF 		bl	PS2_Poll
+ 197              	.LVL29:
+ 198 0050 0546     		mov	r5, r0
+ 199              	.LVL30:
+  73:Modules/excavator_app.c **** 
+  74:Modules/excavator_app.c ****         if ((HAL_GetTick() - blink_tick) >= 250U)
+ 200              		.loc 1 74 9 is_stmt 1 view .LVU51
+ 201              		.loc 1 74 14 is_stmt 0 view .LVU52
+ 202 0052 FFF7FEFF 		bl	HAL_GetTick
+ 203              	.LVL31:
+ 204              		.loc 1 74 28 discriminator 1 view .LVU53
+ 205 0056 831B     		subs	r3, r0, r6
+ 206              		.loc 1 74 12 discriminator 1 view .LVU54
+ 207 0058 F92B     		cmp	r3, #249
+ 208 005a 2BD8     		bhi	.L16
+ 209              	.L11:
+  75:Modules/excavator_app.c ****         {
+  76:Modules/excavator_app.c ****             blink_tick = HAL_GetTick();
+  77:Modules/excavator_app.c ****             blink = !blink;
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccb9JS8f.s 			page 6
+
+
+  78:Modules/excavator_app.c ****             HAL_GPIO_TogglePin(DEBUG_LED_GPIO_Port, DEBUG_LED_Pin);
+  79:Modules/excavator_app.c ****             ExcavatorUI_ShowStartingUp(ps2_ok ? 100U : 75U, hw_ok, ps2_ok, blink);
+  80:Modules/excavator_app.c ****         }
+  81:Modules/excavator_app.c **** 
+  82:Modules/excavator_app.c ****         HAL_Delay(20U);
+ 210              		.loc 1 82 9 is_stmt 1 view .LVU55
+ 211 005c 1420     		movs	r0, #20
+ 212 005e FFF7FEFF 		bl	HAL_Delay
+ 213              	.LVL32:
+ 214              	.L10:
+  67:Modules/excavator_app.c ****     {
+ 215              		.loc 1 67 12 view .LVU56
+ 216 0062 002C     		cmp	r4, #0
+ 217 0064 ECD0     		beq	.L13
+  67:Modules/excavator_app.c ****     {
+ 218              		.loc 1 67 12 is_stmt 0 discriminator 1 view .LVU57
+ 219 0066 002D     		cmp	r5, #0
+ 220 0068 EAD0     		beq	.L13
+  83:Modules/excavator_app.c ****     }
+  84:Modules/excavator_app.c **** 
+  85:Modules/excavator_app.c ****     /* 4. 全部信号检测通过：进度条拉满 -> 闪屏一次 -> 显示 "RUN AS USUAL, STAND
+  86:Modules/excavator_app.c ****     ExcavatorUI_ShowStartingUp(100U, true, true, false);
+ 221              		.loc 1 86 5 is_stmt 1 view .LVU58
+ 222 006a 0023     		movs	r3, #0
+ 223 006c 0122     		movs	r2, #1
+ 224 006e 1146     		mov	r1, r2
+ 225 0070 6420     		movs	r0, #100
+ 226 0072 FFF7FEFF 		bl	ExcavatorUI_ShowStartingUp
+ 227              	.LVL33:
+  87:Modules/excavator_app.c ****     HAL_Delay(200U);
+ 228              		.loc 1 87 5 view .LVU59
+ 229 0076 C820     		movs	r0, #200
+ 230 0078 FFF7FEFF 		bl	HAL_Delay
+ 231              	.LVL34:
+  88:Modules/excavator_app.c ****     ExcavatorUI_ShowReadyFlash();
+ 232              		.loc 1 88 5 view .LVU60
+ 233 007c FFF7FEFF 		bl	ExcavatorUI_ShowReadyFlash
+ 234              	.LVL35:
+  89:Modules/excavator_app.c **** 
+  90:Modules/excavator_app.c ****     /* 5. 默认进入 P 挡待命 */
+  91:Modules/excavator_app.c ****     Chassis_ForcePark();
+ 235              		.loc 1 91 5 view .LVU61
+ 236 0080 FFF7FEFF 		bl	Chassis_ForcePark
+ 237              	.LVL36:
+  92:Modules/excavator_app.c ****     TurretMotor_Stop();
+ 238              		.loc 1 92 5 view .LVU62
+ 239 0084 FFF7FEFF 		bl	TurretMotor_Stop
+ 240              	.LVL37:
+  93:Modules/excavator_app.c ****     ArmControl_EmergencyStop();
+ 241              		.loc 1 93 5 view .LVU63
+ 242 0088 FFF7FEFF 		bl	ArmControl_EmergencyStop
+ 243              	.LVL38:
+  94:Modules/excavator_app.c ****     HAL_GPIO_WritePin(DEBUG_LED_GPIO_Port, DEBUG_LED_Pin, GPIO_PIN_SET);
+ 244              		.loc 1 94 5 view .LVU64
+ 245 008c 0122     		movs	r2, #1
+ 246 008e 4FF40051 		mov	r1, #8192
+ 247 0092 1348     		ldr	r0, .L17+4
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccb9JS8f.s 			page 7
+
+
+ 248 0094 FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 249              	.LVL39:
+  95:Modules/excavator_app.c **** 
+  96:Modules/excavator_app.c ****     s_turret_speed   = 0;
+ 250              		.loc 1 96 5 view .LVU65
+ 251              		.loc 1 96 22 is_stmt 0 view .LVU66
+ 252 0098 0023     		movs	r3, #0
+ 253 009a 124A     		ldr	r2, .L17+8
+ 254 009c 1380     		strh	r3, [r2]	@ movhi
+  97:Modules/excavator_app.c ****     s_was_lost       = false;
+ 255              		.loc 1 97 5 is_stmt 1 view .LVU67
+ 256              		.loc 1 97 22 is_stmt 0 view .LVU68
+ 257 009e 124A     		ldr	r2, .L17+12
+ 258 00a0 1370     		strb	r3, [r2]
+  98:Modules/excavator_app.c ****     s_last_ctrl_tick = HAL_GetTick();
+ 259              		.loc 1 98 5 is_stmt 1 view .LVU69
+ 260              		.loc 1 98 24 is_stmt 0 view .LVU70
+ 261 00a2 FFF7FEFF 		bl	HAL_GetTick
+ 262              	.LVL40:
+ 263              		.loc 1 98 22 discriminator 1 view .LVU71
+ 264 00a6 114B     		ldr	r3, .L17+16
+ 265 00a8 1860     		str	r0, [r3]
+  99:Modules/excavator_app.c ****     s_last_ui_tick   = HAL_GetTick();
+ 266              		.loc 1 99 5 is_stmt 1 view .LVU72
+ 267              		.loc 1 99 24 is_stmt 0 view .LVU73
+ 268 00aa FFF7FEFF 		bl	HAL_GetTick
+ 269              	.LVL41:
+ 270              		.loc 1 99 22 discriminator 1 view .LVU74
+ 271 00ae 104B     		ldr	r3, .L17+20
+ 272 00b0 1860     		str	r0, [r3]
+ 100:Modules/excavator_app.c **** }
+ 273              		.loc 1 100 1 view .LVU75
+ 274 00b2 F8BD     		pop	{r3, r4, r5, r6, r7, pc}
+ 275              	.LVL42:
+ 276              	.L16:
+  76:Modules/excavator_app.c ****             blink = !blink;
+ 277              		.loc 1 76 13 is_stmt 1 view .LVU76
+  76:Modules/excavator_app.c ****             blink = !blink;
+ 278              		.loc 1 76 26 is_stmt 0 view .LVU77
+ 279 00b4 FFF7FEFF 		bl	HAL_GetTick
+ 280              	.LVL43:
+ 281 00b8 0646     		mov	r6, r0
+ 282              	.LVL44:
+  77:Modules/excavator_app.c ****             HAL_GPIO_TogglePin(DEBUG_LED_GPIO_Port, DEBUG_LED_Pin);
+ 283              		.loc 1 77 13 is_stmt 1 view .LVU78
+ 284 00ba 87F00107 		eor	r7, r7, #1
+ 285              	.LVL45:
+  78:Modules/excavator_app.c ****             ExcavatorUI_ShowStartingUp(ps2_ok ? 100U : 75U, hw_ok, ps2_ok, blink);
+ 286              		.loc 1 78 13 view .LVU79
+ 287 00be 4FF40051 		mov	r1, #8192
+ 288 00c2 0748     		ldr	r0, .L17+4
+ 289              	.LVL46:
+  78:Modules/excavator_app.c ****             ExcavatorUI_ShowStartingUp(ps2_ok ? 100U : 75U, hw_ok, ps2_ok, blink);
+ 290              		.loc 1 78 13 is_stmt 0 view .LVU80
+ 291 00c4 FFF7FEFF 		bl	HAL_GPIO_TogglePin
+ 292              	.LVL47:
+  79:Modules/excavator_app.c ****         }
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccb9JS8f.s 			page 8
+
+
+ 293              		.loc 1 79 13 is_stmt 1 view .LVU81
+ 294 00c8 35B1     		cbz	r5, .L14
+  79:Modules/excavator_app.c ****         }
+ 295              		.loc 1 79 13 is_stmt 0 discriminator 1 view .LVU82
+ 296 00ca 6420     		movs	r0, #100
+ 297              	.L12:
+  79:Modules/excavator_app.c ****         }
+ 298              		.loc 1 79 13 discriminator 4 view .LVU83
+ 299 00cc 3B46     		mov	r3, r7
+ 300 00ce 2A46     		mov	r2, r5
+ 301 00d0 2146     		mov	r1, r4
+ 302 00d2 FFF7FEFF 		bl	ExcavatorUI_ShowStartingUp
+ 303              	.LVL48:
+ 304 00d6 C1E7     		b	.L11
+ 305              	.L14:
+  79:Modules/excavator_app.c ****         }
+ 306              		.loc 1 79 13 discriminator 2 view .LVU84
+ 307 00d8 4B20     		movs	r0, #75
+ 308 00da F7E7     		b	.L12
+ 309              	.L18:
+ 310              		.align	2
+ 311              	.L17:
+ 312 00dc 00000000 		.word	s_ps2
+ 313 00e0 00100140 		.word	1073811456
+ 314 00e4 00000000 		.word	s_turret_speed
+ 315 00e8 00000000 		.word	s_was_lost
+ 316 00ec 00000000 		.word	s_last_ctrl_tick
+ 317 00f0 00000000 		.word	s_last_ui_tick
+ 318              		.cfi_endproc
+ 319              	.LFE68:
+ 321              		.section	.text.ExcavatorApp_Loop,"ax",%progbits
+ 322              		.align	1
+ 323              		.global	ExcavatorApp_Loop
+ 324              		.syntax unified
+ 325              		.thumb
+ 326              		.thumb_func
+ 328              	ExcavatorApp_Loop:
+ 329              	.LFB69:
+ 101:Modules/excavator_app.c **** 
+ 102:Modules/excavator_app.c **** void ExcavatorApp_Loop(void)
+ 103:Modules/excavator_app.c **** {
+ 330              		.loc 1 103 1 is_stmt 1 view -0
+ 331              		.cfi_startproc
+ 332              		@ args = 0, pretend = 0, frame = 0
+ 333              		@ frame_needed = 0, uses_anonymous_args = 0
+ 334 0000 70B5     		push	{r4, r5, r6, lr}
+ 335              	.LCFI1:
+ 336              		.cfi_def_cfa_offset 16
+ 337              		.cfi_offset 4, -16
+ 338              		.cfi_offset 5, -12
+ 339              		.cfi_offset 6, -8
+ 340              		.cfi_offset 14, -4
+ 104:Modules/excavator_app.c ****     uint32_t now = HAL_GetTick();
+ 341              		.loc 1 104 5 view .LVU86
+ 342              		.loc 1 104 20 is_stmt 0 view .LVU87
+ 343 0002 FFF7FEFF 		bl	HAL_GetTick
+ 344              	.LVL49:
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccb9JS8f.s 			page 9
+
+
+ 345 0006 0446     		mov	r4, r0
+ 346              	.LVL50:
+ 105:Modules/excavator_app.c **** 
+ 106:Modules/excavator_app.c ****     /* 1. 持续处理 USB / 蓝牙串口中断接收的文本指令 */
+ 107:Modules/excavator_app.c ****     ExcavatorCmd_Poll();
+ 347              		.loc 1 107 5 is_stmt 1 view .LVU88
+ 348 0008 FFF7FEFF 		bl	ExcavatorCmd_Poll
+ 349              	.LVL51:
+ 108:Modules/excavator_app.c **** 
+ 109:Modules/excavator_app.c ****     /* 2. 每 20ms (50Hz) 执行一次 PS2 手柄采样与整车运动控制 */
+ 110:Modules/excavator_app.c ****     if ((now - s_last_ctrl_tick) >= APP_CONTROL_PERIOD_MS)
+ 350              		.loc 1 110 5 view .LVU89
+ 351              		.loc 1 110 14 is_stmt 0 view .LVU90
+ 352 000c 4F4B     		ldr	r3, .L43
+ 353 000e 1D68     		ldr	r5, [r3]
+ 354 0010 651B     		subs	r5, r4, r5
+ 355              		.loc 1 110 8 view .LVU91
+ 356 0012 132D     		cmp	r5, #19
+ 357 0014 13D8     		bhi	.L40
+ 358              	.L20:
+ 111:Modules/excavator_app.c ****     {
+ 112:Modules/excavator_app.c ****         uint32_t dt = now - s_last_ctrl_tick;
+ 113:Modules/excavator_app.c ****         s_last_ctrl_tick = now;
+ 114:Modules/excavator_app.c **** 
+ 115:Modules/excavator_app.c ****         PS2_Poll(&s_ps2);
+ 116:Modules/excavator_app.c **** 
+ 117:Modules/excavator_app.c ****         if (!s_ps2.connected)
+ 118:Modules/excavator_app.c ****         {
+ 119:Modules/excavator_app.c ****             /*
+ 120:Modules/excavator_app.c ****              * 【电气安全失控保护 (Failsafe)】
+ 121:Modules/excavator_app.c ****              * 检测到 PS2 手柄信号丢失 -> 立刻切断所有 6 路电机/推杆输出！
+ 122:Modules/excavator_app.c ****              */
+ 123:Modules/excavator_app.c ****             Chassis_EmergencyStop();
+ 124:Modules/excavator_app.c ****             TurretMotor_Stop();
+ 125:Modules/excavator_app.c ****             ArmControl_EmergencyStop();
+ 126:Modules/excavator_app.c ****             s_turret_speed = 0;
+ 127:Modules/excavator_app.c ****             s_was_lost = true;
+ 128:Modules/excavator_app.c ****         }
+ 129:Modules/excavator_app.c ****         else
+ 130:Modules/excavator_app.c ****         {
+ 131:Modules/excavator_app.c ****             /* 信号从丢失状态恢复时，强制切回 P 挡，防止车子突然窜出！ */
+ 132:Modules/excavator_app.c ****             if (s_was_lost)
+ 133:Modules/excavator_app.c ****             {
+ 134:Modules/excavator_app.c ****                 Chassis_ForcePark();
+ 135:Modules/excavator_app.c ****                 s_was_lost = false;
+ 136:Modules/excavator_app.c ****             }
+ 137:Modules/excavator_app.c **** 
+ 138:Modules/excavator_app.c ****             /* --- A. 底盘 F1 挡位切换（方块=升档，叉号 X=降档，边沿单次触发
+ 139:Modules/excavator_app.c ****             if (PS2_JustPressed(&s_ps2, PS2_BTN_SQUARE))
+ 140:Modules/excavator_app.c ****             {
+ 141:Modules/excavator_app.c ****                 Chassis_ShiftUp();
+ 142:Modules/excavator_app.c ****             }
+ 143:Modules/excavator_app.c ****             if (PS2_JustPressed(&s_ps2, PS2_BTN_CROSS))
+ 144:Modules/excavator_app.c ****             {
+ 145:Modules/excavator_app.c ****                 Chassis_ShiftDown();
+ 146:Modules/excavator_app.c ****             }
+ 147:Modules/excavator_app.c **** 
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccb9JS8f.s 			page 10
+
+
+ 148:Modules/excavator_app.c ****             /* --- B. 底盘油门(RT)、刹车(LT) 与 左摇杆 X 轴差速转向 --- */
+ 149:Modules/excavator_app.c ****             Chassis_Update(PS2_IsHeld(&s_ps2, PS2_BTN_RT),
+ 150:Modules/excavator_app.c ****                            PS2_IsHeld(&s_ps2, PS2_BTN_LT),
+ 151:Modules/excavator_app.c ****                            s_ps2.lx);
+ 152:Modules/excavator_app.c **** 
+ 153:Modules/excavator_app.c ****             /*
+ 154:Modules/excavator_app.c ****              * --- C. 云台旋转控制（右摇杆 X 轴线性调速） ---
+ 155:Modules/excavator_app.c ****              * 约定（从上往下俯视）：
+ 156:Modules/excavator_app.c ****              *   - 右摇杆向右摆 (rx > 0) -> 云台顺时针旋转（正方向）
+ 157:Modules/excavator_app.c ****              *   - 右摇杆向左摆 (rx < 0) -> 云台逆时针旋转（负方向）
+ 158:Modules/excavator_app.c ****              * 由于 N20 电机倒插 + 双齿轮啮合，TurretMotor 内部已配置 TURRET_GEAR_
+ 159:Modules/excavator_app.c ****              * 当传入正值时电机自动逆时针转，从而带动云台顺时针转！
+ 160:Modules/excavator_app.c ****              */
+ 161:Modules/excavator_app.c ****             s_turret_speed = (int16_t)(((int32_t)s_ps2.rx * APP_TURRET_MAX_SPEED) / 1000);
+ 162:Modules/excavator_app.c ****             TurretMotor_SetSpeed(s_turret_speed);
+ 163:Modules/excavator_app.c **** 
+ 164:Modules/excavator_app.c ****             /* --- D. 挖臂三推杆协同控制（十字键上=抬起程序，十字键下=挖土
+ 165:Modules/excavator_app.c ****             ArmControl_Update(PS2_IsHeld(&s_ps2, PS2_BTN_UP),
+ 166:Modules/excavator_app.c ****                               PS2_IsHeld(&s_ps2, PS2_BTN_DOWN),
+ 167:Modules/excavator_app.c ****                               dt);
+ 168:Modules/excavator_app.c ****         }
+ 169:Modules/excavator_app.c ****     }
+ 170:Modules/excavator_app.c **** 
+ 171:Modules/excavator_app.c ****     /* 3. 每 100ms (10Hz) 刷新一次 80 年代复古 OLED 仪表盘 */
+ 172:Modules/excavator_app.c ****     if ((now - s_last_ui_tick) >= APP_UI_REFRESH_PERIOD_MS)
+ 359              		.loc 1 172 5 is_stmt 1 view .LVU92
+ 360              		.loc 1 172 14 is_stmt 0 view .LVU93
+ 361 0016 4E4B     		ldr	r3, .L43+4
+ 362 0018 1B68     		ldr	r3, [r3]
+ 363 001a E31A     		subs	r3, r4, r3
+ 364              		.loc 1 172 8 view .LVU94
+ 365 001c 632B     		cmp	r3, #99
+ 366 001e 0DD9     		bls	.L19
+ 173:Modules/excavator_app.c ****     {
+ 174:Modules/excavator_app.c ****         s_last_ui_tick = now;
+ 367              		.loc 1 174 9 is_stmt 1 view .LVU95
+ 368              		.loc 1 174 24 is_stmt 0 view .LVU96
+ 369 0020 4B4B     		ldr	r3, .L43+4
+ 370 0022 1C60     		str	r4, [r3]
+ 175:Modules/excavator_app.c **** 
+ 176:Modules/excavator_app.c ****         if (!s_ps2.connected)
+ 371              		.loc 1 176 9 is_stmt 1 view .LVU97
+ 372              		.loc 1 176 19 is_stmt 0 view .LVU98
+ 373 0024 4B4B     		ldr	r3, .L43+8
+ 374 0026 1B78     		ldrb	r3, [r3]	@ zero_extendqisi2
+ 375              		.loc 1 176 12 view .LVU99
+ 376 0028 002B     		cmp	r3, #0
+ 377 002a 40F08180 		bne	.L30
+ 378              	.LBB16:
+ 177:Modules/excavator_app.c ****         {
+ 178:Modules/excavator_app.c ****             bool blink = (((now / 300U) & 1U) != 0U);
+ 379              		.loc 1 178 13 is_stmt 1 view .LVU100
+ 380              		.loc 1 178 33 is_stmt 0 view .LVU101
+ 381 002e 4A48     		ldr	r0, .L43+12
+ 382 0030 A0FB0440 		umull	r4, r0, r0, r4
+ 383              	.LVL52:
+ 179:Modules/excavator_app.c ****             ExcavatorUI_ShowSignalLost(blink);
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccb9JS8f.s 			page 11
+
+
+ 384              		.loc 1 179 13 is_stmt 1 view .LVU102
+ 385 0034 C0F34010 		ubfx	r0, r0, #5, #1
+ 386              	.LVL53:
+ 387              		.loc 1 179 13 is_stmt 0 view .LVU103
+ 388 0038 FFF7FEFF 		bl	ExcavatorUI_ShowSignalLost
+ 389              	.LVL54:
+ 390              	.L19:
+ 391              		.loc 1 179 13 view .LVU104
+ 392              	.LBE16:
+ 180:Modules/excavator_app.c ****         }
+ 181:Modules/excavator_app.c ****         else
+ 182:Modules/excavator_app.c ****         {
+ 183:Modules/excavator_app.c ****             ExcavatorUI_RenderMain(Chassis_GetState(),
+ 184:Modules/excavator_app.c ****                                    ArmControl_GetState(),
+ 185:Modules/excavator_app.c ****                                    s_turret_speed,
+ 186:Modules/excavator_app.c ****                                    now);
+ 187:Modules/excavator_app.c ****         }
+ 188:Modules/excavator_app.c ****     }
+ 189:Modules/excavator_app.c **** }
+ 393              		.loc 1 189 1 view .LVU105
+ 394 003c 70BD     		pop	{r4, r5, r6, pc}
+ 395              	.LVL55:
+ 396              	.L40:
+ 397              	.LBB17:
+ 112:Modules/excavator_app.c ****         s_last_ctrl_tick = now;
+ 398              		.loc 1 112 9 is_stmt 1 view .LVU106
+ 113:Modules/excavator_app.c **** 
+ 399              		.loc 1 113 9 view .LVU107
+ 113:Modules/excavator_app.c **** 
+ 400              		.loc 1 113 26 is_stmt 0 view .LVU108
+ 401 003e 1C60     		str	r4, [r3]
+ 115:Modules/excavator_app.c **** 
+ 402              		.loc 1 115 9 is_stmt 1 view .LVU109
+ 403 0040 444E     		ldr	r6, .L43+8
+ 404 0042 3046     		mov	r0, r6
+ 405 0044 FFF7FEFF 		bl	PS2_Poll
+ 406              	.LVL56:
+ 117:Modules/excavator_app.c ****         {
+ 407              		.loc 1 117 9 view .LVU110
+ 117:Modules/excavator_app.c ****         {
+ 408              		.loc 1 117 19 is_stmt 0 view .LVU111
+ 409 0048 3378     		ldrb	r3, [r6]	@ zero_extendqisi2
+ 117:Modules/excavator_app.c ****         {
+ 410              		.loc 1 117 12 view .LVU112
+ 411 004a 03B3     		cbz	r3, .L41
+ 132:Modules/excavator_app.c ****             {
+ 412              		.loc 1 132 13 is_stmt 1 view .LVU113
+ 132:Modules/excavator_app.c ****             {
+ 413              		.loc 1 132 17 is_stmt 0 view .LVU114
+ 414 004c 434B     		ldr	r3, .L43+16
+ 415 004e 1B78     		ldrb	r3, [r3]	@ zero_extendqisi2
+ 132:Modules/excavator_app.c ****             {
+ 416              		.loc 1 132 16 view .LVU115
+ 417 0050 53BB     		cbnz	r3, .L42
+ 418              	.L22:
+ 139:Modules/excavator_app.c ****             {
+ 419              		.loc 1 139 13 is_stmt 1 view .LVU116
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccb9JS8f.s 			page 12
+
+
+ 420              	.LVL57:
+ 421              	.LBB18:
+ 422              	.LBI18:
+ 423              		.file 2 "Modules/ps2_controller.h"
+   1:Modules/ps2_controller.h **** /**
+   2:Modules/ps2_controller.h ****  ******************************************************************************
+   3:Modules/ps2_controller.h ****  * @file    ps2_controller.h
+   4:Modules/ps2_controller.h ****  * @brief   2.4GHz 无线 PS2 手柄驱动模块（软件模拟 SPI，主动断连检测）
+   5:Modules/ps2_controller.h ****  *
+   6:Modules/ps2_controller.h ****  * @note    【硬件对应关系（严格遵循 hardware.md）】
+   7:Modules/ps2_controller.h ****  *          - VCC : 3.3V（严禁接 5V！）
+   8:Modules/ps2_controller.h ****  *          - DAT (DI)  : PD0（上拉输入 GPIO_PULLUP）
+   9:Modules/ps2_controller.h ****  *          - CMD (DO)  : PD1（推挽输出）
+  10:Modules/ps2_controller.h ****  *          - CS  (ATT) : PD2（推挽输出，空闲高电平）
+  11:Modules/ps2_controller.h ****  *          - CLK       : PD3（推挽输出，空闲高电平）
+  12:Modules/ps2_controller.h ****  *
+  13:Modules/ps2_controller.h ****  *          【通信协议说明】
+  14:Modules/ps2_controller.h ****  *          PS2 手柄采用低位先行 (LSB First)、时钟空闲高电平、下降沿发送、
+  15:Modules/ps2_controller.h ****  *          上升沿采样的半双工同步串口（约 125~250kHz）。
+  16:Modules/ps2_controller.h ****  *          每次轮询发送 9 字节，其中：
+  17:Modules/ps2_controller.h ****  *            - 字节 1（模式 ID）：0x73 = 红灯模拟模式（摇杆线性有效），0x41 
+  18:Modules/ps2_controller.h ****  *            - 字节 2（握手字） ：必须等于 0x5A，否则说明手柄未连接或信号
+  19:Modules/ps2_controller.h ****  ******************************************************************************
+  20:Modules/ps2_controller.h ****  */
+  21:Modules/ps2_controller.h **** 
+  22:Modules/ps2_controller.h **** #ifndef __PS2_CONTROLLER_H
+  23:Modules/ps2_controller.h **** #define __PS2_CONTROLLER_H
+  24:Modules/ps2_controller.h **** 
+  25:Modules/ps2_controller.h **** #ifdef __cplusplus
+  26:Modules/ps2_controller.h **** extern "C" {
+  27:Modules/ps2_controller.h **** #endif
+  28:Modules/ps2_controller.h **** 
+  29:Modules/ps2_controller.h **** #include <stdint.h>
+  30:Modules/ps2_controller.h **** #include <stdbool.h>
+  31:Modules/ps2_controller.h **** #include <stddef.h>
+  32:Modules/ps2_controller.h **** 
+  33:Modules/ps2_controller.h **** /* 摇杆死区半径（原始值范围 0~255，中心约 128；偏移小于此值视为 0，防止
+  34:Modules/ps2_controller.h **** #define PS2_STICK_DEADZONE          (14)
+  35:Modules/ps2_controller.h **** 
+  36:Modules/ps2_controller.h **** /* 连续通信失败超时时间（毫秒）：超过此时间无合法 0x5A 握手即判定为 SI
+  37:Modules/ps2_controller.h **** #define PS2_SIGNAL_LOST_TIMEOUT_MS  (350U)
+  38:Modules/ps2_controller.h **** 
+  39:Modules/ps2_controller.h **** /* ==================== PS2 按键位掩码定义（16位，1=按下） ==================== */
+  40:Modules/ps2_controller.h **** #define PS2_BTN_SELECT      (1U << 0)
+  41:Modules/ps2_controller.h **** #define PS2_BTN_L3          (1U << 1)
+  42:Modules/ps2_controller.h **** #define PS2_BTN_R3          (1U << 2)
+  43:Modules/ps2_controller.h **** #define PS2_BTN_START       (1U << 3)
+  44:Modules/ps2_controller.h **** #define PS2_BTN_UP          (1U << 4)   /*!< 左十字键 上：挖土后抬起程序 */
+  45:Modules/ps2_controller.h **** #define PS2_BTN_RIGHT       (1U << 5)
+  46:Modules/ps2_controller.h **** #define PS2_BTN_DOWN        (1U << 6)   /*!< 左十字键 下：挖土程序 */
+  47:Modules/ps2_controller.h **** #define PS2_BTN_LEFT        (1U << 7)
+  48:Modules/ps2_controller.h **** #define PS2_BTN_L2          (1U << 8)   /*!< LT 键：刹车 */
+  49:Modules/ps2_controller.h **** #define PS2_BTN_R2          (1U << 9)   /*!< RT 键：油门 */
+  50:Modules/ps2_controller.h **** #define PS2_BTN_L1          (1U << 10)
+  51:Modules/ps2_controller.h **** #define PS2_BTN_R1          (1U << 11)
+  52:Modules/ps2_controller.h **** #define PS2_BTN_TRIANGLE    (1U << 12)  /*!< 三角键 */
+  53:Modules/ps2_controller.h **** #define PS2_BTN_CIRCLE      (1U << 13)  /*!< 圆圈键 */
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccb9JS8f.s 			page 13
+
+
+  54:Modules/ps2_controller.h **** #define PS2_BTN_CROSS       (1U << 14)  /*!< 叉号键 (X)：降档 */
+  55:Modules/ps2_controller.h **** #define PS2_BTN_SQUARE      (1U << 15)  /*!< 方块键：升档 */
+  56:Modules/ps2_controller.h **** 
+  57:Modules/ps2_controller.h **** /* 按键语义别名（方便上层代码阅读） */
+  58:Modules/ps2_controller.h **** #define PS2_BTN_RT          PS2_BTN_R2
+  59:Modules/ps2_controller.h **** #define PS2_BTN_LT          PS2_BTN_L2
+  60:Modules/ps2_controller.h **** 
+  61:Modules/ps2_controller.h **** /**
+  62:Modules/ps2_controller.h ****  * @brief PS2 手柄解析后的状态结构体
+  63:Modules/ps2_controller.h ****  */
+  64:Modules/ps2_controller.h **** typedef struct
+  65:Modules/ps2_controller.h **** {
+  66:Modules/ps2_controller.h ****     bool     connected;         /*!< true=信号正常，false=信号丢失 (SIGNAL LOST) */
+  67:Modules/ps2_controller.h ****     bool     analog_mode;       /*!< true=红灯模拟模式 (0x73)，false=数字模式 (0x41) */
+  68:Modules/ps2_controller.h ****     uint8_t  mode_id;           /*!< 原始模式字节 (0x73 / 0x41) */
+  69:Modules/ps2_controller.h **** 
+  70:Modules/ps2_controller.h ****     uint16_t buttons;           /*!< 当前按下的按键位掩码（1=按下） */
+  71:Modules/ps2_controller.h ****     uint16_t prev_buttons;      /*!< 上一周期的按键位掩码（用于边沿检测） */
+  72:Modules/ps2_controller.h ****     uint16_t pressed_edge;      /*!< 本周期“刚刚按下”的按键（上升沿，防连发�
+  73:Modules/ps2_controller.h **** 
+  74:Modules/ps2_controller.h ****     /* 归一化线性摇杆值：范围 [-1000, +1000]，已做死区滤除 */
+  75:Modules/ps2_controller.h ****     int16_t  lx;                /*!< 左摇杆 X 轴：负=向左，正=向右 */
+  76:Modules/ps2_controller.h ****     int16_t  ly;                /*!< 左摇杆 Y 轴：负=向上，正=向下 */
+  77:Modules/ps2_controller.h ****     int16_t  rx;                /*!< 右摇杆 X 轴：负=向左，正=向右 */
+  78:Modules/ps2_controller.h ****     int16_t  ry;                /*!< 右摇杆 Y 轴：负=向上，正=向下 */
+  79:Modules/ps2_controller.h **** 
+  80:Modules/ps2_controller.h ****     /* 原始摇杆 AD 值（0~255，便于调试） */
+  81:Modules/ps2_controller.h ****     uint8_t  raw_rx;
+  82:Modules/ps2_controller.h ****     uint8_t  raw_ry;
+  83:Modules/ps2_controller.h ****     uint8_t  raw_lx;
+  84:Modules/ps2_controller.h ****     uint8_t  raw_ly;
+  85:Modules/ps2_controller.h **** } PS2_State_t;
+  86:Modules/ps2_controller.h **** 
+  87:Modules/ps2_controller.h **** /**
+  88:Modules/ps2_controller.h ****  * @brief 初始化 PS2 手柄引脚并尝试配置进入模拟摇杆模式（红灯模式）
+  89:Modules/ps2_controller.h ****  */
+  90:Modules/ps2_controller.h **** void PS2_Init(void);
+  91:Modules/ps2_controller.h **** 
+  92:Modules/ps2_controller.h **** /**
+  93:Modules/ps2_controller.h ****  * @brief 周期性轮询一次 PS2 手柄数据（建议每 20ms 调用一次）
+  94:Modules/ps2_controller.h ****  * @param state 输出解析后的手柄状态结构体
+  95:Modules/ps2_controller.h ****  * @retval true 本次通信有效，false 本次通信失败
+  96:Modules/ps2_controller.h ****  */
+  97:Modules/ps2_controller.h **** bool PS2_Poll(PS2_State_t *state);
+  98:Modules/ps2_controller.h **** 
+  99:Modules/ps2_controller.h **** /**
+ 100:Modules/ps2_controller.h ****  * @brief 辅助查询：指定按键是否处于“按住”状态
+ 101:Modules/ps2_controller.h ****  */
+ 102:Modules/ps2_controller.h **** static inline bool PS2_IsHeld(const PS2_State_t *s, uint16_t btn_mask)
+ 103:Modules/ps2_controller.h **** {
+ 104:Modules/ps2_controller.h ****     return (s != NULL) && s->connected && ((s->buttons & btn_mask) != 0U);
+ 105:Modules/ps2_controller.h **** }
+ 106:Modules/ps2_controller.h **** 
+ 107:Modules/ps2_controller.h **** /**
+ 108:Modules/ps2_controller.h ****  * @brief 辅助查询：指定按键是否“刚刚按下”（单次触发，用于换挡等）
+ 109:Modules/ps2_controller.h ****  */
+ 110:Modules/ps2_controller.h **** static inline bool PS2_JustPressed(const PS2_State_t *s, uint16_t btn_mask)
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccb9JS8f.s 			page 14
+
+
+ 424              		.loc 2 110 20 view .LVU117
+ 425              	.LBB19:
+ 111:Modules/ps2_controller.h **** {
+ 112:Modules/ps2_controller.h ****     return (s != NULL) && s->connected && ((s->pressed_edge & btn_mask) != 0U);
+ 426              		.loc 2 112 5 view .LVU118
+ 427              		.loc 2 112 28 is_stmt 0 discriminator 1 view .LVU119
+ 428 0052 404B     		ldr	r3, .L43+8
+ 429 0054 1B78     		ldrb	r3, [r3]	@ zero_extendqisi2
+ 430              		.loc 2 112 24 discriminator 1 view .LVU120
+ 431 0056 33B1     		cbz	r3, .L23
+ 432              		.loc 2 112 46 discriminator 3 view .LVU121
+ 433 0058 3E4B     		ldr	r3, .L43+8
+ 434              		.loc 2 112 40 discriminator 3 view .LVU122
+ 435 005a B3F90830 		ldrsh	r3, [r3, #8]
+ 436 005e 002B     		cmp	r3, #0
+ 437 0060 01DA     		bge	.L23
+ 438              	.LVL58:
+ 439              		.loc 2 112 40 discriminator 3 view .LVU123
+ 440              	.LBE19:
+ 441              	.LBE18:
+ 141:Modules/excavator_app.c ****             }
+ 442              		.loc 1 141 17 is_stmt 1 view .LVU124
+ 443 0062 FFF7FEFF 		bl	Chassis_ShiftUp
+ 444              	.LVL59:
+ 445              	.L23:
+ 143:Modules/excavator_app.c ****             {
+ 446              		.loc 1 143 13 view .LVU125
+ 447              	.LBB20:
+ 448              	.LBI20:
+ 110:Modules/ps2_controller.h **** {
+ 449              		.loc 2 110 20 view .LVU126
+ 450              	.LBB21:
+ 451              		.loc 2 112 5 view .LVU127
+ 452              		.loc 2 112 28 is_stmt 0 discriminator 1 view .LVU128
+ 453 0066 3B4B     		ldr	r3, .L43+8
+ 454 0068 1B78     		ldrb	r3, [r3]	@ zero_extendqisi2
+ 455              		.loc 2 112 24 discriminator 1 view .LVU129
+ 456 006a 33B1     		cbz	r3, .L24
+ 457              		.loc 2 112 46 discriminator 3 view .LVU130
+ 458 006c 394B     		ldr	r3, .L43+8
+ 459 006e 1B89     		ldrh	r3, [r3, #8]
+ 460              		.loc 2 112 40 discriminator 3 view .LVU131
+ 461 0070 13F4804F 		tst	r3, #16384
+ 462 0074 01D0     		beq	.L24
+ 463              	.LVL60:
+ 464              		.loc 2 112 40 discriminator 3 view .LVU132
+ 465              	.LBE21:
+ 466              	.LBE20:
+ 145:Modules/excavator_app.c ****             }
+ 467              		.loc 1 145 17 is_stmt 1 view .LVU133
+ 468 0076 FFF7FEFF 		bl	Chassis_ShiftDown
+ 469              	.LVL61:
+ 470              	.L24:
+ 149:Modules/excavator_app.c ****                            PS2_IsHeld(&s_ps2, PS2_BTN_LT),
+ 471              		.loc 1 149 13 view .LVU134
+ 472              	.LBB22:
+ 473              	.LBI22:
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccb9JS8f.s 			page 15
+
+
+ 102:Modules/ps2_controller.h **** {
+ 474              		.loc 2 102 20 view .LVU135
+ 475              	.LBB23:
+ 104:Modules/ps2_controller.h **** }
+ 476              		.loc 2 104 5 view .LVU136
+ 104:Modules/ps2_controller.h **** }
+ 477              		.loc 2 104 28 is_stmt 0 discriminator 1 view .LVU137
+ 478 007a 364B     		ldr	r3, .L43+8
+ 479 007c 1B78     		ldrb	r3, [r3]	@ zero_extendqisi2
+ 104:Modules/ps2_controller.h **** }
+ 480              		.loc 2 104 24 discriminator 1 view .LVU138
+ 481 007e CBB1     		cbz	r3, .L31
+ 104:Modules/ps2_controller.h **** }
+ 482              		.loc 2 104 46 discriminator 3 view .LVU139
+ 483 0080 344A     		ldr	r2, .L43+8
+ 484 0082 9288     		ldrh	r2, [r2, #4]
+ 104:Modules/ps2_controller.h **** }
+ 485              		.loc 2 104 40 discriminator 3 view .LVU140
+ 486 0084 12F4007F 		tst	r2, #512
+ 487 0088 1DD1     		bne	.L32
+ 104:Modules/ps2_controller.h **** }
+ 488              		.loc 2 104 40 discriminator 6 view .LVU141
+ 489 008a 0020     		movs	r0, #0
+ 490 008c 13E0     		b	.L25
+ 491              	.LVL62:
+ 492              	.L41:
+ 104:Modules/ps2_controller.h **** }
+ 493              		.loc 2 104 40 discriminator 6 view .LVU142
+ 494              	.LBE23:
+ 495              	.LBE22:
+ 123:Modules/excavator_app.c ****             TurretMotor_Stop();
+ 496              		.loc 1 123 13 is_stmt 1 view .LVU143
+ 497 008e FFF7FEFF 		bl	Chassis_EmergencyStop
+ 498              	.LVL63:
+ 124:Modules/excavator_app.c ****             ArmControl_EmergencyStop();
+ 499              		.loc 1 124 13 view .LVU144
+ 500 0092 FFF7FEFF 		bl	TurretMotor_Stop
+ 501              	.LVL64:
+ 125:Modules/excavator_app.c ****             s_turret_speed = 0;
+ 502              		.loc 1 125 13 view .LVU145
+ 503 0096 FFF7FEFF 		bl	ArmControl_EmergencyStop
+ 504              	.LVL65:
+ 126:Modules/excavator_app.c ****             s_was_lost = true;
+ 505              		.loc 1 126 13 view .LVU146
+ 126:Modules/excavator_app.c ****             s_was_lost = true;
+ 506              		.loc 1 126 28 is_stmt 0 view .LVU147
+ 507 009a 314B     		ldr	r3, .L43+20
+ 508 009c 0022     		movs	r2, #0
+ 509 009e 1A80     		strh	r2, [r3]	@ movhi
+ 127:Modules/excavator_app.c ****         }
+ 510              		.loc 1 127 13 is_stmt 1 view .LVU148
+ 127:Modules/excavator_app.c ****         }
+ 511              		.loc 1 127 24 is_stmt 0 view .LVU149
+ 512 00a0 2E4B     		ldr	r3, .L43+16
+ 513 00a2 0122     		movs	r2, #1
+ 514 00a4 1A70     		strb	r2, [r3]
+ 515 00a6 B6E7     		b	.L20
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccb9JS8f.s 			page 16
+
+
+ 516              	.L42:
+ 134:Modules/excavator_app.c ****                 s_was_lost = false;
+ 517              		.loc 1 134 17 is_stmt 1 view .LVU150
+ 518 00a8 FFF7FEFF 		bl	Chassis_ForcePark
+ 519              	.LVL66:
+ 135:Modules/excavator_app.c ****             }
+ 520              		.loc 1 135 17 view .LVU151
+ 135:Modules/excavator_app.c ****             }
+ 521              		.loc 1 135 28 is_stmt 0 view .LVU152
+ 522 00ac 2B4B     		ldr	r3, .L43+16
+ 523 00ae 0022     		movs	r2, #0
+ 524 00b0 1A70     		strb	r2, [r3]
+ 525 00b2 CEE7     		b	.L22
+ 526              	.LVL67:
+ 527              	.L31:
+ 528              	.LBB26:
+ 529              	.LBB24:
+ 104:Modules/ps2_controller.h **** }
+ 530              		.loc 2 104 40 discriminator 6 view .LVU153
+ 531 00b4 0020     		movs	r0, #0
+ 532              	.L25:
+ 533              	.LVL68:
+ 104:Modules/ps2_controller.h **** }
+ 534              		.loc 2 104 40 discriminator 6 view .LVU154
+ 535              	.LBE24:
+ 536              	.LBE26:
+ 537              	.LBB27:
+ 538              	.LBI27:
+ 102:Modules/ps2_controller.h **** {
+ 539              		.loc 2 102 20 is_stmt 1 view .LVU155
+ 540              	.LBB28:
+ 104:Modules/ps2_controller.h **** }
+ 541              		.loc 2 104 5 view .LVU156
+ 104:Modules/ps2_controller.h **** }
+ 542              		.loc 2 104 24 is_stmt 0 discriminator 1 view .LVU157
+ 543 00b6 43B1     		cbz	r3, .L33
+ 104:Modules/ps2_controller.h **** }
+ 544              		.loc 2 104 46 discriminator 3 view .LVU158
+ 545 00b8 264B     		ldr	r3, .L43+8
+ 546 00ba 9B88     		ldrh	r3, [r3, #4]
+ 104:Modules/ps2_controller.h **** }
+ 547              		.loc 2 104 40 discriminator 3 view .LVU159
+ 548 00bc 13F4807F 		tst	r3, #256
+ 549 00c0 22D1     		bne	.L34
+ 104:Modules/ps2_controller.h **** }
+ 550              		.loc 2 104 40 discriminator 6 view .LVU160
+ 551 00c2 0021     		movs	r1, #0
+ 552 00c4 02E0     		b	.L26
+ 553              	.LVL69:
+ 554              	.L32:
+ 104:Modules/ps2_controller.h **** }
+ 555              		.loc 2 104 40 discriminator 6 view .LVU161
+ 556              	.LBE28:
+ 557              	.LBE27:
+ 558              	.LBB31:
+ 559              	.LBB25:
+ 104:Modules/ps2_controller.h **** }
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccb9JS8f.s 			page 17
+
+
+ 560              		.loc 2 104 40 discriminator 5 view .LVU162
+ 561 00c6 0120     		movs	r0, #1
+ 562 00c8 F5E7     		b	.L25
+ 563              	.LVL70:
+ 564              	.L33:
+ 104:Modules/ps2_controller.h **** }
+ 565              		.loc 2 104 40 discriminator 5 view .LVU163
+ 566              	.LBE25:
+ 567              	.LBE31:
+ 568              	.LBB32:
+ 569              	.LBB29:
+ 104:Modules/ps2_controller.h **** }
+ 570              		.loc 2 104 40 discriminator 6 view .LVU164
+ 571 00ca 0021     		movs	r1, #0
+ 572              	.L26:
+ 573              	.LVL71:
+ 104:Modules/ps2_controller.h **** }
+ 574              		.loc 2 104 40 discriminator 6 view .LVU165
+ 575              	.LBE29:
+ 576              	.LBE32:
+ 149:Modules/excavator_app.c ****                            PS2_IsHeld(&s_ps2, PS2_BTN_LT),
+ 577              		.loc 1 149 13 discriminator 2 view .LVU166
+ 578 00cc 214E     		ldr	r6, .L43+8
+ 579 00ce B6F90A20 		ldrsh	r2, [r6, #10]
+ 580 00d2 FFF7FEFF 		bl	Chassis_Update
+ 581              	.LVL72:
+ 161:Modules/excavator_app.c ****             TurretMotor_SetSpeed(s_turret_speed);
+ 582              		.loc 1 161 13 is_stmt 1 view .LVU167
+ 161:Modules/excavator_app.c ****             TurretMotor_SetSpeed(s_turret_speed);
+ 583              		.loc 1 161 55 is_stmt 0 view .LVU168
+ 584 00d6 B6F90E00 		ldrsh	r0, [r6, #14]
+ 161:Modules/excavator_app.c ****             TurretMotor_SetSpeed(s_turret_speed);
+ 585              		.loc 1 161 59 view .LVU169
+ 586 00da 4FF44873 		mov	r3, #800
+ 587 00de 03FB00F0 		mul	r0, r3, r0
+ 161:Modules/excavator_app.c ****             TurretMotor_SetSpeed(s_turret_speed);
+ 588              		.loc 1 161 83 view .LVU170
+ 589 00e2 204B     		ldr	r3, .L43+24
+ 590 00e4 83FB0023 		smull	r2, r3, r3, r0
+ 591 00e8 C017     		asrs	r0, r0, #31
+ 592 00ea C0EBA310 		rsb	r0, r0, r3, asr #6
+ 161:Modules/excavator_app.c ****             TurretMotor_SetSpeed(s_turret_speed);
+ 593              		.loc 1 161 30 view .LVU171
+ 594 00ee 00B2     		sxth	r0, r0
+ 161:Modules/excavator_app.c ****             TurretMotor_SetSpeed(s_turret_speed);
+ 595              		.loc 1 161 28 view .LVU172
+ 596 00f0 1B4B     		ldr	r3, .L43+20
+ 597 00f2 1880     		strh	r0, [r3]	@ movhi
+ 162:Modules/excavator_app.c **** 
+ 598              		.loc 1 162 13 is_stmt 1 view .LVU173
+ 599 00f4 FFF7FEFF 		bl	TurretMotor_SetSpeed
+ 600              	.LVL73:
+ 165:Modules/excavator_app.c ****                               PS2_IsHeld(&s_ps2, PS2_BTN_DOWN),
+ 601              		.loc 1 165 13 view .LVU174
+ 602              	.LBB33:
+ 603              	.LBI33:
+ 102:Modules/ps2_controller.h **** {
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccb9JS8f.s 			page 18
+
+
+ 604              		.loc 2 102 20 view .LVU175
+ 605              	.LBB34:
+ 104:Modules/ps2_controller.h **** }
+ 606              		.loc 2 104 5 view .LVU176
+ 104:Modules/ps2_controller.h **** }
+ 607              		.loc 2 104 28 is_stmt 0 discriminator 1 view .LVU177
+ 608 00f8 3378     		ldrb	r3, [r6]	@ zero_extendqisi2
+ 104:Modules/ps2_controller.h **** }
+ 609              		.loc 2 104 24 discriminator 1 view .LVU178
+ 610 00fa 3BB1     		cbz	r3, .L35
+ 104:Modules/ps2_controller.h **** }
+ 611              		.loc 2 104 46 discriminator 3 view .LVU179
+ 612 00fc B288     		ldrh	r2, [r6, #4]
+ 104:Modules/ps2_controller.h **** }
+ 613              		.loc 2 104 40 discriminator 3 view .LVU180
+ 614 00fe 12F0100F 		tst	r2, #16
+ 615 0102 0CD1     		bne	.L36
+ 104:Modules/ps2_controller.h **** }
+ 616              		.loc 2 104 40 discriminator 6 view .LVU181
+ 617 0104 0020     		movs	r0, #0
+ 618 0106 02E0     		b	.L27
+ 619              	.LVL74:
+ 620              	.L34:
+ 104:Modules/ps2_controller.h **** }
+ 621              		.loc 2 104 40 discriminator 6 view .LVU182
+ 622              	.LBE34:
+ 623              	.LBE33:
+ 624              	.LBB37:
+ 625              	.LBB30:
+ 104:Modules/ps2_controller.h **** }
+ 626              		.loc 2 104 40 discriminator 5 view .LVU183
+ 627 0108 0121     		movs	r1, #1
+ 628 010a DFE7     		b	.L26
+ 629              	.LVL75:
+ 630              	.L35:
+ 104:Modules/ps2_controller.h **** }
+ 631              		.loc 2 104 40 discriminator 5 view .LVU184
+ 632              	.LBE30:
+ 633              	.LBE37:
+ 634              	.LBB38:
+ 635              	.LBB35:
+ 104:Modules/ps2_controller.h **** }
+ 636              		.loc 2 104 40 discriminator 6 view .LVU185
+ 637 010c 0020     		movs	r0, #0
+ 638              	.L27:
+ 639              	.LVL76:
+ 104:Modules/ps2_controller.h **** }
+ 640              		.loc 2 104 40 discriminator 6 view .LVU186
+ 641              	.LBE35:
+ 642              	.LBE38:
+ 643              	.LBB39:
+ 644              	.LBI39:
+ 102:Modules/ps2_controller.h **** {
+ 645              		.loc 2 102 20 is_stmt 1 view .LVU187
+ 646              	.LBB40:
+ 104:Modules/ps2_controller.h **** }
+ 647              		.loc 2 104 5 view .LVU188
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccb9JS8f.s 			page 19
+
+
+ 104:Modules/ps2_controller.h **** }
+ 648              		.loc 2 104 24 is_stmt 0 discriminator 1 view .LVU189
+ 649 010e 43B1     		cbz	r3, .L37
+ 104:Modules/ps2_controller.h **** }
+ 650              		.loc 2 104 46 discriminator 3 view .LVU190
+ 651 0110 104B     		ldr	r3, .L43+8
+ 652 0112 9B88     		ldrh	r3, [r3, #4]
+ 104:Modules/ps2_controller.h **** }
+ 653              		.loc 2 104 40 discriminator 3 view .LVU191
+ 654 0114 13F0400F 		tst	r3, #64
+ 655 0118 08D1     		bne	.L38
+ 104:Modules/ps2_controller.h **** }
+ 656              		.loc 2 104 40 discriminator 6 view .LVU192
+ 657 011a 0021     		movs	r1, #0
+ 658 011c 02E0     		b	.L28
+ 659              	.LVL77:
+ 660              	.L36:
+ 104:Modules/ps2_controller.h **** }
+ 661              		.loc 2 104 40 discriminator 6 view .LVU193
+ 662              	.LBE40:
+ 663              	.LBE39:
+ 664              	.LBB43:
+ 665              	.LBB36:
+ 104:Modules/ps2_controller.h **** }
+ 666              		.loc 2 104 40 discriminator 5 view .LVU194
+ 667 011e 0120     		movs	r0, #1
+ 668 0120 F5E7     		b	.L27
+ 669              	.LVL78:
+ 670              	.L37:
+ 104:Modules/ps2_controller.h **** }
+ 671              		.loc 2 104 40 discriminator 5 view .LVU195
+ 672              	.LBE36:
+ 673              	.LBE43:
+ 674              	.LBB44:
+ 675              	.LBB41:
+ 104:Modules/ps2_controller.h **** }
+ 676              		.loc 2 104 40 discriminator 6 view .LVU196
+ 677 0122 0021     		movs	r1, #0
+ 678              	.L28:
+ 679              	.LVL79:
+ 104:Modules/ps2_controller.h **** }
+ 680              		.loc 2 104 40 discriminator 6 view .LVU197
+ 681              	.LBE41:
+ 682              	.LBE44:
+ 165:Modules/excavator_app.c ****                               PS2_IsHeld(&s_ps2, PS2_BTN_DOWN),
+ 683              		.loc 1 165 13 discriminator 2 view .LVU198
+ 684 0124 2A46     		mov	r2, r5
+ 685 0126 FFF7FEFF 		bl	ArmControl_Update
+ 686              	.LVL80:
+ 687 012a 74E7     		b	.L20
+ 688              	.LVL81:
+ 689              	.L38:
+ 690              	.LBB45:
+ 691              	.LBB42:
+ 104:Modules/ps2_controller.h **** }
+ 692              		.loc 2 104 40 discriminator 5 view .LVU199
+ 693 012c 0121     		movs	r1, #1
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccb9JS8f.s 			page 20
+
+
+ 694 012e F9E7     		b	.L28
+ 695              	.LVL82:
+ 696              	.L30:
+ 104:Modules/ps2_controller.h **** }
+ 697              		.loc 2 104 40 discriminator 5 view .LVU200
+ 698              	.LBE42:
+ 699              	.LBE45:
+ 700              	.LBE17:
+ 183:Modules/excavator_app.c ****                                    ArmControl_GetState(),
+ 701              		.loc 1 183 13 is_stmt 1 view .LVU201
+ 702 0130 FFF7FEFF 		bl	Chassis_GetState
+ 703              	.LVL83:
+ 704 0134 0546     		mov	r5, r0
+ 183:Modules/excavator_app.c ****                                    ArmControl_GetState(),
+ 705              		.loc 1 183 13 is_stmt 0 discriminator 1 view .LVU202
+ 706 0136 FFF7FEFF 		bl	ArmControl_GetState
+ 707              	.LVL84:
+ 708 013a 0146     		mov	r1, r0
+ 183:Modules/excavator_app.c ****                                    ArmControl_GetState(),
+ 709              		.loc 1 183 13 discriminator 2 view .LVU203
+ 710 013c 2346     		mov	r3, r4
+ 711 013e 084A     		ldr	r2, .L43+20
+ 712 0140 B2F90020 		ldrsh	r2, [r2]
+ 713 0144 2846     		mov	r0, r5
+ 714 0146 FFF7FEFF 		bl	ExcavatorUI_RenderMain
+ 715              	.LVL85:
+ 716              		.loc 1 189 1 view .LVU204
+ 717 014a 77E7     		b	.L19
+ 718              	.L44:
+ 719              		.align	2
+ 720              	.L43:
+ 721 014c 00000000 		.word	s_last_ctrl_tick
+ 722 0150 00000000 		.word	s_last_ui_tick
+ 723 0154 00000000 		.word	s_ps2
+ 724 0158 B5814E1B 		.word	458129845
+ 725 015c 00000000 		.word	s_was_lost
+ 726 0160 00000000 		.word	s_turret_speed
+ 727 0164 D34D6210 		.word	274877907
+ 728              		.cfi_endproc
+ 729              	.LFE69:
+ 731              		.section	.bss.s_was_lost,"aw",%nobits
+ 734              	s_was_lost:
+ 735 0000 00       		.space	1
+ 736              		.section	.bss.s_turret_speed,"aw",%nobits
+ 737              		.align	1
+ 740              	s_turret_speed:
+ 741 0000 0000     		.space	2
+ 742              		.section	.bss.s_last_ui_tick,"aw",%nobits
+ 743              		.align	2
+ 746              	s_last_ui_tick:
+ 747 0000 00000000 		.space	4
+ 748              		.section	.bss.s_last_ctrl_tick,"aw",%nobits
+ 749              		.align	2
+ 752              	s_last_ctrl_tick:
+ 753 0000 00000000 		.space	4
+ 754              		.section	.bss.s_ps2,"aw",%nobits
+ 755              		.align	2
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccb9JS8f.s 			page 21
+
+
+ 758              	s_ps2:
+ 759 0000 00000000 		.space	22
+ 759      00000000 
+ 759      00000000 
+ 759      00000000 
+ 759      00000000 
+ 760              		.text
+ 761              	.Letext0:
+ 762              		.file 3 "E:\\STM32\\STM32CubeIDE_1.19.0\\STM32CubeIDE\\plugins\\com.st.stm32cube.ide.mcu.externalt
+ 763              		.file 4 "E:\\STM32\\STM32CubeIDE_1.19.0\\STM32CubeIDE\\plugins\\com.st.stm32cube.ide.mcu.externalt
+ 764              		.file 5 "Modules/chassis_control.h"
+ 765              		.file 6 "Modules/linear_actuator.h"
+ 766              		.file 7 "Modules/arm_control.h"
+ 767              		.file 8 "Drivers/CMSIS/Device/ST/STM32F1xx/Include/stm32f103xe.h"
+ 768              		.file 9 "Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_gpio.h"
+ 769              		.file 10 "Modules/excavator_ui.h"
+ 770              		.file 11 "Modules/turret_motor.h"
+ 771              		.file 12 "Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal.h"
+ 772              		.file 13 "Modules/excavator_cmd.h"
+ 773              		.file 14 "Modules/oled_ssd1306.h"
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccb9JS8f.s 			page 22
+
+
+DEFINED SYMBOLS
+                            *ABS*:00000000 excavator_app.c
+C:\Users\Rephon\AppData\Local\Temp\ccb9JS8f.s:19     .text.check_power_channels_ready:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\ccb9JS8f.s:24     .text.check_power_channels_ready:00000000 check_power_channels_ready
+C:\Users\Rephon\AppData\Local\Temp\ccb9JS8f.s:103    .text.check_power_channels_ready:00000040 $d
+C:\Users\Rephon\AppData\Local\Temp\ccb9JS8f.s:109    .text.ExcavatorApp_Init:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\ccb9JS8f.s:115    .text.ExcavatorApp_Init:00000000 ExcavatorApp_Init
+C:\Users\Rephon\AppData\Local\Temp\ccb9JS8f.s:312    .text.ExcavatorApp_Init:000000dc $d
+C:\Users\Rephon\AppData\Local\Temp\ccb9JS8f.s:758    .bss.s_ps2:00000000 s_ps2
+C:\Users\Rephon\AppData\Local\Temp\ccb9JS8f.s:740    .bss.s_turret_speed:00000000 s_turret_speed
+C:\Users\Rephon\AppData\Local\Temp\ccb9JS8f.s:734    .bss.s_was_lost:00000000 s_was_lost
+C:\Users\Rephon\AppData\Local\Temp\ccb9JS8f.s:752    .bss.s_last_ctrl_tick:00000000 s_last_ctrl_tick
+C:\Users\Rephon\AppData\Local\Temp\ccb9JS8f.s:746    .bss.s_last_ui_tick:00000000 s_last_ui_tick
+C:\Users\Rephon\AppData\Local\Temp\ccb9JS8f.s:322    .text.ExcavatorApp_Loop:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\ccb9JS8f.s:328    .text.ExcavatorApp_Loop:00000000 ExcavatorApp_Loop
+C:\Users\Rephon\AppData\Local\Temp\ccb9JS8f.s:721    .text.ExcavatorApp_Loop:0000014c $d
+C:\Users\Rephon\AppData\Local\Temp\ccb9JS8f.s:735    .bss.s_was_lost:00000000 $d
+C:\Users\Rephon\AppData\Local\Temp\ccb9JS8f.s:737    .bss.s_turret_speed:00000000 $d
+C:\Users\Rephon\AppData\Local\Temp\ccb9JS8f.s:743    .bss.s_last_ui_tick:00000000 $d
+C:\Users\Rephon\AppData\Local\Temp\ccb9JS8f.s:749    .bss.s_last_ctrl_tick:00000000 $d
+C:\Users\Rephon\AppData\Local\Temp\ccb9JS8f.s:755    .bss.s_ps2:00000000 $d
+
+UNDEFINED SYMBOLS
+OLED_Init
+ExcavatorUI_ShowStartingUp
+ExcavatorCmd_Init
+Chassis_Init
+ArmControl_Init
+PS2_Init
+HAL_GetTick
+ExcavatorCmd_Poll
+PS2_Poll
+HAL_Delay
+ExcavatorUI_ShowReadyFlash
+Chassis_ForcePark
+TurretMotor_Stop
+ArmControl_EmergencyStop
+HAL_GPIO_WritePin
+HAL_GPIO_TogglePin
+ExcavatorUI_ShowSignalLost
+Chassis_ShiftUp
+Chassis_ShiftDown
+Chassis_EmergencyStop
+Chassis_Update
+TurretMotor_SetSpeed
+ArmControl_Update
+Chassis_GetState
+ArmControl_GetState
+ExcavatorUI_RenderMain

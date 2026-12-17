@@ -1,0 +1,2130 @@
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccjcuVhD.s 			page 1
+
+
+   1              		.cpu cortex-m3
+   2              		.arch armv7-m
+   3              		.fpu softvfp
+   4              		.eabi_attribute 20, 1
+   5              		.eabi_attribute 21, 1
+   6              		.eabi_attribute 23, 3
+   7              		.eabi_attribute 24, 1
+   8              		.eabi_attribute 25, 1
+   9              		.eabi_attribute 26, 1
+  10              		.eabi_attribute 30, 1
+  11              		.eabi_attribute 34, 1
+  12              		.eabi_attribute 18, 4
+  13              		.file	"excavator_cmd.c"
+  14              		.text
+  15              	.Ltext0:
+  16              		.cfi_sections	.debug_frame
+  17              		.file 1 "Modules/excavator_cmd.c"
+  18              		.section	.text.uart_start_rx_it,"ax",%progbits
+  19              		.align	1
+  20              		.syntax unified
+  21              		.thumb
+  22              		.thumb_func
+  24              	uart_start_rx_it:
+  25              	.LVL0:
+  26              	.LFB70:
+   1:Modules/excavator_cmd.c **** /**
+   2:Modules/excavator_cmd.c ****  ******************************************************************************
+   3:Modules/excavator_cmd.c ****  * @file    excavator_cmd.c
+   4:Modules/excavator_cmd.c ****  * @brief   挖掘机统一控制指令与串口/蓝牙中断接收实现
+   5:Modules/excavator_cmd.c ****  ******************************************************************************
+   6:Modules/excavator_cmd.c ****  */
+   7:Modules/excavator_cmd.c **** 
+   8:Modules/excavator_cmd.c **** #include "excavator_cmd.h"
+   9:Modules/excavator_cmd.c **** #include "track_motor.h"
+  10:Modules/excavator_cmd.c **** #include "turret_motor.h"
+  11:Modules/excavator_cmd.c **** #include "linear_actuator.h"
+  12:Modules/excavator_cmd.c **** #include "usart.h"
+  13:Modules/excavator_cmd.c **** 
+  14:Modules/excavator_cmd.c **** #include <stdio.h>
+  15:Modules/excavator_cmd.c **** #include <stdlib.h>
+  16:Modules/excavator_cmd.c **** #include <string.h>
+  17:Modules/excavator_cmd.c **** #include <ctype.h>
+  18:Modules/excavator_cmd.c **** 
+  19:Modules/excavator_cmd.c **** /* 单条文本指令最大长度（字节） */
+  20:Modules/excavator_cmd.c **** #define CMD_LINE_BUF_SIZE   (64U)
+  21:Modules/excavator_cmd.c **** 
+  22:Modules/excavator_cmd.c **** /**
+  23:Modules/excavator_cmd.c ****  * @brief 单路串口的中断接收上下文结构体
+  24:Modules/excavator_cmd.c ****  * @note  使用 volatile 修饰会在“中断”和“主循环”之间共享的变量，
+  25:Modules/excavator_cmd.c ****  *        防止编译器优化掉主循环对标志位的读取！
+  26:Modules/excavator_cmd.c ****  */
+  27:Modules/excavator_cmd.c **** typedef struct
+  28:Modules/excavator_cmd.c **** {
+  29:Modules/excavator_cmd.c ****     UART_HandleTypeDef *huart;
+  30:Modules/excavator_cmd.c ****     uint8_t             rx_byte;                   /*!< HAL 单字节中断接收缓存 */
+  31:Modules/excavator_cmd.c ****     char                buf[CMD_LINE_BUF_SIZE];    /*!< 正在拼接的一行字符 */
+  32:Modules/excavator_cmd.c ****     uint8_t             len;                       /*!< 当前已接收字节数 */
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccjcuVhD.s 			page 2
+
+
+  33:Modules/excavator_cmd.c ****     volatile bool       line_ready;                /*!< 标志位：true 表示已收到完整一�
+  34:Modules/excavator_cmd.c **** } UartCmdChannel_t;
+  35:Modules/excavator_cmd.c **** 
+  36:Modules/excavator_cmd.c **** static UartCmdChannel_t s_usb_uart = { .huart = &huart1 };  /* Type-C CH340C 调试口 */
+  37:Modules/excavator_cmd.c **** static UartCmdChannel_t s_bt_uart  = { .huart = &huart2 };  /* HC-05 蓝牙模块 */
+  38:Modules/excavator_cmd.c **** 
+  39:Modules/excavator_cmd.c **** /* 内部辅助函数：通过指定串口发送字符串 */
+  40:Modules/excavator_cmd.c **** static void uart_send_str(UART_HandleTypeDef *huart, const char *str)
+  41:Modules/excavator_cmd.c **** {
+  42:Modules/excavator_cmd.c ****     if (huart == NULL || str == NULL)
+  43:Modules/excavator_cmd.c ****     {
+  44:Modules/excavator_cmd.c ****         return;
+  45:Modules/excavator_cmd.c ****     }
+  46:Modules/excavator_cmd.c ****     HAL_UART_Transmit(huart, (uint8_t *)str, (uint16_t)strlen(str), 50U);
+  47:Modules/excavator_cmd.c **** }
+  48:Modules/excavator_cmd.c **** 
+  49:Modules/excavator_cmd.c **** /* 内部辅助函数：重启单字节串口中断接收 */
+  50:Modules/excavator_cmd.c **** static void uart_start_rx_it(UartCmdChannel_t *ch)
+  51:Modules/excavator_cmd.c **** {
+  27              		.loc 1 51 1 view -0
+  28              		.cfi_startproc
+  29              		@ args = 0, pretend = 0, frame = 0
+  30              		@ frame_needed = 0, uses_anonymous_args = 0
+  52:Modules/excavator_cmd.c ****     if (ch == NULL || ch->huart == NULL)
+  31              		.loc 1 52 5 view .LVU1
+  32              		.loc 1 52 8 is_stmt 0 view .LVU2
+  33 0000 40B1     		cbz	r0, .L4
+  34 0002 0146     		mov	r1, r0
+  35              		.loc 1 52 25 discriminator 1 view .LVU3
+  36 0004 0068     		ldr	r0, [r0]
+  37              	.LVL1:
+  38              		.loc 1 52 20 discriminator 1 view .LVU4
+  39 0006 28B1     		cbz	r0, .L4
+  51:Modules/excavator_cmd.c ****     if (ch == NULL || ch->huart == NULL)
+  40              		.loc 1 51 1 view .LVU5
+  41 0008 08B5     		push	{r3, lr}
+  42              	.LCFI0:
+  43              		.cfi_def_cfa_offset 8
+  44              		.cfi_offset 3, -8
+  45              		.cfi_offset 14, -4
+  53:Modules/excavator_cmd.c ****     {
+  54:Modules/excavator_cmd.c ****         return;
+  55:Modules/excavator_cmd.c ****     }
+  56:Modules/excavator_cmd.c ****     HAL_UART_Receive_IT(ch->huart, &ch->rx_byte, 1U);
+  46              		.loc 1 56 5 is_stmt 1 view .LVU6
+  47 000a 0122     		movs	r2, #1
+  48 000c 0431     		adds	r1, r1, #4
+  49              	.LVL2:
+  50              		.loc 1 56 5 is_stmt 0 view .LVU7
+  51 000e FFF7FEFF 		bl	HAL_UART_Receive_IT
+  52              	.LVL3:
+  57:Modules/excavator_cmd.c **** }
+  53              		.loc 1 57 1 view .LVU8
+  54 0012 08BD     		pop	{r3, pc}
+  55              	.L4:
+  56              	.LCFI1:
+  57              		.cfi_def_cfa_offset 0
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccjcuVhD.s 			page 3
+
+
+  58              		.cfi_restore 3
+  59              		.cfi_restore 14
+  60 0014 7047     		bx	lr
+  61              		.cfi_endproc
+  62              	.LFE70:
+  64              		.section	.text.uart_isr_push_byte,"ax",%progbits
+  65              		.align	1
+  66              		.syntax unified
+  67              		.thumb
+  68              		.thumb_func
+  70              	uart_isr_push_byte:
+  71              	.LVL4:
+  72              	.LFB71:
+  58:Modules/excavator_cmd.c **** 
+  59:Modules/excavator_cmd.c **** /* 内部辅助函数：将单字节压入行缓冲（仅在中断回调中调用，保证极快执
+  60:Modules/excavator_cmd.c **** static void uart_isr_push_byte(UartCmdChannel_t *ch)
+  61:Modules/excavator_cmd.c **** {
+  73              		.loc 1 61 1 is_stmt 1 view -0
+  74              		.cfi_startproc
+  75              		@ args = 0, pretend = 0, frame = 0
+  76              		@ frame_needed = 0, uses_anonymous_args = 0
+  77              		.loc 1 61 1 is_stmt 0 view .LVU10
+  78 0000 08B5     		push	{r3, lr}
+  79              	.LCFI2:
+  80              		.cfi_def_cfa_offset 8
+  81              		.cfi_offset 3, -8
+  82              		.cfi_offset 14, -4
+  62:Modules/excavator_cmd.c ****     uint8_t c = ch->rx_byte;
+  83              		.loc 1 62 5 is_stmt 1 view .LVU11
+  84              		.loc 1 62 13 is_stmt 0 view .LVU12
+  85 0002 0279     		ldrb	r2, [r0, #4]	@ zero_extendqisi2
+  86              	.LVL5:
+  63:Modules/excavator_cmd.c **** 
+  64:Modules/excavator_cmd.c ****     /* 若上一条指令主循环还没处理完，丢弃新字节并等待，避免覆盖缓冲�
+  65:Modules/excavator_cmd.c ****     if (!ch->line_ready)
+  87              		.loc 1 65 5 is_stmt 1 view .LVU13
+  88              		.loc 1 65 12 is_stmt 0 view .LVU14
+  89 0004 90F84630 		ldrb	r3, [r0, #70]	@ zero_extendqisi2
+  90              		.loc 1 65 8 view .LVU15
+  91 0008 B3B9     		cbnz	r3, .L8
+  66:Modules/excavator_cmd.c ****     {
+  67:Modules/excavator_cmd.c ****         if (c == '\r' || c == '\n')
+  92              		.loc 1 67 9 is_stmt 1 view .LVU16
+  93              		.loc 1 67 12 is_stmt 0 view .LVU17
+  94 000a 0D2A     		cmp	r2, #13
+  95 000c 0BD0     		beq	.L9
+  96              		.loc 1 67 23 discriminator 1 view .LVU18
+  97 000e 0A2A     		cmp	r2, #10
+  98 0010 09D0     		beq	.L9
+  68:Modules/excavator_cmd.c ****         {
+  69:Modules/excavator_cmd.c ****             if (ch->len > 0U)
+  70:Modules/excavator_cmd.c ****             {
+  71:Modules/excavator_cmd.c ****                 ch->buf[ch->len] = '\0';
+  72:Modules/excavator_cmd.c ****                 ch->line_ready = true;
+  73:Modules/excavator_cmd.c ****             }
+  74:Modules/excavator_cmd.c ****         }
+  75:Modules/excavator_cmd.c ****         else if (ch->len < (CMD_LINE_BUF_SIZE - 1U))
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccjcuVhD.s 			page 4
+
+
+  99              		.loc 1 75 14 is_stmt 1 view .LVU19
+ 100              		.loc 1 75 20 is_stmt 0 view .LVU20
+ 101 0012 90F84530 		ldrb	r3, [r0, #69]	@ zero_extendqisi2
+ 102              		.loc 1 75 17 view .LVU21
+ 103 0016 3E2B     		cmp	r3, #62
+ 104 0018 11D8     		bhi	.L11
+  76:Modules/excavator_cmd.c ****         {
+  77:Modules/excavator_cmd.c ****             ch->buf[ch->len++] = (char)c;
+ 105              		.loc 1 77 13 is_stmt 1 view .LVU22
+ 106              		.loc 1 77 28 is_stmt 0 view .LVU23
+ 107 001a 591C     		adds	r1, r3, #1
+ 108 001c 80F84510 		strb	r1, [r0, #69]
+ 109              		.loc 1 77 32 view .LVU24
+ 110 0020 0344     		add	r3, r3, r0
+ 111 0022 5A71     		strb	r2, [r3, #5]
+ 112 0024 08E0     		b	.L8
+ 113              	.L9:
+  69:Modules/excavator_cmd.c ****             {
+ 114              		.loc 1 69 13 is_stmt 1 view .LVU25
+  69:Modules/excavator_cmd.c ****             {
+ 115              		.loc 1 69 19 is_stmt 0 view .LVU26
+ 116 0026 90F84530 		ldrb	r3, [r0, #69]	@ zero_extendqisi2
+  69:Modules/excavator_cmd.c ****             {
+ 117              		.loc 1 69 16 view .LVU27
+ 118 002a 2BB1     		cbz	r3, .L8
+  71:Modules/excavator_cmd.c ****                 ch->line_ready = true;
+ 119              		.loc 1 71 17 is_stmt 1 view .LVU28
+  71:Modules/excavator_cmd.c ****                 ch->line_ready = true;
+ 120              		.loc 1 71 34 is_stmt 0 view .LVU29
+ 121 002c 0344     		add	r3, r3, r0
+ 122 002e 0022     		movs	r2, #0
+ 123              	.LVL6:
+  71:Modules/excavator_cmd.c ****                 ch->line_ready = true;
+ 124              		.loc 1 71 34 view .LVU30
+ 125 0030 5A71     		strb	r2, [r3, #5]
+ 126              	.LVL7:
+  72:Modules/excavator_cmd.c ****             }
+ 127              		.loc 1 72 17 is_stmt 1 view .LVU31
+  72:Modules/excavator_cmd.c ****             }
+ 128              		.loc 1 72 32 is_stmt 0 view .LVU32
+ 129 0032 0123     		movs	r3, #1
+ 130 0034 80F84630 		strb	r3, [r0, #70]
+ 131              	.L8:
+  78:Modules/excavator_cmd.c ****         }
+  79:Modules/excavator_cmd.c ****         else
+  80:Modules/excavator_cmd.c ****         {
+  81:Modules/excavator_cmd.c ****             /* 缓冲区溢出则自动复位重新接收 */
+  82:Modules/excavator_cmd.c ****             ch->len = 0U;
+  83:Modules/excavator_cmd.c ****         }
+  84:Modules/excavator_cmd.c ****     }
+  85:Modules/excavator_cmd.c **** 
+  86:Modules/excavator_cmd.c ****     /* 重新开启下一字节的中断接收 */
+  87:Modules/excavator_cmd.c ****     uart_start_rx_it(ch);
+ 132              		.loc 1 87 5 is_stmt 1 view .LVU33
+ 133 0038 FFF7FEFF 		bl	uart_start_rx_it
+ 134              	.LVL8:
+  88:Modules/excavator_cmd.c **** }
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccjcuVhD.s 			page 5
+
+
+ 135              		.loc 1 88 1 is_stmt 0 view .LVU34
+ 136 003c 08BD     		pop	{r3, pc}
+ 137              	.LVL9:
+ 138              	.L11:
+  82:Modules/excavator_cmd.c ****         }
+ 139              		.loc 1 82 13 is_stmt 1 view .LVU35
+  82:Modules/excavator_cmd.c ****         }
+ 140              		.loc 1 82 21 is_stmt 0 view .LVU36
+ 141 003e 0023     		movs	r3, #0
+ 142 0040 80F84530 		strb	r3, [r0, #69]
+ 143 0044 F8E7     		b	.L8
+ 144              		.cfi_endproc
+ 145              	.LFE71:
+ 147              		.section	.text.uart_send_str,"ax",%progbits
+ 148              		.align	1
+ 149              		.syntax unified
+ 150              		.thumb
+ 151              		.thumb_func
+ 153              	uart_send_str:
+ 154              	.LVL10:
+ 155              	.LFB69:
+  41:Modules/excavator_cmd.c ****     if (huart == NULL || str == NULL)
+ 156              		.loc 1 41 1 is_stmt 1 view -0
+ 157              		.cfi_startproc
+ 158              		@ args = 0, pretend = 0, frame = 0
+ 159              		@ frame_needed = 0, uses_anonymous_args = 0
+  42:Modules/excavator_cmd.c ****     {
+ 160              		.loc 1 42 5 view .LVU38
+  42:Modules/excavator_cmd.c ****     {
+ 161              		.loc 1 42 8 is_stmt 0 view .LVU39
+ 162 0000 68B1     		cbz	r0, .L16
+  41:Modules/excavator_cmd.c ****     if (huart == NULL || str == NULL)
+ 163              		.loc 1 41 1 view .LVU40
+ 164 0002 38B5     		push	{r3, r4, r5, lr}
+ 165              	.LCFI3:
+ 166              		.cfi_def_cfa_offset 16
+ 167              		.cfi_offset 3, -16
+ 168              		.cfi_offset 4, -12
+ 169              		.cfi_offset 5, -8
+ 170              		.cfi_offset 14, -4
+ 171 0004 0C46     		mov	r4, r1
+ 172 0006 0546     		mov	r5, r0
+  42:Modules/excavator_cmd.c ****     {
+ 173              		.loc 1 42 23 discriminator 1 view .LVU41
+ 174 0008 41B1     		cbz	r1, .L13
+  46:Modules/excavator_cmd.c **** }
+ 175              		.loc 1 46 5 is_stmt 1 view .LVU42
+  46:Modules/excavator_cmd.c **** }
+ 176              		.loc 1 46 56 is_stmt 0 view .LVU43
+ 177 000a 0846     		mov	r0, r1
+ 178              	.LVL11:
+  46:Modules/excavator_cmd.c **** }
+ 179              		.loc 1 46 56 view .LVU44
+ 180 000c FFF7FEFF 		bl	strlen
+ 181              	.LVL12:
+  46:Modules/excavator_cmd.c **** }
+ 182              		.loc 1 46 5 discriminator 1 view .LVU45
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccjcuVhD.s 			page 6
+
+
+ 183 0010 3223     		movs	r3, #50
+ 184 0012 82B2     		uxth	r2, r0
+ 185 0014 2146     		mov	r1, r4
+ 186 0016 2846     		mov	r0, r5
+ 187 0018 FFF7FEFF 		bl	HAL_UART_Transmit
+ 188              	.LVL13:
+ 189              	.L13:
+  47:Modules/excavator_cmd.c **** 
+ 190              		.loc 1 47 1 view .LVU46
+ 191 001c 38BD     		pop	{r3, r4, r5, pc}
+ 192              	.LVL14:
+ 193              	.L16:
+ 194              	.LCFI4:
+ 195              		.cfi_def_cfa_offset 0
+ 196              		.cfi_restore 3
+ 197              		.cfi_restore 4
+ 198              		.cfi_restore 5
+ 199              		.cfi_restore 14
+  47:Modules/excavator_cmd.c **** 
+ 200              		.loc 1 47 1 view .LVU47
+ 201 001e 7047     		bx	lr
+ 202              		.cfi_endproc
+ 203              	.LFE69:
+ 205              		.section	.rodata.ExcavatorCmd_Init.str1.4,"aMS",%progbits,1
+ 206              		.align	2
+ 207              	.LC0:
+ 208 0000 0D0A4578 		.ascii	"\015\012Excavator Ready! Send HELP for commands.\015"
+ 208      63617661 
+ 208      746F7220 
+ 208      52656164 
+ 208      79212053 
+ 209 002b 0A00     		.ascii	"\012\000"
+ 210              		.section	.text.ExcavatorCmd_Init,"ax",%progbits
+ 211              		.align	1
+ 212              		.global	ExcavatorCmd_Init
+ 213              		.syntax unified
+ 214              		.thumb
+ 215              		.thumb_func
+ 217              	ExcavatorCmd_Init:
+ 218              	.LFB73:
+  89:Modules/excavator_cmd.c **** 
+  90:Modules/excavator_cmd.c **** /* 内部辅助函数：解析并执行一行文本指令（在主循环中调用） */
+  91:Modules/excavator_cmd.c **** static void parse_and_run_line(UartCmdChannel_t *ch)
+  92:Modules/excavator_cmd.c **** {
+  93:Modules/excavator_cmd.c ****     char line[CMD_LINE_BUF_SIZE];
+  94:Modules/excavator_cmd.c ****     char resp[96];
+  95:Modules/excavator_cmd.c ****     char *p;
+  96:Modules/excavator_cmd.c ****     ExcavatorCmd_t cmd;
+  97:Modules/excavator_cmd.c **** 
+  98:Modules/excavator_cmd.c ****     /* 1. 将缓冲区拷贝到局部数组，并立刻清零释放给中断继续接收下一条 *
+  99:Modules/excavator_cmd.c ****     strncpy(line, ch->buf, CMD_LINE_BUF_SIZE - 1U);
+ 100:Modules/excavator_cmd.c ****     line[CMD_LINE_BUF_SIZE - 1U] = '\0';
+ 101:Modules/excavator_cmd.c ****     ch->len = 0U;
+ 102:Modules/excavator_cmd.c ****     ch->line_ready = false;
+ 103:Modules/excavator_cmd.c **** 
+ 104:Modules/excavator_cmd.c ****     /* 2. 统一转大写，避免大小写敏感导致手机蓝牙输错 */
+ 105:Modules/excavator_cmd.c ****     for (p = line; *p != '\0'; p++)
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccjcuVhD.s 			page 7
+
+
+ 106:Modules/excavator_cmd.c ****     {
+ 107:Modules/excavator_cmd.c ****         *p = (char)toupper((unsigned char)*p);
+ 108:Modules/excavator_cmd.c ****     }
+ 109:Modules/excavator_cmd.c **** 
+ 110:Modules/excavator_cmd.c ****     /* 3. 跳过行首空白 */
+ 111:Modules/excavator_cmd.c ****     p = line;
+ 112:Modules/excavator_cmd.c ****     while (*p == ' ' || *p == '\t')
+ 113:Modules/excavator_cmd.c ****     {
+ 114:Modules/excavator_cmd.c ****         p++;
+ 115:Modules/excavator_cmd.c ****     }
+ 116:Modules/excavator_cmd.c ****     if (*p == '\0')
+ 117:Modules/excavator_cmd.c ****     {
+ 118:Modules/excavator_cmd.c ****         return;
+ 119:Modules/excavator_cmd.c ****     }
+ 120:Modules/excavator_cmd.c **** 
+ 121:Modules/excavator_cmd.c ****     /* 4. 逐条匹配文本指令并转换为统一结构体 ExcavatorCmd_t */
+ 122:Modules/excavator_cmd.c ****     if (strcmp(p, "STOP") == 0)
+ 123:Modules/excavator_cmd.c ****     {
+ 124:Modules/excavator_cmd.c ****         cmd.type = CMD_STOP_ALL;
+ 125:Modules/excavator_cmd.c ****         cmd.param1 = 0;
+ 126:Modules/excavator_cmd.c ****         cmd.param2 = 0;
+ 127:Modules/excavator_cmd.c ****         ExcavatorCmd_Execute(&cmd);
+ 128:Modules/excavator_cmd.c ****         uart_send_str(ch->huart, "OK STOP\r\n");
+ 129:Modules/excavator_cmd.c ****     }
+ 130:Modules/excavator_cmd.c ****     else if (strcmp(p, "BRAKE") == 0)
+ 131:Modules/excavator_cmd.c ****     {
+ 132:Modules/excavator_cmd.c ****         cmd.type = CMD_BRAKE_ALL;
+ 133:Modules/excavator_cmd.c ****         cmd.param1 = 0;
+ 134:Modules/excavator_cmd.c ****         cmd.param2 = 0;
+ 135:Modules/excavator_cmd.c ****         ExcavatorCmd_Execute(&cmd);
+ 136:Modules/excavator_cmd.c ****         uart_send_str(ch->huart, "OK BRAKE\r\n");
+ 137:Modules/excavator_cmd.c ****     }
+ 138:Modules/excavator_cmd.c ****     else if (strcmp(p, "ENC") == 0)
+ 139:Modules/excavator_cmd.c ****     {
+ 140:Modules/excavator_cmd.c ****         int32_t left_cnt  = TrackMotor_GetLeftTotalCount();
+ 141:Modules/excavator_cmd.c ****         int32_t right_cnt = TrackMotor_GetRightTotalCount();
+ 142:Modules/excavator_cmd.c ****         snprintf(resp, sizeof(resp), "ENC L=%ld R=%ld\r\n", (long)left_cnt, (long)right_cnt);
+ 143:Modules/excavator_cmd.c ****         uart_send_str(ch->huart, resp);
+ 144:Modules/excavator_cmd.c ****     }
+ 145:Modules/excavator_cmd.c ****     else if (strcmp(p, "HELP") == 0)
+ 146:Modules/excavator_cmd.c ****     {
+ 147:Modules/excavator_cmd.c ****         uart_send_str(ch->huart,
+ 148:Modules/excavator_cmd.c ****                       "Commands: L <spd> | R <spd> | D <thr> <turn> | T <spd> | "
+ 149:Modules/excavator_cmd.c ****                       "A1/A2/A3 <spd> | STOP | BRAKE | ENC\r\n");
+ 150:Modules/excavator_cmd.c ****     }
+ 151:Modules/excavator_cmd.c ****     else if (p[0] == 'L' && (p[1] == ' ' || p[1] == '\t'))
+ 152:Modules/excavator_cmd.c ****     {
+ 153:Modules/excavator_cmd.c ****         cmd.type = CMD_SET_LEFT_TRACK;
+ 154:Modules/excavator_cmd.c ****         cmd.param1 = (int16_t)atoi(p + 2);
+ 155:Modules/excavator_cmd.c ****         cmd.param2 = 0;
+ 156:Modules/excavator_cmd.c ****         ExcavatorCmd_Execute(&cmd);
+ 157:Modules/excavator_cmd.c ****         snprintf(resp, sizeof(resp), "OK L=%d\r\n", TrackMotor_GetLeftSpeed());
+ 158:Modules/excavator_cmd.c ****         uart_send_str(ch->huart, resp);
+ 159:Modules/excavator_cmd.c ****     }
+ 160:Modules/excavator_cmd.c ****     else if (p[0] == 'R' && (p[1] == ' ' || p[1] == '\t'))
+ 161:Modules/excavator_cmd.c ****     {
+ 162:Modules/excavator_cmd.c ****         cmd.type = CMD_SET_RIGHT_TRACK;
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccjcuVhD.s 			page 8
+
+
+ 163:Modules/excavator_cmd.c ****         cmd.param1 = (int16_t)atoi(p + 2);
+ 164:Modules/excavator_cmd.c ****         cmd.param2 = 0;
+ 165:Modules/excavator_cmd.c ****         ExcavatorCmd_Execute(&cmd);
+ 166:Modules/excavator_cmd.c ****         snprintf(resp, sizeof(resp), "OK R=%d\r\n", TrackMotor_GetRightSpeed());
+ 167:Modules/excavator_cmd.c ****         uart_send_str(ch->huart, resp);
+ 168:Modules/excavator_cmd.c ****     }
+ 169:Modules/excavator_cmd.c ****     else if (p[0] == 'D' && (p[1] == ' ' || p[1] == '\t'))
+ 170:Modules/excavator_cmd.c ****     {
+ 171:Modules/excavator_cmd.c ****         char *endptr = NULL;
+ 172:Modules/excavator_cmd.c ****         long thr  = strtol(p + 2, &endptr, 10);
+ 173:Modules/excavator_cmd.c ****         long turn = (endptr != NULL) ? strtol(endptr, NULL, 10) : 0;
+ 174:Modules/excavator_cmd.c ****         cmd.type = CMD_DRIVE_TRACKS;
+ 175:Modules/excavator_cmd.c ****         cmd.param1 = (int16_t)thr;
+ 176:Modules/excavator_cmd.c ****         cmd.param2 = (int16_t)turn;
+ 177:Modules/excavator_cmd.c ****         ExcavatorCmd_Execute(&cmd);
+ 178:Modules/excavator_cmd.c ****         snprintf(resp, sizeof(resp), "OK D L=%d R=%d\r\n",
+ 179:Modules/excavator_cmd.c ****                  TrackMotor_GetLeftSpeed(), TrackMotor_GetRightSpeed());
+ 180:Modules/excavator_cmd.c ****         uart_send_str(ch->huart, resp);
+ 181:Modules/excavator_cmd.c ****     }
+ 182:Modules/excavator_cmd.c ****     else if (p[0] == 'T' && (p[1] == ' ' || p[1] == '\t'))
+ 183:Modules/excavator_cmd.c ****     {
+ 184:Modules/excavator_cmd.c ****         cmd.type = CMD_SET_TURRET;
+ 185:Modules/excavator_cmd.c ****         cmd.param1 = (int16_t)atoi(p + 2);
+ 186:Modules/excavator_cmd.c ****         cmd.param2 = 0;
+ 187:Modules/excavator_cmd.c ****         ExcavatorCmd_Execute(&cmd);
+ 188:Modules/excavator_cmd.c ****         snprintf(resp, sizeof(resp), "OK T=%d\r\n", TurretMotor_GetSpeed());
+ 189:Modules/excavator_cmd.c ****         uart_send_str(ch->huart, resp);
+ 190:Modules/excavator_cmd.c ****     }
+ 191:Modules/excavator_cmd.c ****     else if (p[0] == 'A' && p[1] >= '1' && p[1] <= '3' && (p[2] == ' ' || p[2] == '\t'))
+ 192:Modules/excavator_cmd.c ****     {
+ 193:Modules/excavator_cmd.c ****         int16_t spd = (int16_t)atoi(p + 3);
+ 194:Modules/excavator_cmd.c ****         if (p[1] == '1')      cmd.type = CMD_SET_ACTUATOR_1;
+ 195:Modules/excavator_cmd.c ****         else if (p[1] == '2') cmd.type = CMD_SET_ACTUATOR_2;
+ 196:Modules/excavator_cmd.c ****         else                  cmd.type = CMD_SET_ACTUATOR_3;
+ 197:Modules/excavator_cmd.c ****         cmd.param1 = spd;
+ 198:Modules/excavator_cmd.c ****         cmd.param2 = 0;
+ 199:Modules/excavator_cmd.c ****         ExcavatorCmd_Execute(&cmd);
+ 200:Modules/excavator_cmd.c ****         snprintf(resp, sizeof(resp), "OK A%c=%d\r\n", p[1],
+ 201:Modules/excavator_cmd.c ****                  LinearActuator_GetSpeed((LinearActuatorId_t)(p[1] - '1')));
+ 202:Modules/excavator_cmd.c ****         uart_send_str(ch->huart, resp);
+ 203:Modules/excavator_cmd.c ****     }
+ 204:Modules/excavator_cmd.c ****     else
+ 205:Modules/excavator_cmd.c ****     {
+ 206:Modules/excavator_cmd.c ****         uart_send_str(ch->huart, "ERR Unknown cmd (send HELP)\r\n");
+ 207:Modules/excavator_cmd.c ****     }
+ 208:Modules/excavator_cmd.c **** }
+ 209:Modules/excavator_cmd.c **** 
+ 210:Modules/excavator_cmd.c **** void ExcavatorCmd_Init(void)
+ 211:Modules/excavator_cmd.c **** {
+ 219              		.loc 1 211 1 is_stmt 1 view -0
+ 220              		.cfi_startproc
+ 221              		@ args = 0, pretend = 0, frame = 0
+ 222              		@ frame_needed = 0, uses_anonymous_args = 0
+ 223 0000 38B5     		push	{r3, r4, r5, lr}
+ 224              	.LCFI5:
+ 225              		.cfi_def_cfa_offset 16
+ 226              		.cfi_offset 3, -16
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccjcuVhD.s 			page 9
+
+
+ 227              		.cfi_offset 4, -12
+ 228              		.cfi_offset 5, -8
+ 229              		.cfi_offset 14, -4
+ 212:Modules/excavator_cmd.c ****     /* 1. 依次初始化所有动力执行器模块 */
+ 213:Modules/excavator_cmd.c ****     TrackMotor_Init();
+ 230              		.loc 1 213 5 view .LVU49
+ 231 0002 FFF7FEFF 		bl	TrackMotor_Init
+ 232              	.LVL15:
+ 214:Modules/excavator_cmd.c ****     TurretMotor_Init();
+ 233              		.loc 1 214 5 view .LVU50
+ 234 0006 FFF7FEFF 		bl	TurretMotor_Init
+ 235              	.LVL16:
+ 215:Modules/excavator_cmd.c ****     LinearActuator_Init();
+ 236              		.loc 1 215 5 view .LVU51
+ 237 000a FFF7FEFF 		bl	LinearActuator_Init
+ 238              	.LVL17:
+ 216:Modules/excavator_cmd.c **** 
+ 217:Modules/excavator_cmd.c ****     /* 2. 开启 USB 串口 (USART1) 与 蓝牙串口 (USART2) 的单字节中断接收 */
+ 218:Modules/excavator_cmd.c ****     s_usb_uart.len = 0U;
+ 239              		.loc 1 218 5 view .LVU52
+ 240              		.loc 1 218 20 is_stmt 0 view .LVU53
+ 241 000e 0A4C     		ldr	r4, .L21
+ 242 0010 0025     		movs	r5, #0
+ 243 0012 84F84550 		strb	r5, [r4, #69]
+ 219:Modules/excavator_cmd.c ****     s_usb_uart.line_ready = false;
+ 244              		.loc 1 219 5 is_stmt 1 view .LVU54
+ 245              		.loc 1 219 27 is_stmt 0 view .LVU55
+ 246 0016 84F84650 		strb	r5, [r4, #70]
+ 220:Modules/excavator_cmd.c ****     uart_start_rx_it(&s_usb_uart);
+ 247              		.loc 1 220 5 is_stmt 1 view .LVU56
+ 248 001a 2046     		mov	r0, r4
+ 249 001c FFF7FEFF 		bl	uart_start_rx_it
+ 250              	.LVL18:
+ 221:Modules/excavator_cmd.c **** 
+ 222:Modules/excavator_cmd.c ****     s_bt_uart.len = 0U;
+ 251              		.loc 1 222 5 view .LVU57
+ 252              		.loc 1 222 19 is_stmt 0 view .LVU58
+ 253 0020 0648     		ldr	r0, .L21+4
+ 254 0022 80F84550 		strb	r5, [r0, #69]
+ 223:Modules/excavator_cmd.c ****     s_bt_uart.line_ready = false;
+ 255              		.loc 1 223 5 is_stmt 1 view .LVU59
+ 256              		.loc 1 223 26 is_stmt 0 view .LVU60
+ 257 0026 80F84650 		strb	r5, [r0, #70]
+ 224:Modules/excavator_cmd.c ****     uart_start_rx_it(&s_bt_uart);
+ 258              		.loc 1 224 5 is_stmt 1 view .LVU61
+ 259 002a FFF7FEFF 		bl	uart_start_rx_it
+ 260              	.LVL19:
+ 225:Modules/excavator_cmd.c **** 
+ 226:Modules/excavator_cmd.c ****     uart_send_str(s_usb_uart.huart, "\r\nExcavator Ready! Send HELP for commands.\r\n");
+ 261              		.loc 1 226 5 view .LVU62
+ 262 002e 0449     		ldr	r1, .L21+8
+ 263 0030 2068     		ldr	r0, [r4]
+ 264 0032 FFF7FEFF 		bl	uart_send_str
+ 265              	.LVL20:
+ 227:Modules/excavator_cmd.c **** }
+ 266              		.loc 1 227 1 is_stmt 0 view .LVU63
+ 267 0036 38BD     		pop	{r3, r4, r5, pc}
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccjcuVhD.s 			page 10
+
+
+ 268              	.L22:
+ 269              		.align	2
+ 270              	.L21:
+ 271 0038 00000000 		.word	s_usb_uart
+ 272 003c 00000000 		.word	s_bt_uart
+ 273 0040 00000000 		.word	.LC0
+ 274              		.cfi_endproc
+ 275              	.LFE73:
+ 277              		.section	.text.ExcavatorCmd_Execute,"ax",%progbits
+ 278              		.align	1
+ 279              		.global	ExcavatorCmd_Execute
+ 280              		.syntax unified
+ 281              		.thumb
+ 282              		.thumb_func
+ 284              	ExcavatorCmd_Execute:
+ 285              	.LVL21:
+ 286              	.LFB74:
+ 228:Modules/excavator_cmd.c **** 
+ 229:Modules/excavator_cmd.c **** void ExcavatorCmd_Execute(const ExcavatorCmd_t *cmd)
+ 230:Modules/excavator_cmd.c **** {
+ 287              		.loc 1 230 1 is_stmt 1 view -0
+ 288              		.cfi_startproc
+ 289              		@ args = 0, pretend = 0, frame = 0
+ 290              		@ frame_needed = 0, uses_anonymous_args = 0
+ 231:Modules/excavator_cmd.c ****     if (cmd == NULL)
+ 291              		.loc 1 231 5 view .LVU65
+ 292              		.loc 1 231 8 is_stmt 0 view .LVU66
+ 293 0000 0028     		cmp	r0, #0
+ 294 0002 40D0     		beq	.L37
+ 230:Modules/excavator_cmd.c ****     if (cmd == NULL)
+ 295              		.loc 1 230 1 view .LVU67
+ 296 0004 08B5     		push	{r3, lr}
+ 297              	.LCFI6:
+ 298              		.cfi_def_cfa_offset 8
+ 299              		.cfi_offset 3, -8
+ 300              		.cfi_offset 14, -4
+ 232:Modules/excavator_cmd.c ****     {
+ 233:Modules/excavator_cmd.c ****         return;
+ 234:Modules/excavator_cmd.c ****     }
+ 235:Modules/excavator_cmd.c **** 
+ 236:Modules/excavator_cmd.c ****     switch (cmd->type)
+ 301              		.loc 1 236 5 is_stmt 1 view .LVU68
+ 302              		.loc 1 236 16 is_stmt 0 view .LVU69
+ 303 0006 0278     		ldrb	r2, [r0]	@ zero_extendqisi2
+ 304              		.loc 1 236 5 view .LVU70
+ 305 0008 082A     		cmp	r2, #8
+ 306 000a 0CD8     		bhi	.L23
+ 307 000c DFE802F0 		tbb	[pc, r2]
+ 308              	.L26:
+ 309 0010 05       		.byte	(.L34-.L26)/2
+ 310 0011 0C       		.byte	(.L33-.L26)/2
+ 311 0012 13       		.byte	(.L32-.L26)/2
+ 312 0013 18       		.byte	(.L31-.L26)/2
+ 313 0014 1D       		.byte	(.L30-.L26)/2
+ 314 0015 24       		.byte	(.L29-.L26)/2
+ 315 0016 29       		.byte	(.L28-.L26)/2
+ 316 0017 2F       		.byte	(.L27-.L26)/2
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccjcuVhD.s 			page 11
+
+
+ 317 0018 35       		.byte	(.L25-.L26)/2
+ 318 0019 00       		.p2align 1
+ 319              	.L34:
+ 237:Modules/excavator_cmd.c ****     {
+ 238:Modules/excavator_cmd.c ****     case CMD_STOP_ALL:
+ 239:Modules/excavator_cmd.c ****         TrackMotor_StopAll();
+ 320              		.loc 1 239 9 is_stmt 1 view .LVU71
+ 321 001a FFF7FEFF 		bl	TrackMotor_StopAll
+ 322              	.LVL22:
+ 240:Modules/excavator_cmd.c ****         TurretMotor_Stop();
+ 323              		.loc 1 240 9 view .LVU72
+ 324 001e FFF7FEFF 		bl	TurretMotor_Stop
+ 325              	.LVL23:
+ 241:Modules/excavator_cmd.c ****         LinearActuator_StopAll();
+ 326              		.loc 1 241 9 view .LVU73
+ 327 0022 FFF7FEFF 		bl	LinearActuator_StopAll
+ 328              	.LVL24:
+ 242:Modules/excavator_cmd.c ****         break;
+ 329              		.loc 1 242 9 view .LVU74
+ 330              	.L23:
+ 243:Modules/excavator_cmd.c **** 
+ 244:Modules/excavator_cmd.c ****     case CMD_BRAKE_ALL:
+ 245:Modules/excavator_cmd.c ****         TrackMotor_BrakeAll();
+ 246:Modules/excavator_cmd.c ****         TurretMotor_Brake();
+ 247:Modules/excavator_cmd.c ****         LinearActuator_BrakeAll();
+ 248:Modules/excavator_cmd.c ****         break;
+ 249:Modules/excavator_cmd.c **** 
+ 250:Modules/excavator_cmd.c ****     case CMD_SET_LEFT_TRACK:
+ 251:Modules/excavator_cmd.c ****         TrackMotor_SetLeft(cmd->param1);
+ 252:Modules/excavator_cmd.c ****         break;
+ 253:Modules/excavator_cmd.c **** 
+ 254:Modules/excavator_cmd.c ****     case CMD_SET_RIGHT_TRACK:
+ 255:Modules/excavator_cmd.c ****         TrackMotor_SetRight(cmd->param1);
+ 256:Modules/excavator_cmd.c ****         break;
+ 257:Modules/excavator_cmd.c **** 
+ 258:Modules/excavator_cmd.c ****     case CMD_DRIVE_TRACKS:
+ 259:Modules/excavator_cmd.c ****         TrackMotor_Drive(cmd->param1, cmd->param2);
+ 260:Modules/excavator_cmd.c ****         break;
+ 261:Modules/excavator_cmd.c **** 
+ 262:Modules/excavator_cmd.c ****     case CMD_SET_TURRET:
+ 263:Modules/excavator_cmd.c ****         TurretMotor_SetSpeed(cmd->param1);
+ 264:Modules/excavator_cmd.c ****         break;
+ 265:Modules/excavator_cmd.c **** 
+ 266:Modules/excavator_cmd.c ****     case CMD_SET_ACTUATOR_1:
+ 267:Modules/excavator_cmd.c ****         LinearActuator_SetSpeed(ACTUATOR_1, cmd->param1);
+ 268:Modules/excavator_cmd.c ****         break;
+ 269:Modules/excavator_cmd.c **** 
+ 270:Modules/excavator_cmd.c ****     case CMD_SET_ACTUATOR_2:
+ 271:Modules/excavator_cmd.c ****         LinearActuator_SetSpeed(ACTUATOR_2, cmd->param1);
+ 272:Modules/excavator_cmd.c ****         break;
+ 273:Modules/excavator_cmd.c **** 
+ 274:Modules/excavator_cmd.c ****     case CMD_SET_ACTUATOR_3:
+ 275:Modules/excavator_cmd.c ****         LinearActuator_SetSpeed(ACTUATOR_3, cmd->param1);
+ 276:Modules/excavator_cmd.c ****         break;
+ 277:Modules/excavator_cmd.c **** 
+ 278:Modules/excavator_cmd.c ****     default:
+ 279:Modules/excavator_cmd.c ****         break;
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccjcuVhD.s 			page 12
+
+
+ 280:Modules/excavator_cmd.c ****     }
+ 281:Modules/excavator_cmd.c **** }
+ 331              		.loc 1 281 1 is_stmt 0 view .LVU75
+ 332 0026 08BD     		pop	{r3, pc}
+ 333              	.LVL25:
+ 334              	.L33:
+ 245:Modules/excavator_cmd.c ****         TurretMotor_Brake();
+ 335              		.loc 1 245 9 is_stmt 1 view .LVU76
+ 336 0028 FFF7FEFF 		bl	TrackMotor_BrakeAll
+ 337              	.LVL26:
+ 246:Modules/excavator_cmd.c ****         LinearActuator_BrakeAll();
+ 338              		.loc 1 246 9 view .LVU77
+ 339 002c FFF7FEFF 		bl	TurretMotor_Brake
+ 340              	.LVL27:
+ 247:Modules/excavator_cmd.c ****         break;
+ 341              		.loc 1 247 9 view .LVU78
+ 342 0030 FFF7FEFF 		bl	LinearActuator_BrakeAll
+ 343              	.LVL28:
+ 248:Modules/excavator_cmd.c **** 
+ 344              		.loc 1 248 9 view .LVU79
+ 345 0034 F7E7     		b	.L23
+ 346              	.LVL29:
+ 347              	.L32:
+ 251:Modules/excavator_cmd.c ****         break;
+ 348              		.loc 1 251 9 view .LVU80
+ 349 0036 B0F90200 		ldrsh	r0, [r0, #2]
+ 350              	.LVL30:
+ 251:Modules/excavator_cmd.c ****         break;
+ 351              		.loc 1 251 9 is_stmt 0 view .LVU81
+ 352 003a FFF7FEFF 		bl	TrackMotor_SetLeft
+ 353              	.LVL31:
+ 252:Modules/excavator_cmd.c **** 
+ 354              		.loc 1 252 9 is_stmt 1 view .LVU82
+ 355 003e F2E7     		b	.L23
+ 356              	.LVL32:
+ 357              	.L31:
+ 255:Modules/excavator_cmd.c ****         break;
+ 358              		.loc 1 255 9 view .LVU83
+ 359 0040 B0F90200 		ldrsh	r0, [r0, #2]
+ 360              	.LVL33:
+ 255:Modules/excavator_cmd.c ****         break;
+ 361              		.loc 1 255 9 is_stmt 0 view .LVU84
+ 362 0044 FFF7FEFF 		bl	TrackMotor_SetRight
+ 363              	.LVL34:
+ 256:Modules/excavator_cmd.c **** 
+ 364              		.loc 1 256 9 is_stmt 1 view .LVU85
+ 365 0048 EDE7     		b	.L23
+ 366              	.LVL35:
+ 367              	.L30:
+ 259:Modules/excavator_cmd.c ****         break;
+ 368              		.loc 1 259 9 view .LVU86
+ 369 004a B0F90410 		ldrsh	r1, [r0, #4]
+ 370 004e B0F90200 		ldrsh	r0, [r0, #2]
+ 371              	.LVL36:
+ 259:Modules/excavator_cmd.c ****         break;
+ 372              		.loc 1 259 9 is_stmt 0 view .LVU87
+ 373 0052 FFF7FEFF 		bl	TrackMotor_Drive
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccjcuVhD.s 			page 13
+
+
+ 374              	.LVL37:
+ 260:Modules/excavator_cmd.c **** 
+ 375              		.loc 1 260 9 is_stmt 1 view .LVU88
+ 376 0056 E6E7     		b	.L23
+ 377              	.LVL38:
+ 378              	.L29:
+ 263:Modules/excavator_cmd.c ****         break;
+ 379              		.loc 1 263 9 view .LVU89
+ 380 0058 B0F90200 		ldrsh	r0, [r0, #2]
+ 381              	.LVL39:
+ 263:Modules/excavator_cmd.c ****         break;
+ 382              		.loc 1 263 9 is_stmt 0 view .LVU90
+ 383 005c FFF7FEFF 		bl	TurretMotor_SetSpeed
+ 384              	.LVL40:
+ 264:Modules/excavator_cmd.c **** 
+ 385              		.loc 1 264 9 is_stmt 1 view .LVU91
+ 386 0060 E1E7     		b	.L23
+ 387              	.LVL41:
+ 388              	.L28:
+ 267:Modules/excavator_cmd.c ****         break;
+ 389              		.loc 1 267 9 view .LVU92
+ 390 0062 B0F90210 		ldrsh	r1, [r0, #2]
+ 391 0066 0020     		movs	r0, #0
+ 392              	.LVL42:
+ 267:Modules/excavator_cmd.c ****         break;
+ 393              		.loc 1 267 9 is_stmt 0 view .LVU93
+ 394 0068 FFF7FEFF 		bl	LinearActuator_SetSpeed
+ 395              	.LVL43:
+ 268:Modules/excavator_cmd.c **** 
+ 396              		.loc 1 268 9 is_stmt 1 view .LVU94
+ 397 006c DBE7     		b	.L23
+ 398              	.LVL44:
+ 399              	.L27:
+ 271:Modules/excavator_cmd.c ****         break;
+ 400              		.loc 1 271 9 view .LVU95
+ 401 006e B0F90210 		ldrsh	r1, [r0, #2]
+ 402 0072 0120     		movs	r0, #1
+ 403              	.LVL45:
+ 271:Modules/excavator_cmd.c ****         break;
+ 404              		.loc 1 271 9 is_stmt 0 view .LVU96
+ 405 0074 FFF7FEFF 		bl	LinearActuator_SetSpeed
+ 406              	.LVL46:
+ 272:Modules/excavator_cmd.c **** 
+ 407              		.loc 1 272 9 is_stmt 1 view .LVU97
+ 408 0078 D5E7     		b	.L23
+ 409              	.LVL47:
+ 410              	.L25:
+ 275:Modules/excavator_cmd.c ****         break;
+ 411              		.loc 1 275 9 view .LVU98
+ 412 007a B0F90210 		ldrsh	r1, [r0, #2]
+ 413 007e 0220     		movs	r0, #2
+ 414              	.LVL48:
+ 275:Modules/excavator_cmd.c ****         break;
+ 415              		.loc 1 275 9 is_stmt 0 view .LVU99
+ 416 0080 FFF7FEFF 		bl	LinearActuator_SetSpeed
+ 417              	.LVL49:
+ 276:Modules/excavator_cmd.c **** 
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccjcuVhD.s 			page 14
+
+
+ 418              		.loc 1 276 9 is_stmt 1 view .LVU100
+ 419 0084 CFE7     		b	.L23
+ 420              	.LVL50:
+ 421              	.L37:
+ 422              	.LCFI7:
+ 423              		.cfi_def_cfa_offset 0
+ 424              		.cfi_restore 3
+ 425              		.cfi_restore 14
+ 276:Modules/excavator_cmd.c **** 
+ 426              		.loc 1 276 9 is_stmt 0 view .LVU101
+ 427 0086 7047     		bx	lr
+ 428              		.cfi_endproc
+ 429              	.LFE74:
+ 431              		.section	.rodata.parse_and_run_line.str1.4,"aMS",%progbits,1
+ 432              		.align	2
+ 433              	.LC1:
+ 434 0000 53544F50 		.ascii	"STOP\000"
+ 434      00
+ 435 0005 000000   		.align	2
+ 436              	.LC2:
+ 437 0008 4F4B2053 		.ascii	"OK STOP\015\012\000"
+ 437      544F500D 
+ 437      0A00
+ 438 0012 0000     		.align	2
+ 439              	.LC3:
+ 440 0014 4252414B 		.ascii	"BRAKE\000"
+ 440      4500
+ 441 001a 0000     		.align	2
+ 442              	.LC4:
+ 443 001c 4F4B2042 		.ascii	"OK BRAKE\015\012\000"
+ 443      52414B45 
+ 443      0D0A00
+ 444 0027 00       		.align	2
+ 445              	.LC5:
+ 446 0028 454E4300 		.ascii	"ENC\000"
+ 447              		.align	2
+ 448              	.LC6:
+ 449 002c 454E4320 		.ascii	"ENC L=%ld R=%ld\015\012\000"
+ 449      4C3D256C 
+ 449      6420523D 
+ 449      256C640D 
+ 449      0A00
+ 450 003e 0000     		.align	2
+ 451              	.LC7:
+ 452 0040 48454C50 		.ascii	"HELP\000"
+ 452      00
+ 453 0045 000000   		.align	2
+ 454              	.LC8:
+ 455 0048 436F6D6D 		.ascii	"Commands: L <spd> | R <spd> | D <thr> <turn> | T <s"
+ 455      616E6473 
+ 455      3A204C20 
+ 455      3C737064 
+ 455      3E207C20 
+ 456 007b 70643E20 		.ascii	"pd> | A1/A2/A3 <spd> | STOP | BRAKE | ENC\015\012\000"
+ 456      7C204131 
+ 456      2F41322F 
+ 456      4133203C 
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccjcuVhD.s 			page 15
+
+
+ 456      7370643E 
+ 457 00a7 00       		.align	2
+ 458              	.LC9:
+ 459 00a8 4F4B204C 		.ascii	"OK L=%d\015\012\000"
+ 459      3D25640D 
+ 459      0A00
+ 460 00b2 0000     		.align	2
+ 461              	.LC10:
+ 462 00b4 4F4B2052 		.ascii	"OK R=%d\015\012\000"
+ 462      3D25640D 
+ 462      0A00
+ 463 00be 0000     		.align	2
+ 464              	.LC11:
+ 465 00c0 4F4B2044 		.ascii	"OK D L=%d R=%d\015\012\000"
+ 465      204C3D25 
+ 465      6420523D 
+ 465      25640D0A 
+ 465      00
+ 466 00d1 000000   		.align	2
+ 467              	.LC12:
+ 468 00d4 4F4B2054 		.ascii	"OK T=%d\015\012\000"
+ 468      3D25640D 
+ 468      0A00
+ 469 00de 0000     		.align	2
+ 470              	.LC13:
+ 471 00e0 4F4B2041 		.ascii	"OK A%c=%d\015\012\000"
+ 471      25633D25 
+ 471      640D0A00 
+ 472              		.align	2
+ 473              	.LC14:
+ 474 00ec 45525220 		.ascii	"ERR Unknown cmd (send HELP)\015\012\000"
+ 474      556E6B6E 
+ 474      6F776E20 
+ 474      636D6420 
+ 474      2873656E 
+ 475              		.section	.text.parse_and_run_line,"ax",%progbits
+ 476              		.align	1
+ 477              		.syntax unified
+ 478              		.thumb
+ 479              		.thumb_func
+ 481              	parse_and_run_line:
+ 482              	.LVL51:
+ 483              	.LFB72:
+  92:Modules/excavator_cmd.c ****     char line[CMD_LINE_BUF_SIZE];
+ 484              		.loc 1 92 1 is_stmt 1 view -0
+ 485              		.cfi_startproc
+ 486              		@ args = 0, pretend = 0, frame = 176
+ 487              		@ frame_needed = 0, uses_anonymous_args = 0
+  92:Modules/excavator_cmd.c ****     char line[CMD_LINE_BUF_SIZE];
+ 488              		.loc 1 92 1 is_stmt 0 view .LVU103
+ 489 0000 70B5     		push	{r4, r5, r6, lr}
+ 490              	.LCFI8:
+ 491              		.cfi_def_cfa_offset 16
+ 492              		.cfi_offset 4, -16
+ 493              		.cfi_offset 5, -12
+ 494              		.cfi_offset 6, -8
+ 495              		.cfi_offset 14, -4
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccjcuVhD.s 			page 16
+
+
+ 496 0002 AEB0     		sub	sp, sp, #184
+ 497              	.LCFI9:
+ 498              		.cfi_def_cfa_offset 200
+ 499 0004 0646     		mov	r6, r0
+  93:Modules/excavator_cmd.c ****     char resp[96];
+ 500              		.loc 1 93 5 is_stmt 1 view .LVU104
+  94:Modules/excavator_cmd.c ****     char *p;
+ 501              		.loc 1 94 5 view .LVU105
+  95:Modules/excavator_cmd.c ****     ExcavatorCmd_t cmd;
+ 502              		.loc 1 95 5 view .LVU106
+  96:Modules/excavator_cmd.c **** 
+ 503              		.loc 1 96 5 view .LVU107
+  99:Modules/excavator_cmd.c ****     line[CMD_LINE_BUF_SIZE - 1U] = '\0';
+ 504              		.loc 1 99 5 view .LVU108
+ 505 0006 3F22     		movs	r2, #63
+ 506 0008 411D     		adds	r1, r0, #5
+ 507 000a 1EA8     		add	r0, sp, #120
+ 508              	.LVL52:
+  99:Modules/excavator_cmd.c ****     line[CMD_LINE_BUF_SIZE - 1U] = '\0';
+ 509              		.loc 1 99 5 is_stmt 0 view .LVU109
+ 510 000c FFF7FEFF 		bl	strncpy
+ 511              	.LVL53:
+ 100:Modules/excavator_cmd.c ****     ch->len = 0U;
+ 512              		.loc 1 100 5 is_stmt 1 view .LVU110
+ 100:Modules/excavator_cmd.c ****     ch->len = 0U;
+ 513              		.loc 1 100 34 is_stmt 0 view .LVU111
+ 514 0010 0023     		movs	r3, #0
+ 515 0012 8DF8B730 		strb	r3, [sp, #183]
+ 101:Modules/excavator_cmd.c ****     ch->line_ready = false;
+ 516              		.loc 1 101 5 is_stmt 1 view .LVU112
+ 101:Modules/excavator_cmd.c ****     ch->line_ready = false;
+ 517              		.loc 1 101 13 is_stmt 0 view .LVU113
+ 518 0016 86F84530 		strb	r3, [r6, #69]
+ 102:Modules/excavator_cmd.c **** 
+ 519              		.loc 1 102 5 is_stmt 1 view .LVU114
+ 102:Modules/excavator_cmd.c **** 
+ 520              		.loc 1 102 20 is_stmt 0 view .LVU115
+ 521 001a 86F84630 		strb	r3, [r6, #70]
+ 105:Modules/excavator_cmd.c ****     {
+ 522              		.loc 1 105 5 is_stmt 1 view .LVU116
+ 523              	.LVL54:
+ 105:Modules/excavator_cmd.c ****     {
+ 524              		.loc 1 105 12 is_stmt 0 view .LVU117
+ 525 001e 1EA9     		add	r1, sp, #120
+ 526              	.LVL55:
+ 105:Modules/excavator_cmd.c ****     {
+ 527              		.loc 1 105 5 view .LVU118
+ 528 0020 01E0     		b	.L41
+ 529              	.LVL56:
+ 530              	.L43:
+ 107:Modules/excavator_cmd.c ****     }
+ 531              		.loc 1 107 12 discriminator 4 view .LVU119
+ 532 0022 01F8013B 		strb	r3, [r1], #1
+ 533              	.LVL57:
+ 105:Modules/excavator_cmd.c ****     {
+ 534              		.loc 1 105 33 is_stmt 1 discriminator 2 view .LVU120
+ 535              	.L41:
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccjcuVhD.s 			page 17
+
+
+ 105:Modules/excavator_cmd.c ****     {
+ 536              		.loc 1 105 23 discriminator 1 view .LVU121
+ 105:Modules/excavator_cmd.c ****     {
+ 537              		.loc 1 105 20 is_stmt 0 discriminator 1 view .LVU122
+ 538 0026 0B78     		ldrb	r3, [r1]	@ zero_extendqisi2
+ 105:Modules/excavator_cmd.c ****     {
+ 539              		.loc 1 105 23 discriminator 1 view .LVU123
+ 540 0028 3BB1     		cbz	r3, .L70
+ 107:Modules/excavator_cmd.c ****     }
+ 541              		.loc 1 107 9 is_stmt 1 view .LVU124
+ 542              	.LBB2:
+ 107:Modules/excavator_cmd.c ****     }
+ 543              		.loc 1 107 20 view .LVU125
+ 544              	.LVL58:
+ 107:Modules/excavator_cmd.c ****     }
+ 545              		.loc 1 107 20 view .LVU126
+ 546 002a 9E4A     		ldr	r2, .L81
+ 547 002c D25C     		ldrb	r2, [r2, r3]	@ zero_extendqisi2
+ 548 002e 02F00302 		and	r2, r2, #3
+ 549 0032 022A     		cmp	r2, #2
+ 550 0034 F5D1     		bne	.L43
+ 107:Modules/excavator_cmd.c ****     }
+ 551              		.loc 1 107 20 is_stmt 0 discriminator 1 view .LVU127
+ 552 0036 203B     		subs	r3, r3, #32
+ 553              	.LVL59:
+ 107:Modules/excavator_cmd.c ****     }
+ 554              		.loc 1 107 20 discriminator 1 view .LVU128
+ 555 0038 F3E7     		b	.L43
+ 556              	.LVL60:
+ 557              	.L70:
+ 107:Modules/excavator_cmd.c ****     }
+ 558              		.loc 1 107 20 discriminator 1 view .LVU129
+ 559              	.LBE2:
+ 111:Modules/excavator_cmd.c ****     while (*p == ' ' || *p == '\t')
+ 560              		.loc 1 111 7 view .LVU130
+ 561 003a 1EAC     		add	r4, sp, #120
+ 562 003c 00E0     		b	.L45
+ 563              	.LVL61:
+ 564              	.L46:
+ 114:Modules/excavator_cmd.c ****     }
+ 565              		.loc 1 114 9 is_stmt 1 view .LVU131
+ 114:Modules/excavator_cmd.c ****     }
+ 566              		.loc 1 114 10 is_stmt 0 view .LVU132
+ 567 003e 0134     		adds	r4, r4, #1
+ 568              	.LVL62:
+ 569              	.L45:
+ 112:Modules/excavator_cmd.c ****     {
+ 570              		.loc 1 112 22 is_stmt 1 view .LVU133
+ 112:Modules/excavator_cmd.c ****     {
+ 571              		.loc 1 112 12 is_stmt 0 view .LVU134
+ 572 0040 2578     		ldrb	r5, [r4]	@ zero_extendqisi2
+ 112:Modules/excavator_cmd.c ****     {
+ 573              		.loc 1 112 22 view .LVU135
+ 574 0042 202D     		cmp	r5, #32
+ 575 0044 FBD0     		beq	.L46
+ 112:Modules/excavator_cmd.c ****     {
+ 576              		.loc 1 112 22 discriminator 1 view .LVU136
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccjcuVhD.s 			page 18
+
+
+ 577 0046 092D     		cmp	r5, #9
+ 578 0048 F9D0     		beq	.L46
+ 116:Modules/excavator_cmd.c ****     {
+ 579              		.loc 1 116 5 is_stmt 1 view .LVU137
+ 116:Modules/excavator_cmd.c ****     {
+ 580              		.loc 1 116 8 is_stmt 0 view .LVU138
+ 581 004a 002D     		cmp	r5, #0
+ 582 004c 41D0     		beq	.L40
+ 122:Modules/excavator_cmd.c ****     {
+ 583              		.loc 1 122 5 is_stmt 1 view .LVU139
+ 122:Modules/excavator_cmd.c ****     {
+ 584              		.loc 1 122 9 is_stmt 0 view .LVU140
+ 585 004e 9649     		ldr	r1, .L81+4
+ 586 0050 2046     		mov	r0, r4
+ 587 0052 FFF7FEFF 		bl	strcmp
+ 588              	.LVL63:
+ 122:Modules/excavator_cmd.c ****     {
+ 589              		.loc 1 122 8 discriminator 1 view .LVU141
+ 590 0056 70B3     		cbz	r0, .L71
+ 130:Modules/excavator_cmd.c ****     {
+ 591              		.loc 1 130 10 is_stmt 1 view .LVU142
+ 130:Modules/excavator_cmd.c ****     {
+ 592              		.loc 1 130 14 is_stmt 0 view .LVU143
+ 593 0058 9449     		ldr	r1, .L81+8
+ 594 005a 2046     		mov	r0, r4
+ 595 005c FFF7FEFF 		bl	strcmp
+ 596              	.LVL64:
+ 130:Modules/excavator_cmd.c ****     {
+ 597              		.loc 1 130 13 discriminator 1 view .LVU144
+ 598 0060 0028     		cmp	r0, #0
+ 599 0062 38D0     		beq	.L72
+ 138:Modules/excavator_cmd.c ****     {
+ 600              		.loc 1 138 10 is_stmt 1 view .LVU145
+ 138:Modules/excavator_cmd.c ****     {
+ 601              		.loc 1 138 14 is_stmt 0 view .LVU146
+ 602 0064 9249     		ldr	r1, .L81+12
+ 603 0066 2046     		mov	r0, r4
+ 604 0068 FFF7FEFF 		bl	strcmp
+ 605              	.LVL65:
+ 138:Modules/excavator_cmd.c ****     {
+ 606              		.loc 1 138 13 discriminator 1 view .LVU147
+ 607 006c 0028     		cmp	r0, #0
+ 608 006e 42D0     		beq	.L73
+ 145:Modules/excavator_cmd.c ****     {
+ 609              		.loc 1 145 10 is_stmt 1 view .LVU148
+ 145:Modules/excavator_cmd.c ****     {
+ 610              		.loc 1 145 14 is_stmt 0 view .LVU149
+ 611 0070 9049     		ldr	r1, .L81+16
+ 612 0072 2046     		mov	r0, r4
+ 613 0074 FFF7FEFF 		bl	strcmp
+ 614              	.LVL66:
+ 145:Modules/excavator_cmd.c ****     {
+ 615              		.loc 1 145 13 discriminator 1 view .LVU150
+ 616 0078 0028     		cmp	r0, #0
+ 617 007a 4DD0     		beq	.L74
+ 151:Modules/excavator_cmd.c ****     {
+ 618              		.loc 1 151 10 is_stmt 1 view .LVU151
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccjcuVhD.s 			page 19
+
+
+ 151:Modules/excavator_cmd.c ****     {
+ 619              		.loc 1 151 13 is_stmt 0 view .LVU152
+ 620 007c 4C2D     		cmp	r5, #76
+ 621 007e 50D0     		beq	.L75
+ 622              	.L54:
+ 160:Modules/excavator_cmd.c ****     {
+ 623              		.loc 1 160 10 is_stmt 1 view .LVU153
+ 160:Modules/excavator_cmd.c ****     {
+ 624              		.loc 1 160 13 is_stmt 0 view .LVU154
+ 625 0080 522D     		cmp	r5, #82
+ 626 0082 6ED0     		beq	.L76
+ 627              	.L56:
+ 169:Modules/excavator_cmd.c ****     {
+ 628              		.loc 1 169 10 is_stmt 1 view .LVU155
+ 169:Modules/excavator_cmd.c ****     {
+ 629              		.loc 1 169 13 is_stmt 0 view .LVU156
+ 630 0084 442D     		cmp	r5, #68
+ 631 0086 00F08C80 		beq	.L77
+ 632              	.L58:
+ 182:Modules/excavator_cmd.c ****     {
+ 633              		.loc 1 182 10 is_stmt 1 view .LVU157
+ 182:Modules/excavator_cmd.c ****     {
+ 634              		.loc 1 182 13 is_stmt 0 view .LVU158
+ 635 008a 542D     		cmp	r5, #84
+ 636 008c 00F0BB80 		beq	.L78
+ 637              	.L61:
+ 191:Modules/excavator_cmd.c ****     {
+ 638              		.loc 1 191 10 is_stmt 1 view .LVU159
+ 191:Modules/excavator_cmd.c ****     {
+ 639              		.loc 1 191 13 is_stmt 0 view .LVU160
+ 640 0090 412D     		cmp	r5, #65
+ 641 0092 0BD1     		bne	.L63
+ 191:Modules/excavator_cmd.c ****     {
+ 642              		.loc 1 191 30 discriminator 1 view .LVU161
+ 643 0094 6378     		ldrb	r3, [r4, #1]	@ zero_extendqisi2
+ 191:Modules/excavator_cmd.c ****     {
+ 644              		.loc 1 191 26 discriminator 1 view .LVU162
+ 645 0096 302B     		cmp	r3, #48
+ 646 0098 08D9     		bls	.L63
+ 191:Modules/excavator_cmd.c ****     {
+ 647              		.loc 1 191 41 discriminator 2 view .LVU163
+ 648 009a 332B     		cmp	r3, #51
+ 649 009c 06D8     		bhi	.L63
+ 191:Modules/excavator_cmd.c ****     {
+ 650              		.loc 1 191 61 discriminator 3 view .LVU164
+ 651 009e A378     		ldrb	r3, [r4, #2]	@ zero_extendqisi2
+ 191:Modules/excavator_cmd.c ****     {
+ 652              		.loc 1 191 56 discriminator 3 view .LVU165
+ 653 00a0 202B     		cmp	r3, #32
+ 654 00a2 00F0D180 		beq	.L64
+ 191:Modules/excavator_cmd.c ****     {
+ 655              		.loc 1 191 72 discriminator 4 view .LVU166
+ 656 00a6 092B     		cmp	r3, #9
+ 657 00a8 00F0CE80 		beq	.L64
+ 658              	.L63:
+ 206:Modules/excavator_cmd.c ****     }
+ 659              		.loc 1 206 9 is_stmt 1 view .LVU167
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccjcuVhD.s 			page 20
+
+
+ 660 00ac 8249     		ldr	r1, .L81+20
+ 661 00ae 3068     		ldr	r0, [r6]
+ 662 00b0 FFF7FEFF 		bl	uart_send_str
+ 663              	.LVL67:
+ 664 00b4 0DE0     		b	.L40
+ 665              	.L71:
+ 124:Modules/excavator_cmd.c ****         cmd.param1 = 0;
+ 666              		.loc 1 124 9 view .LVU168
+ 124:Modules/excavator_cmd.c ****         cmd.param1 = 0;
+ 667              		.loc 1 124 18 is_stmt 0 view .LVU169
+ 668 00b6 0023     		movs	r3, #0
+ 669 00b8 8DF81030 		strb	r3, [sp, #16]
+ 125:Modules/excavator_cmd.c ****         cmd.param2 = 0;
+ 670              		.loc 1 125 9 is_stmt 1 view .LVU170
+ 125:Modules/excavator_cmd.c ****         cmd.param2 = 0;
+ 671              		.loc 1 125 20 is_stmt 0 view .LVU171
+ 672 00bc ADF81230 		strh	r3, [sp, #18]	@ movhi
+ 126:Modules/excavator_cmd.c ****         ExcavatorCmd_Execute(&cmd);
+ 673              		.loc 1 126 9 is_stmt 1 view .LVU172
+ 126:Modules/excavator_cmd.c ****         ExcavatorCmd_Execute(&cmd);
+ 674              		.loc 1 126 20 is_stmt 0 view .LVU173
+ 675 00c0 ADF81430 		strh	r3, [sp, #20]	@ movhi
+ 127:Modules/excavator_cmd.c ****         uart_send_str(ch->huart, "OK STOP\r\n");
+ 676              		.loc 1 127 9 is_stmt 1 view .LVU174
+ 677 00c4 04A8     		add	r0, sp, #16
+ 678 00c6 FFF7FEFF 		bl	ExcavatorCmd_Execute
+ 679              	.LVL68:
+ 128:Modules/excavator_cmd.c ****     }
+ 680              		.loc 1 128 9 view .LVU175
+ 681 00ca 7C49     		ldr	r1, .L81+24
+ 682 00cc 3068     		ldr	r0, [r6]
+ 683 00ce FFF7FEFF 		bl	uart_send_str
+ 684              	.LVL69:
+ 685              	.L40:
+ 208:Modules/excavator_cmd.c **** 
+ 686              		.loc 1 208 1 is_stmt 0 view .LVU176
+ 687 00d2 2EB0     		add	sp, sp, #184
+ 688              	.LCFI10:
+ 689              		.cfi_remember_state
+ 690              		.cfi_def_cfa_offset 16
+ 691              		@ sp needed
+ 692 00d4 70BD     		pop	{r4, r5, r6, pc}
+ 693              	.LVL70:
+ 694              	.L72:
+ 695              	.LCFI11:
+ 696              		.cfi_restore_state
+ 132:Modules/excavator_cmd.c ****         cmd.param1 = 0;
+ 697              		.loc 1 132 9 is_stmt 1 view .LVU177
+ 132:Modules/excavator_cmd.c ****         cmd.param1 = 0;
+ 698              		.loc 1 132 18 is_stmt 0 view .LVU178
+ 699 00d6 0123     		movs	r3, #1
+ 700 00d8 8DF81030 		strb	r3, [sp, #16]
+ 133:Modules/excavator_cmd.c ****         cmd.param2 = 0;
+ 701              		.loc 1 133 9 is_stmt 1 view .LVU179
+ 133:Modules/excavator_cmd.c ****         cmd.param2 = 0;
+ 702              		.loc 1 133 20 is_stmt 0 view .LVU180
+ 703 00dc 0023     		movs	r3, #0
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccjcuVhD.s 			page 21
+
+
+ 704 00de ADF81230 		strh	r3, [sp, #18]	@ movhi
+ 134:Modules/excavator_cmd.c ****         ExcavatorCmd_Execute(&cmd);
+ 705              		.loc 1 134 9 is_stmt 1 view .LVU181
+ 134:Modules/excavator_cmd.c ****         ExcavatorCmd_Execute(&cmd);
+ 706              		.loc 1 134 20 is_stmt 0 view .LVU182
+ 707 00e2 ADF81430 		strh	r3, [sp, #20]	@ movhi
+ 135:Modules/excavator_cmd.c ****         uart_send_str(ch->huart, "OK BRAKE\r\n");
+ 708              		.loc 1 135 9 is_stmt 1 view .LVU183
+ 709 00e6 04A8     		add	r0, sp, #16
+ 710 00e8 FFF7FEFF 		bl	ExcavatorCmd_Execute
+ 711              	.LVL71:
+ 136:Modules/excavator_cmd.c ****     }
+ 712              		.loc 1 136 9 view .LVU184
+ 713 00ec 7449     		ldr	r1, .L81+28
+ 714 00ee 3068     		ldr	r0, [r6]
+ 715 00f0 FFF7FEFF 		bl	uart_send_str
+ 716              	.LVL72:
+ 717 00f4 EDE7     		b	.L40
+ 718              	.L73:
+ 719              	.LBB3:
+ 140:Modules/excavator_cmd.c ****         int32_t right_cnt = TrackMotor_GetRightTotalCount();
+ 720              		.loc 1 140 9 view .LVU185
+ 140:Modules/excavator_cmd.c ****         int32_t right_cnt = TrackMotor_GetRightTotalCount();
+ 721              		.loc 1 140 29 is_stmt 0 view .LVU186
+ 722 00f6 FFF7FEFF 		bl	TrackMotor_GetLeftTotalCount
+ 723              	.LVL73:
+ 724 00fa 0446     		mov	r4, r0
+ 725              	.LVL74:
+ 141:Modules/excavator_cmd.c ****         snprintf(resp, sizeof(resp), "ENC L=%ld R=%ld\r\n", (long)left_cnt, (long)right_cnt);
+ 726              		.loc 1 141 9 is_stmt 1 view .LVU187
+ 141:Modules/excavator_cmd.c ****         snprintf(resp, sizeof(resp), "ENC L=%ld R=%ld\r\n", (long)left_cnt, (long)right_cnt);
+ 727              		.loc 1 141 29 is_stmt 0 view .LVU188
+ 728 00fc FFF7FEFF 		bl	TrackMotor_GetRightTotalCount
+ 729              	.LVL75:
+ 142:Modules/excavator_cmd.c ****         uart_send_str(ch->huart, resp);
+ 730              		.loc 1 142 9 is_stmt 1 view .LVU189
+ 731 0100 0090     		str	r0, [sp]
+ 732 0102 2346     		mov	r3, r4
+ 733 0104 6F4A     		ldr	r2, .L81+32
+ 734 0106 6021     		movs	r1, #96
+ 735 0108 06A8     		add	r0, sp, #24
+ 736              	.LVL76:
+ 142:Modules/excavator_cmd.c ****         uart_send_str(ch->huart, resp);
+ 737              		.loc 1 142 9 is_stmt 0 view .LVU190
+ 738 010a FFF7FEFF 		bl	snprintf
+ 739              	.LVL77:
+ 143:Modules/excavator_cmd.c ****     }
+ 740              		.loc 1 143 9 is_stmt 1 view .LVU191
+ 741 010e 06A9     		add	r1, sp, #24
+ 742 0110 3068     		ldr	r0, [r6]
+ 743 0112 FFF7FEFF 		bl	uart_send_str
+ 744              	.LVL78:
+ 745              	.LBE3:
+ 746 0116 DCE7     		b	.L40
+ 747              	.LVL79:
+ 748              	.L74:
+ 147:Modules/excavator_cmd.c ****                       "Commands: L <spd> | R <spd> | D <thr> <turn> | T <spd> | "
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccjcuVhD.s 			page 22
+
+
+ 749              		.loc 1 147 9 view .LVU192
+ 750 0118 6B49     		ldr	r1, .L81+36
+ 751 011a 3068     		ldr	r0, [r6]
+ 752 011c FFF7FEFF 		bl	uart_send_str
+ 753              	.LVL80:
+ 754 0120 D7E7     		b	.L40
+ 755              	.L75:
+ 151:Modules/excavator_cmd.c ****     {
+ 756              		.loc 1 151 31 is_stmt 0 discriminator 1 view .LVU193
+ 757 0122 6378     		ldrb	r3, [r4, #1]	@ zero_extendqisi2
+ 151:Modules/excavator_cmd.c ****     {
+ 758              		.loc 1 151 26 discriminator 1 view .LVU194
+ 759 0124 202B     		cmp	r3, #32
+ 760 0126 01D0     		beq	.L55
+ 151:Modules/excavator_cmd.c ****     {
+ 761              		.loc 1 151 42 discriminator 2 view .LVU195
+ 762 0128 092B     		cmp	r3, #9
+ 763 012a A9D1     		bne	.L54
+ 764              	.L55:
+ 153:Modules/excavator_cmd.c ****         cmd.param1 = (int16_t)atoi(p + 2);
+ 765              		.loc 1 153 9 is_stmt 1 view .LVU196
+ 153:Modules/excavator_cmd.c ****         cmd.param1 = (int16_t)atoi(p + 2);
+ 766              		.loc 1 153 18 is_stmt 0 view .LVU197
+ 767 012c 0223     		movs	r3, #2
+ 768 012e 8DF81030 		strb	r3, [sp, #16]
+ 154:Modules/excavator_cmd.c ****         cmd.param2 = 0;
+ 769              		.loc 1 154 9 is_stmt 1 view .LVU198
+ 154:Modules/excavator_cmd.c ****         cmd.param2 = 0;
+ 770              		.loc 1 154 31 is_stmt 0 view .LVU199
+ 771 0132 E018     		adds	r0, r4, r3
+ 772 0134 FFF7FEFF 		bl	atoi
+ 773              	.LVL81:
+ 154:Modules/excavator_cmd.c ****         cmd.param2 = 0;
+ 774              		.loc 1 154 20 discriminator 1 view .LVU200
+ 775 0138 ADF81200 		strh	r0, [sp, #18]	@ movhi
+ 155:Modules/excavator_cmd.c ****         ExcavatorCmd_Execute(&cmd);
+ 776              		.loc 1 155 9 is_stmt 1 view .LVU201
+ 155:Modules/excavator_cmd.c ****         ExcavatorCmd_Execute(&cmd);
+ 777              		.loc 1 155 20 is_stmt 0 view .LVU202
+ 778 013c 0023     		movs	r3, #0
+ 779 013e ADF81430 		strh	r3, [sp, #20]	@ movhi
+ 156:Modules/excavator_cmd.c ****         snprintf(resp, sizeof(resp), "OK L=%d\r\n", TrackMotor_GetLeftSpeed());
+ 780              		.loc 1 156 9 is_stmt 1 view .LVU203
+ 781 0142 04A8     		add	r0, sp, #16
+ 782 0144 FFF7FEFF 		bl	ExcavatorCmd_Execute
+ 783              	.LVL82:
+ 157:Modules/excavator_cmd.c ****         uart_send_str(ch->huart, resp);
+ 784              		.loc 1 157 9 view .LVU204
+ 157:Modules/excavator_cmd.c ****         uart_send_str(ch->huart, resp);
+ 785              		.loc 1 157 53 is_stmt 0 view .LVU205
+ 786 0148 FFF7FEFF 		bl	TrackMotor_GetLeftSpeed
+ 787              	.LVL83:
+ 788 014c 0346     		mov	r3, r0
+ 157:Modules/excavator_cmd.c ****         uart_send_str(ch->huart, resp);
+ 789              		.loc 1 157 9 discriminator 1 view .LVU206
+ 790 014e 5F4A     		ldr	r2, .L81+40
+ 791 0150 6021     		movs	r1, #96
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccjcuVhD.s 			page 23
+
+
+ 792 0152 06A8     		add	r0, sp, #24
+ 793 0154 FFF7FEFF 		bl	snprintf
+ 794              	.LVL84:
+ 158:Modules/excavator_cmd.c ****     }
+ 795              		.loc 1 158 9 is_stmt 1 view .LVU207
+ 796 0158 06A9     		add	r1, sp, #24
+ 797 015a 3068     		ldr	r0, [r6]
+ 798 015c FFF7FEFF 		bl	uart_send_str
+ 799              	.LVL85:
+ 800 0160 B7E7     		b	.L40
+ 801              	.L76:
+ 160:Modules/excavator_cmd.c ****     {
+ 802              		.loc 1 160 31 is_stmt 0 discriminator 1 view .LVU208
+ 803 0162 6378     		ldrb	r3, [r4, #1]	@ zero_extendqisi2
+ 160:Modules/excavator_cmd.c ****     {
+ 804              		.loc 1 160 26 discriminator 1 view .LVU209
+ 805 0164 202B     		cmp	r3, #32
+ 806 0166 01D0     		beq	.L57
+ 160:Modules/excavator_cmd.c ****     {
+ 807              		.loc 1 160 42 discriminator 2 view .LVU210
+ 808 0168 092B     		cmp	r3, #9
+ 809 016a 8BD1     		bne	.L56
+ 810              	.L57:
+ 162:Modules/excavator_cmd.c ****         cmd.param1 = (int16_t)atoi(p + 2);
+ 811              		.loc 1 162 9 is_stmt 1 view .LVU211
+ 162:Modules/excavator_cmd.c ****         cmd.param1 = (int16_t)atoi(p + 2);
+ 812              		.loc 1 162 18 is_stmt 0 view .LVU212
+ 813 016c 0323     		movs	r3, #3
+ 814 016e 8DF81030 		strb	r3, [sp, #16]
+ 163:Modules/excavator_cmd.c ****         cmd.param2 = 0;
+ 815              		.loc 1 163 9 is_stmt 1 view .LVU213
+ 163:Modules/excavator_cmd.c ****         cmd.param2 = 0;
+ 816              		.loc 1 163 31 is_stmt 0 view .LVU214
+ 817 0172 A01C     		adds	r0, r4, #2
+ 818 0174 FFF7FEFF 		bl	atoi
+ 819              	.LVL86:
+ 163:Modules/excavator_cmd.c ****         cmd.param2 = 0;
+ 820              		.loc 1 163 20 discriminator 1 view .LVU215
+ 821 0178 ADF81200 		strh	r0, [sp, #18]	@ movhi
+ 164:Modules/excavator_cmd.c ****         ExcavatorCmd_Execute(&cmd);
+ 822              		.loc 1 164 9 is_stmt 1 view .LVU216
+ 164:Modules/excavator_cmd.c ****         ExcavatorCmd_Execute(&cmd);
+ 823              		.loc 1 164 20 is_stmt 0 view .LVU217
+ 824 017c 0023     		movs	r3, #0
+ 825 017e ADF81430 		strh	r3, [sp, #20]	@ movhi
+ 165:Modules/excavator_cmd.c ****         snprintf(resp, sizeof(resp), "OK R=%d\r\n", TrackMotor_GetRightSpeed());
+ 826              		.loc 1 165 9 is_stmt 1 view .LVU218
+ 827 0182 04A8     		add	r0, sp, #16
+ 828 0184 FFF7FEFF 		bl	ExcavatorCmd_Execute
+ 829              	.LVL87:
+ 166:Modules/excavator_cmd.c ****         uart_send_str(ch->huart, resp);
+ 830              		.loc 1 166 9 view .LVU219
+ 166:Modules/excavator_cmd.c ****         uart_send_str(ch->huart, resp);
+ 831              		.loc 1 166 53 is_stmt 0 view .LVU220
+ 832 0188 FFF7FEFF 		bl	TrackMotor_GetRightSpeed
+ 833              	.LVL88:
+ 834 018c 0346     		mov	r3, r0
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccjcuVhD.s 			page 24
+
+
+ 166:Modules/excavator_cmd.c ****         uart_send_str(ch->huart, resp);
+ 835              		.loc 1 166 9 discriminator 1 view .LVU221
+ 836 018e 504A     		ldr	r2, .L81+44
+ 837 0190 6021     		movs	r1, #96
+ 838 0192 06A8     		add	r0, sp, #24
+ 839 0194 FFF7FEFF 		bl	snprintf
+ 840              	.LVL89:
+ 167:Modules/excavator_cmd.c ****     }
+ 841              		.loc 1 167 9 is_stmt 1 view .LVU222
+ 842 0198 06A9     		add	r1, sp, #24
+ 843 019a 3068     		ldr	r0, [r6]
+ 844 019c FFF7FEFF 		bl	uart_send_str
+ 845              	.LVL90:
+ 846 01a0 97E7     		b	.L40
+ 847              	.L77:
+ 169:Modules/excavator_cmd.c ****     {
+ 848              		.loc 1 169 31 is_stmt 0 discriminator 1 view .LVU223
+ 849 01a2 6378     		ldrb	r3, [r4, #1]	@ zero_extendqisi2
+ 169:Modules/excavator_cmd.c ****     {
+ 850              		.loc 1 169 26 discriminator 1 view .LVU224
+ 851 01a4 202B     		cmp	r3, #32
+ 852 01a6 02D0     		beq	.L59
+ 169:Modules/excavator_cmd.c ****     {
+ 853              		.loc 1 169 42 discriminator 2 view .LVU225
+ 854 01a8 092B     		cmp	r3, #9
+ 855 01aa 7FF46EAF 		bne	.L58
+ 856              	.L59:
+ 857              	.LBB4:
+ 171:Modules/excavator_cmd.c ****         long thr  = strtol(p + 2, &endptr, 10);
+ 858              		.loc 1 171 9 is_stmt 1 view .LVU226
+ 171:Modules/excavator_cmd.c ****         long thr  = strtol(p + 2, &endptr, 10);
+ 859              		.loc 1 171 15 is_stmt 0 view .LVU227
+ 860 01ae 0023     		movs	r3, #0
+ 861 01b0 0393     		str	r3, [sp, #12]
+ 172:Modules/excavator_cmd.c ****         long turn = (endptr != NULL) ? strtol(endptr, NULL, 10) : 0;
+ 862              		.loc 1 172 9 is_stmt 1 view .LVU228
+ 172:Modules/excavator_cmd.c ****         long turn = (endptr != NULL) ? strtol(endptr, NULL, 10) : 0;
+ 863              		.loc 1 172 21 is_stmt 0 view .LVU229
+ 864 01b2 0A22     		movs	r2, #10
+ 865 01b4 03A9     		add	r1, sp, #12
+ 866 01b6 A01C     		adds	r0, r4, #2
+ 867 01b8 FFF7FEFF 		bl	strtol
+ 868              	.LVL91:
+ 869 01bc 0446     		mov	r4, r0
+ 870              	.LVL92:
+ 173:Modules/excavator_cmd.c ****         cmd.type = CMD_DRIVE_TRACKS;
+ 871              		.loc 1 173 9 is_stmt 1 view .LVU230
+ 173:Modules/excavator_cmd.c ****         cmd.type = CMD_DRIVE_TRACKS;
+ 872              		.loc 1 173 29 is_stmt 0 view .LVU231
+ 873 01be 0398     		ldr	r0, [sp, #12]
+ 874              	.LVL93:
+ 173:Modules/excavator_cmd.c ****         cmd.type = CMD_DRIVE_TRACKS;
+ 875              		.loc 1 173 65 view .LVU232
+ 876 01c0 F8B1     		cbz	r0, .L68
+ 173:Modules/excavator_cmd.c ****         cmd.type = CMD_DRIVE_TRACKS;
+ 877              		.loc 1 173 40 discriminator 1 view .LVU233
+ 878 01c2 0A22     		movs	r2, #10
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccjcuVhD.s 			page 25
+
+
+ 879 01c4 0021     		movs	r1, #0
+ 880 01c6 FFF7FEFF 		bl	strtol
+ 881              	.LVL94:
+ 882 01ca 0346     		mov	r3, r0
+ 883              	.L60:
+ 884              	.LVL95:
+ 174:Modules/excavator_cmd.c ****         cmd.param1 = (int16_t)thr;
+ 885              		.loc 1 174 9 is_stmt 1 view .LVU234
+ 174:Modules/excavator_cmd.c ****         cmd.param1 = (int16_t)thr;
+ 886              		.loc 1 174 18 is_stmt 0 view .LVU235
+ 887 01cc 0422     		movs	r2, #4
+ 888 01ce 8DF81020 		strb	r2, [sp, #16]
+ 175:Modules/excavator_cmd.c ****         cmd.param2 = (int16_t)turn;
+ 889              		.loc 1 175 9 is_stmt 1 view .LVU236
+ 175:Modules/excavator_cmd.c ****         cmd.param2 = (int16_t)turn;
+ 890              		.loc 1 175 20 is_stmt 0 view .LVU237
+ 891 01d2 ADF81240 		strh	r4, [sp, #18]	@ movhi
+ 176:Modules/excavator_cmd.c ****         ExcavatorCmd_Execute(&cmd);
+ 892              		.loc 1 176 9 is_stmt 1 view .LVU238
+ 176:Modules/excavator_cmd.c ****         ExcavatorCmd_Execute(&cmd);
+ 893              		.loc 1 176 20 is_stmt 0 view .LVU239
+ 894 01d6 ADF81430 		strh	r3, [sp, #20]	@ movhi
+ 177:Modules/excavator_cmd.c ****         snprintf(resp, sizeof(resp), "OK D L=%d R=%d\r\n",
+ 895              		.loc 1 177 9 is_stmt 1 view .LVU240
+ 896 01da 04A8     		add	r0, sp, #16
+ 897 01dc FFF7FEFF 		bl	ExcavatorCmd_Execute
+ 898              	.LVL96:
+ 178:Modules/excavator_cmd.c ****                  TrackMotor_GetLeftSpeed(), TrackMotor_GetRightSpeed());
+ 899              		.loc 1 178 9 view .LVU241
+ 179:Modules/excavator_cmd.c ****         uart_send_str(ch->huart, resp);
+ 900              		.loc 1 179 18 is_stmt 0 view .LVU242
+ 901 01e0 FFF7FEFF 		bl	TrackMotor_GetLeftSpeed
+ 902              	.LVL97:
+ 903 01e4 0446     		mov	r4, r0
+ 904              	.LVL98:
+ 179:Modules/excavator_cmd.c ****         uart_send_str(ch->huart, resp);
+ 905              		.loc 1 179 45 view .LVU243
+ 906 01e6 FFF7FEFF 		bl	TrackMotor_GetRightSpeed
+ 907              	.LVL99:
+ 178:Modules/excavator_cmd.c ****                  TrackMotor_GetLeftSpeed(), TrackMotor_GetRightSpeed());
+ 908              		.loc 1 178 9 view .LVU244
+ 909 01ea 0090     		str	r0, [sp]
+ 910 01ec 2346     		mov	r3, r4
+ 911 01ee 394A     		ldr	r2, .L81+48
+ 912 01f0 6021     		movs	r1, #96
+ 913 01f2 06A8     		add	r0, sp, #24
+ 914 01f4 FFF7FEFF 		bl	snprintf
+ 915              	.LVL100:
+ 180:Modules/excavator_cmd.c ****     }
+ 916              		.loc 1 180 9 is_stmt 1 view .LVU245
+ 917 01f8 06A9     		add	r1, sp, #24
+ 918 01fa 3068     		ldr	r0, [r6]
+ 919 01fc FFF7FEFF 		bl	uart_send_str
+ 920              	.LVL101:
+ 921              	.LBE4:
+ 170:Modules/excavator_cmd.c ****         char *endptr = NULL;
+ 922              		.loc 1 170 5 is_stmt 0 view .LVU246
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccjcuVhD.s 			page 26
+
+
+ 923 0200 67E7     		b	.L40
+ 924              	.LVL102:
+ 925              	.L68:
+ 926              	.LBB5:
+ 173:Modules/excavator_cmd.c ****         cmd.type = CMD_DRIVE_TRACKS;
+ 927              		.loc 1 173 65 discriminator 2 view .LVU247
+ 928 0202 0023     		movs	r3, #0
+ 929 0204 E2E7     		b	.L60
+ 930              	.LVL103:
+ 931              	.L78:
+ 173:Modules/excavator_cmd.c ****         cmd.type = CMD_DRIVE_TRACKS;
+ 932              		.loc 1 173 65 discriminator 2 view .LVU248
+ 933              	.LBE5:
+ 182:Modules/excavator_cmd.c ****     {
+ 934              		.loc 1 182 31 discriminator 1 view .LVU249
+ 935 0206 6378     		ldrb	r3, [r4, #1]	@ zero_extendqisi2
+ 182:Modules/excavator_cmd.c ****     {
+ 936              		.loc 1 182 26 discriminator 1 view .LVU250
+ 937 0208 202B     		cmp	r3, #32
+ 938 020a 02D0     		beq	.L62
+ 182:Modules/excavator_cmd.c ****     {
+ 939              		.loc 1 182 42 discriminator 2 view .LVU251
+ 940 020c 092B     		cmp	r3, #9
+ 941 020e 7FF43FAF 		bne	.L61
+ 942              	.L62:
+ 184:Modules/excavator_cmd.c ****         cmd.param1 = (int16_t)atoi(p + 2);
+ 943              		.loc 1 184 9 is_stmt 1 view .LVU252
+ 184:Modules/excavator_cmd.c ****         cmd.param1 = (int16_t)atoi(p + 2);
+ 944              		.loc 1 184 18 is_stmt 0 view .LVU253
+ 945 0212 0523     		movs	r3, #5
+ 946 0214 8DF81030 		strb	r3, [sp, #16]
+ 185:Modules/excavator_cmd.c ****         cmd.param2 = 0;
+ 947              		.loc 1 185 9 is_stmt 1 view .LVU254
+ 185:Modules/excavator_cmd.c ****         cmd.param2 = 0;
+ 948              		.loc 1 185 31 is_stmt 0 view .LVU255
+ 949 0218 A01C     		adds	r0, r4, #2
+ 950 021a FFF7FEFF 		bl	atoi
+ 951              	.LVL104:
+ 185:Modules/excavator_cmd.c ****         cmd.param2 = 0;
+ 952              		.loc 1 185 20 discriminator 1 view .LVU256
+ 953 021e ADF81200 		strh	r0, [sp, #18]	@ movhi
+ 186:Modules/excavator_cmd.c ****         ExcavatorCmd_Execute(&cmd);
+ 954              		.loc 1 186 9 is_stmt 1 view .LVU257
+ 186:Modules/excavator_cmd.c ****         ExcavatorCmd_Execute(&cmd);
+ 955              		.loc 1 186 20 is_stmt 0 view .LVU258
+ 956 0222 0023     		movs	r3, #0
+ 957 0224 ADF81430 		strh	r3, [sp, #20]	@ movhi
+ 187:Modules/excavator_cmd.c ****         snprintf(resp, sizeof(resp), "OK T=%d\r\n", TurretMotor_GetSpeed());
+ 958              		.loc 1 187 9 is_stmt 1 view .LVU259
+ 959 0228 04A8     		add	r0, sp, #16
+ 960 022a FFF7FEFF 		bl	ExcavatorCmd_Execute
+ 961              	.LVL105:
+ 188:Modules/excavator_cmd.c ****         uart_send_str(ch->huart, resp);
+ 962              		.loc 1 188 9 view .LVU260
+ 188:Modules/excavator_cmd.c ****         uart_send_str(ch->huart, resp);
+ 963              		.loc 1 188 53 is_stmt 0 view .LVU261
+ 964 022e FFF7FEFF 		bl	TurretMotor_GetSpeed
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccjcuVhD.s 			page 27
+
+
+ 965              	.LVL106:
+ 966 0232 0346     		mov	r3, r0
+ 188:Modules/excavator_cmd.c ****         uart_send_str(ch->huart, resp);
+ 967              		.loc 1 188 9 discriminator 1 view .LVU262
+ 968 0234 284A     		ldr	r2, .L81+52
+ 969 0236 6021     		movs	r1, #96
+ 970 0238 06A8     		add	r0, sp, #24
+ 971 023a FFF7FEFF 		bl	snprintf
+ 972              	.LVL107:
+ 189:Modules/excavator_cmd.c ****     }
+ 973              		.loc 1 189 9 is_stmt 1 view .LVU263
+ 974 023e 06A9     		add	r1, sp, #24
+ 975 0240 3068     		ldr	r0, [r6]
+ 976 0242 FFF7FEFF 		bl	uart_send_str
+ 977              	.LVL108:
+ 978 0246 44E7     		b	.L40
+ 979              	.L64:
+ 980              	.LBB6:
+ 193:Modules/excavator_cmd.c ****         if (p[1] == '1')      cmd.type = CMD_SET_ACTUATOR_1;
+ 981              		.loc 1 193 9 view .LVU264
+ 193:Modules/excavator_cmd.c ****         if (p[1] == '1')      cmd.type = CMD_SET_ACTUATOR_1;
+ 982              		.loc 1 193 32 is_stmt 0 view .LVU265
+ 983 0248 E01C     		adds	r0, r4, #3
+ 984 024a FFF7FEFF 		bl	atoi
+ 985              	.LVL109:
+ 193:Modules/excavator_cmd.c ****         if (p[1] == '1')      cmd.type = CMD_SET_ACTUATOR_1;
+ 986              		.loc 1 193 17 discriminator 1 view .LVU266
+ 987 024e 03B2     		sxth	r3, r0
+ 988              	.LVL110:
+ 194:Modules/excavator_cmd.c ****         else if (p[1] == '2') cmd.type = CMD_SET_ACTUATOR_2;
+ 989              		.loc 1 194 9 is_stmt 1 view .LVU267
+ 194:Modules/excavator_cmd.c ****         else if (p[1] == '2') cmd.type = CMD_SET_ACTUATOR_2;
+ 990              		.loc 1 194 14 is_stmt 0 view .LVU268
+ 991 0250 6278     		ldrb	r2, [r4, #1]	@ zero_extendqisi2
+ 194:Modules/excavator_cmd.c ****         else if (p[1] == '2') cmd.type = CMD_SET_ACTUATOR_2;
+ 992              		.loc 1 194 12 view .LVU269
+ 993 0252 312A     		cmp	r2, #49
+ 994 0254 1ED0     		beq	.L79
+ 195:Modules/excavator_cmd.c ****         else                  cmd.type = CMD_SET_ACTUATOR_3;
+ 995              		.loc 1 195 14 is_stmt 1 view .LVU270
+ 195:Modules/excavator_cmd.c ****         else                  cmd.type = CMD_SET_ACTUATOR_3;
+ 996              		.loc 1 195 17 is_stmt 0 view .LVU271
+ 997 0256 322A     		cmp	r2, #50
+ 998 0258 20D0     		beq	.L80
+ 196:Modules/excavator_cmd.c ****         cmd.param1 = spd;
+ 999              		.loc 1 196 31 is_stmt 1 view .LVU272
+ 196:Modules/excavator_cmd.c ****         cmd.param1 = spd;
+ 1000              		.loc 1 196 40 is_stmt 0 view .LVU273
+ 1001 025a 0822     		movs	r2, #8
+ 1002 025c 8DF81020 		strb	r2, [sp, #16]
+ 1003              	.L66:
+ 197:Modules/excavator_cmd.c ****         cmd.param2 = 0;
+ 1004              		.loc 1 197 9 is_stmt 1 view .LVU274
+ 197:Modules/excavator_cmd.c ****         cmd.param2 = 0;
+ 1005              		.loc 1 197 20 is_stmt 0 view .LVU275
+ 1006 0260 ADF81230 		strh	r3, [sp, #18]	@ movhi
+ 198:Modules/excavator_cmd.c ****         ExcavatorCmd_Execute(&cmd);
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccjcuVhD.s 			page 28
+
+
+ 1007              		.loc 1 198 9 is_stmt 1 view .LVU276
+ 198:Modules/excavator_cmd.c ****         ExcavatorCmd_Execute(&cmd);
+ 1008              		.loc 1 198 20 is_stmt 0 view .LVU277
+ 1009 0264 0023     		movs	r3, #0
+ 1010              	.LVL111:
+ 198:Modules/excavator_cmd.c ****         ExcavatorCmd_Execute(&cmd);
+ 1011              		.loc 1 198 20 view .LVU278
+ 1012 0266 ADF81430 		strh	r3, [sp, #20]	@ movhi
+ 199:Modules/excavator_cmd.c ****         snprintf(resp, sizeof(resp), "OK A%c=%d\r\n", p[1],
+ 1013              		.loc 1 199 9 is_stmt 1 view .LVU279
+ 1014 026a 04A8     		add	r0, sp, #16
+ 1015 026c FFF7FEFF 		bl	ExcavatorCmd_Execute
+ 1016              	.LVL112:
+ 200:Modules/excavator_cmd.c ****                  LinearActuator_GetSpeed((LinearActuatorId_t)(p[1] - '1')));
+ 1017              		.loc 1 200 9 view .LVU280
+ 200:Modules/excavator_cmd.c ****                  LinearActuator_GetSpeed((LinearActuatorId_t)(p[1] - '1')));
+ 1018              		.loc 1 200 56 is_stmt 0 view .LVU281
+ 1019 0270 6478     		ldrb	r4, [r4, #1]	@ zero_extendqisi2
+ 1020              	.LVL113:
+ 201:Modules/excavator_cmd.c ****         uart_send_str(ch->huart, resp);
+ 1021              		.loc 1 201 68 view .LVU282
+ 1022 0272 A4F13100 		sub	r0, r4, #49
+ 201:Modules/excavator_cmd.c ****         uart_send_str(ch->huart, resp);
+ 1023              		.loc 1 201 18 view .LVU283
+ 1024 0276 C0B2     		uxtb	r0, r0
+ 1025 0278 FFF7FEFF 		bl	LinearActuator_GetSpeed
+ 1026              	.LVL114:
+ 200:Modules/excavator_cmd.c ****                  LinearActuator_GetSpeed((LinearActuatorId_t)(p[1] - '1')));
+ 1027              		.loc 1 200 9 view .LVU284
+ 1028 027c 0090     		str	r0, [sp]
+ 1029 027e 2346     		mov	r3, r4
+ 1030 0280 164A     		ldr	r2, .L81+56
+ 1031 0282 6021     		movs	r1, #96
+ 1032 0284 06A8     		add	r0, sp, #24
+ 1033 0286 FFF7FEFF 		bl	snprintf
+ 1034              	.LVL115:
+ 202:Modules/excavator_cmd.c ****     }
+ 1035              		.loc 1 202 9 is_stmt 1 view .LVU285
+ 1036 028a 06A9     		add	r1, sp, #24
+ 1037 028c 3068     		ldr	r0, [r6]
+ 1038 028e FFF7FEFF 		bl	uart_send_str
+ 1039              	.LVL116:
+ 1040              	.LBE6:
+ 192:Modules/excavator_cmd.c ****         int16_t spd = (int16_t)atoi(p + 3);
+ 1041              		.loc 1 192 5 is_stmt 0 view .LVU286
+ 1042 0292 1EE7     		b	.L40
+ 1043              	.LVL117:
+ 1044              	.L79:
+ 1045              	.LBB7:
+ 194:Modules/excavator_cmd.c ****         else if (p[1] == '2') cmd.type = CMD_SET_ACTUATOR_2;
+ 1046              		.loc 1 194 31 is_stmt 1 discriminator 1 view .LVU287
+ 194:Modules/excavator_cmd.c ****         else if (p[1] == '2') cmd.type = CMD_SET_ACTUATOR_2;
+ 1047              		.loc 1 194 40 is_stmt 0 discriminator 1 view .LVU288
+ 1048 0294 0622     		movs	r2, #6
+ 1049 0296 8DF81020 		strb	r2, [sp, #16]
+ 1050 029a E1E7     		b	.L66
+ 1051              	.L80:
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccjcuVhD.s 			page 29
+
+
+ 195:Modules/excavator_cmd.c ****         else                  cmd.type = CMD_SET_ACTUATOR_3;
+ 1052              		.loc 1 195 31 is_stmt 1 discriminator 1 view .LVU289
+ 195:Modules/excavator_cmd.c ****         else                  cmd.type = CMD_SET_ACTUATOR_3;
+ 1053              		.loc 1 195 40 is_stmt 0 discriminator 1 view .LVU290
+ 1054 029c 0722     		movs	r2, #7
+ 1055 029e 8DF81020 		strb	r2, [sp, #16]
+ 1056 02a2 DDE7     		b	.L66
+ 1057              	.L82:
+ 1058              		.align	2
+ 1059              	.L81:
+ 1060 02a4 01000000 		.word	_ctype_+1
+ 1061 02a8 00000000 		.word	.LC1
+ 1062 02ac 14000000 		.word	.LC3
+ 1063 02b0 28000000 		.word	.LC5
+ 1064 02b4 40000000 		.word	.LC7
+ 1065 02b8 EC000000 		.word	.LC14
+ 1066 02bc 08000000 		.word	.LC2
+ 1067 02c0 1C000000 		.word	.LC4
+ 1068 02c4 2C000000 		.word	.LC6
+ 1069 02c8 48000000 		.word	.LC8
+ 1070 02cc A8000000 		.word	.LC9
+ 1071 02d0 B4000000 		.word	.LC10
+ 1072 02d4 C0000000 		.word	.LC11
+ 1073 02d8 D4000000 		.word	.LC12
+ 1074 02dc E0000000 		.word	.LC13
+ 1075              	.LBE7:
+ 1076              		.cfi_endproc
+ 1077              	.LFE72:
+ 1079              		.section	.text.ExcavatorCmd_EmergencyStop,"ax",%progbits
+ 1080              		.align	1
+ 1081              		.global	ExcavatorCmd_EmergencyStop
+ 1082              		.syntax unified
+ 1083              		.thumb
+ 1084              		.thumb_func
+ 1086              	ExcavatorCmd_EmergencyStop:
+ 1087              	.LFB75:
+ 282:Modules/excavator_cmd.c **** 
+ 283:Modules/excavator_cmd.c **** void ExcavatorCmd_EmergencyStop(void)
+ 284:Modules/excavator_cmd.c **** {
+ 1088              		.loc 1 284 1 is_stmt 1 view -0
+ 1089              		.cfi_startproc
+ 1090              		@ args = 0, pretend = 0, frame = 8
+ 1091              		@ frame_needed = 0, uses_anonymous_args = 0
+ 1092 0000 00B5     		push	{lr}
+ 1093              	.LCFI12:
+ 1094              		.cfi_def_cfa_offset 4
+ 1095              		.cfi_offset 14, -4
+ 1096 0002 83B0     		sub	sp, sp, #12
+ 1097              	.LCFI13:
+ 1098              		.cfi_def_cfa_offset 16
+ 285:Modules/excavator_cmd.c ****     ExcavatorCmd_t stop_cmd = { .type = CMD_STOP_ALL, .param1 = 0, .param2 = 0 };
+ 1099              		.loc 1 285 5 view .LVU292
+ 1100              		.loc 1 285 20 is_stmt 0 view .LVU293
+ 1101 0004 0023     		movs	r3, #0
+ 1102 0006 8DF80030 		strb	r3, [sp]
+ 1103 000a ADF80230 		strh	r3, [sp, #2]	@ movhi
+ 1104 000e ADF80430 		strh	r3, [sp, #4]	@ movhi
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccjcuVhD.s 			page 30
+
+
+ 286:Modules/excavator_cmd.c ****     ExcavatorCmd_Execute(&stop_cmd);
+ 1105              		.loc 1 286 5 is_stmt 1 view .LVU294
+ 1106 0012 6846     		mov	r0, sp
+ 1107 0014 FFF7FEFF 		bl	ExcavatorCmd_Execute
+ 1108              	.LVL118:
+ 287:Modules/excavator_cmd.c **** }
+ 1109              		.loc 1 287 1 is_stmt 0 view .LVU295
+ 1110 0018 03B0     		add	sp, sp, #12
+ 1111              	.LCFI14:
+ 1112              		.cfi_def_cfa_offset 4
+ 1113              		@ sp needed
+ 1114 001a 5DF804FB 		ldr	pc, [sp], #4
+ 1115              		.cfi_endproc
+ 1116              	.LFE75:
+ 1118              		.section	.text.ExcavatorCmd_Poll,"ax",%progbits
+ 1119              		.align	1
+ 1120              		.global	ExcavatorCmd_Poll
+ 1121              		.syntax unified
+ 1122              		.thumb
+ 1123              		.thumb_func
+ 1125              	ExcavatorCmd_Poll:
+ 1126              	.LFB76:
+ 288:Modules/excavator_cmd.c **** 
+ 289:Modules/excavator_cmd.c **** void ExcavatorCmd_Poll(void)
+ 290:Modules/excavator_cmd.c **** {
+ 1127              		.loc 1 290 1 is_stmt 1 view -0
+ 1128              		.cfi_startproc
+ 1129              		@ args = 0, pretend = 0, frame = 0
+ 1130              		@ frame_needed = 0, uses_anonymous_args = 0
+ 1131 0000 08B5     		push	{r3, lr}
+ 1132              	.LCFI15:
+ 1133              		.cfi_def_cfa_offset 8
+ 1134              		.cfi_offset 3, -8
+ 1135              		.cfi_offset 14, -4
+ 291:Modules/excavator_cmd.c ****     if (s_usb_uart.line_ready)
+ 1136              		.loc 1 291 5 view .LVU297
+ 1137              		.loc 1 291 19 is_stmt 0 view .LVU298
+ 1138 0002 084B     		ldr	r3, .L91
+ 1139 0004 93F84630 		ldrb	r3, [r3, #70]	@ zero_extendqisi2
+ 1140              		.loc 1 291 8 view .LVU299
+ 1141 0008 23B9     		cbnz	r3, .L89
+ 1142              	.L86:
+ 292:Modules/excavator_cmd.c ****     {
+ 293:Modules/excavator_cmd.c ****         parse_and_run_line(&s_usb_uart);
+ 294:Modules/excavator_cmd.c ****     }
+ 295:Modules/excavator_cmd.c **** 
+ 296:Modules/excavator_cmd.c ****     if (s_bt_uart.line_ready)
+ 1143              		.loc 1 296 5 is_stmt 1 view .LVU300
+ 1144              		.loc 1 296 18 is_stmt 0 view .LVU301
+ 1145 000a 074B     		ldr	r3, .L91+4
+ 1146 000c 93F84630 		ldrb	r3, [r3, #70]	@ zero_extendqisi2
+ 1147              		.loc 1 296 8 view .LVU302
+ 1148 0010 23B9     		cbnz	r3, .L90
+ 1149              	.L85:
+ 297:Modules/excavator_cmd.c ****     {
+ 298:Modules/excavator_cmd.c ****         parse_and_run_line(&s_bt_uart);
+ 299:Modules/excavator_cmd.c ****     }
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccjcuVhD.s 			page 31
+
+
+ 300:Modules/excavator_cmd.c **** }
+ 1150              		.loc 1 300 1 view .LVU303
+ 1151 0012 08BD     		pop	{r3, pc}
+ 1152              	.L89:
+ 293:Modules/excavator_cmd.c ****     }
+ 1153              		.loc 1 293 9 is_stmt 1 view .LVU304
+ 1154 0014 0348     		ldr	r0, .L91
+ 1155 0016 FFF7FEFF 		bl	parse_and_run_line
+ 1156              	.LVL119:
+ 1157 001a F6E7     		b	.L86
+ 1158              	.L90:
+ 298:Modules/excavator_cmd.c ****     }
+ 1159              		.loc 1 298 9 view .LVU305
+ 1160 001c 0248     		ldr	r0, .L91+4
+ 1161 001e FFF7FEFF 		bl	parse_and_run_line
+ 1162              	.LVL120:
+ 1163              		.loc 1 300 1 is_stmt 0 view .LVU306
+ 1164 0022 F6E7     		b	.L85
+ 1165              	.L92:
+ 1166              		.align	2
+ 1167              	.L91:
+ 1168 0024 00000000 		.word	s_usb_uart
+ 1169 0028 00000000 		.word	s_bt_uart
+ 1170              		.cfi_endproc
+ 1171              	.LFE76:
+ 1173              		.section	.text.HAL_UART_RxCpltCallback,"ax",%progbits
+ 1174              		.align	1
+ 1175              		.global	HAL_UART_RxCpltCallback
+ 1176              		.syntax unified
+ 1177              		.thumb
+ 1178              		.thumb_func
+ 1180              	HAL_UART_RxCpltCallback:
+ 1181              	.LVL121:
+ 1182              	.LFB77:
+ 301:Modules/excavator_cmd.c **** 
+ 302:Modules/excavator_cmd.c **** /* ============================================================================
+ 303:Modules/excavator_cmd.c ****  * STM32 HAL 库串口中断回调函数（覆写 __weak 弱定义）
+ 304:Modules/excavator_cmd.c ****  * 当 USART1 或 USART2 每收到 1 个字节时，硬件自动触发中断并最终调用此函�
+ 305:Modules/excavator_cmd.c ****  * ============================================================================ */
+ 306:Modules/excavator_cmd.c **** void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
+ 307:Modules/excavator_cmd.c **** {
+ 1183              		.loc 1 307 1 is_stmt 1 view -0
+ 1184              		.cfi_startproc
+ 1185              		@ args = 0, pretend = 0, frame = 0
+ 1186              		@ frame_needed = 0, uses_anonymous_args = 0
+ 1187              		.loc 1 307 1 is_stmt 0 view .LVU308
+ 1188 0000 08B5     		push	{r3, lr}
+ 1189              	.LCFI16:
+ 1190              		.cfi_def_cfa_offset 8
+ 1191              		.cfi_offset 3, -8
+ 1192              		.cfi_offset 14, -4
+ 308:Modules/excavator_cmd.c ****     if (huart->Instance == USART1)
+ 1193              		.loc 1 308 5 is_stmt 1 view .LVU309
+ 1194              		.loc 1 308 14 is_stmt 0 view .LVU310
+ 1195 0002 0368     		ldr	r3, [r0]
+ 1196              		.loc 1 308 8 view .LVU311
+ 1197 0004 074A     		ldr	r2, .L99
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccjcuVhD.s 			page 32
+
+
+ 1198 0006 9342     		cmp	r3, r2
+ 1199 0008 03D0     		beq	.L97
+ 309:Modules/excavator_cmd.c ****     {
+ 310:Modules/excavator_cmd.c ****         uart_isr_push_byte(&s_usb_uart);
+ 311:Modules/excavator_cmd.c ****     }
+ 312:Modules/excavator_cmd.c ****     else if (huart->Instance == USART2)
+ 1200              		.loc 1 312 10 is_stmt 1 view .LVU312
+ 1201              		.loc 1 312 13 is_stmt 0 view .LVU313
+ 1202 000a 074A     		ldr	r2, .L99+4
+ 1203 000c 9342     		cmp	r3, r2
+ 1204 000e 04D0     		beq	.L98
+ 1205              	.LVL122:
+ 1206              	.L93:
+ 313:Modules/excavator_cmd.c ****     {
+ 314:Modules/excavator_cmd.c ****         uart_isr_push_byte(&s_bt_uart);
+ 315:Modules/excavator_cmd.c ****     }
+ 316:Modules/excavator_cmd.c **** }
+ 1207              		.loc 1 316 1 view .LVU314
+ 1208 0010 08BD     		pop	{r3, pc}
+ 1209              	.LVL123:
+ 1210              	.L97:
+ 310:Modules/excavator_cmd.c ****     }
+ 1211              		.loc 1 310 9 is_stmt 1 view .LVU315
+ 1212 0012 0648     		ldr	r0, .L99+8
+ 1213              	.LVL124:
+ 310:Modules/excavator_cmd.c ****     }
+ 1214              		.loc 1 310 9 is_stmt 0 view .LVU316
+ 1215 0014 FFF7FEFF 		bl	uart_isr_push_byte
+ 1216              	.LVL125:
+ 1217 0018 FAE7     		b	.L93
+ 1218              	.LVL126:
+ 1219              	.L98:
+ 314:Modules/excavator_cmd.c ****     }
+ 1220              		.loc 1 314 9 is_stmt 1 view .LVU317
+ 1221 001a 0548     		ldr	r0, .L99+12
+ 1222              	.LVL127:
+ 314:Modules/excavator_cmd.c ****     }
+ 1223              		.loc 1 314 9 is_stmt 0 view .LVU318
+ 1224 001c FFF7FEFF 		bl	uart_isr_push_byte
+ 1225              	.LVL128:
+ 1226              		.loc 1 316 1 view .LVU319
+ 1227 0020 F6E7     		b	.L93
+ 1228              	.L100:
+ 1229 0022 00BF     		.align	2
+ 1230              	.L99:
+ 1231 0024 00380140 		.word	1073821696
+ 1232 0028 00440040 		.word	1073759232
+ 1233 002c 00000000 		.word	s_usb_uart
+ 1234 0030 00000000 		.word	s_bt_uart
+ 1235              		.cfi_endproc
+ 1236              	.LFE77:
+ 1238              		.section	.text.HAL_UART_ErrorCallback,"ax",%progbits
+ 1239              		.align	1
+ 1240              		.global	HAL_UART_ErrorCallback
+ 1241              		.syntax unified
+ 1242              		.thumb
+ 1243              		.thumb_func
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccjcuVhD.s 			page 33
+
+
+ 1245              	HAL_UART_ErrorCallback:
+ 1246              	.LVL129:
+ 1247              	.LFB78:
+ 317:Modules/excavator_cmd.c **** 
+ 318:Modules/excavator_cmd.c **** /**
+ 319:Modules/excavator_cmd.c ****  * @brief 串口硬件错误回调（例如蓝牙通信受干扰产生帧错误/溢出错误时自�
+ 320:Modules/excavator_cmd.c ****  */
+ 321:Modules/excavator_cmd.c **** void HAL_UART_ErrorCallback(UART_HandleTypeDef *huart)
+ 322:Modules/excavator_cmd.c **** {
+ 1248              		.loc 1 322 1 is_stmt 1 view -0
+ 1249              		.cfi_startproc
+ 1250              		@ args = 0, pretend = 0, frame = 0
+ 1251              		@ frame_needed = 0, uses_anonymous_args = 0
+ 1252              		.loc 1 322 1 is_stmt 0 view .LVU321
+ 1253 0000 08B5     		push	{r3, lr}
+ 1254              	.LCFI17:
+ 1255              		.cfi_def_cfa_offset 8
+ 1256              		.cfi_offset 3, -8
+ 1257              		.cfi_offset 14, -4
+ 323:Modules/excavator_cmd.c ****     if (huart->Instance == USART1)
+ 1258              		.loc 1 323 5 is_stmt 1 view .LVU322
+ 1259              		.loc 1 323 14 is_stmt 0 view .LVU323
+ 1260 0002 0368     		ldr	r3, [r0]
+ 1261              		.loc 1 323 8 view .LVU324
+ 1262 0004 0A4A     		ldr	r2, .L107
+ 1263 0006 9342     		cmp	r3, r2
+ 1264 0008 03D0     		beq	.L105
+ 324:Modules/excavator_cmd.c ****     {
+ 325:Modules/excavator_cmd.c ****         s_usb_uart.len = 0U;
+ 326:Modules/excavator_cmd.c ****         uart_start_rx_it(&s_usb_uart);
+ 327:Modules/excavator_cmd.c ****     }
+ 328:Modules/excavator_cmd.c ****     else if (huart->Instance == USART2)
+ 1265              		.loc 1 328 10 is_stmt 1 view .LVU325
+ 1266              		.loc 1 328 13 is_stmt 0 view .LVU326
+ 1267 000a 0A4A     		ldr	r2, .L107+4
+ 1268 000c 9342     		cmp	r3, r2
+ 1269 000e 07D0     		beq	.L106
+ 1270              	.LVL130:
+ 1271              	.L101:
+ 329:Modules/excavator_cmd.c ****     {
+ 330:Modules/excavator_cmd.c ****         s_bt_uart.len = 0U;
+ 331:Modules/excavator_cmd.c ****         uart_start_rx_it(&s_bt_uart);
+ 332:Modules/excavator_cmd.c ****     }
+ 333:Modules/excavator_cmd.c **** }
+ 1272              		.loc 1 333 1 view .LVU327
+ 1273 0010 08BD     		pop	{r3, pc}
+ 1274              	.LVL131:
+ 1275              	.L105:
+ 325:Modules/excavator_cmd.c ****         uart_start_rx_it(&s_usb_uart);
+ 1276              		.loc 1 325 9 is_stmt 1 view .LVU328
+ 325:Modules/excavator_cmd.c ****         uart_start_rx_it(&s_usb_uart);
+ 1277              		.loc 1 325 24 is_stmt 0 view .LVU329
+ 1278 0012 0948     		ldr	r0, .L107+8
+ 1279              	.LVL132:
+ 325:Modules/excavator_cmd.c ****         uart_start_rx_it(&s_usb_uart);
+ 1280              		.loc 1 325 24 view .LVU330
+ 1281 0014 0023     		movs	r3, #0
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccjcuVhD.s 			page 34
+
+
+ 1282 0016 80F84530 		strb	r3, [r0, #69]
+ 326:Modules/excavator_cmd.c ****     }
+ 1283              		.loc 1 326 9 is_stmt 1 view .LVU331
+ 1284 001a FFF7FEFF 		bl	uart_start_rx_it
+ 1285              	.LVL133:
+ 1286 001e F7E7     		b	.L101
+ 1287              	.LVL134:
+ 1288              	.L106:
+ 330:Modules/excavator_cmd.c ****         uart_start_rx_it(&s_bt_uart);
+ 1289              		.loc 1 330 9 view .LVU332
+ 330:Modules/excavator_cmd.c ****         uart_start_rx_it(&s_bt_uart);
+ 1290              		.loc 1 330 23 is_stmt 0 view .LVU333
+ 1291 0020 0648     		ldr	r0, .L107+12
+ 1292              	.LVL135:
+ 330:Modules/excavator_cmd.c ****         uart_start_rx_it(&s_bt_uart);
+ 1293              		.loc 1 330 23 view .LVU334
+ 1294 0022 0023     		movs	r3, #0
+ 1295 0024 80F84530 		strb	r3, [r0, #69]
+ 331:Modules/excavator_cmd.c ****     }
+ 1296              		.loc 1 331 9 is_stmt 1 view .LVU335
+ 1297 0028 FFF7FEFF 		bl	uart_start_rx_it
+ 1298              	.LVL136:
+ 1299              		.loc 1 333 1 is_stmt 0 view .LVU336
+ 1300 002c F0E7     		b	.L101
+ 1301              	.L108:
+ 1302 002e 00BF     		.align	2
+ 1303              	.L107:
+ 1304 0030 00380140 		.word	1073821696
+ 1305 0034 00440040 		.word	1073759232
+ 1306 0038 00000000 		.word	s_usb_uart
+ 1307 003c 00000000 		.word	s_bt_uart
+ 1308              		.cfi_endproc
+ 1309              	.LFE78:
+ 1311              		.section	.data.s_bt_uart,"aw"
+ 1312              		.align	2
+ 1315              	s_bt_uart:
+ 1316 0000 00000000 		.word	huart2
+ 1317 0004 00000000 		.space	68
+ 1317      00000000 
+ 1317      00000000 
+ 1317      00000000 
+ 1317      00000000 
+ 1318              		.section	.data.s_usb_uart,"aw"
+ 1319              		.align	2
+ 1322              	s_usb_uart:
+ 1323 0000 00000000 		.word	huart1
+ 1324 0004 00000000 		.space	68
+ 1324      00000000 
+ 1324      00000000 
+ 1324      00000000 
+ 1324      00000000 
+ 1325              		.text
+ 1326              	.Letext0:
+ 1327              		.file 2 "E:\\STM32\\STM32CubeIDE_1.19.0\\STM32CubeIDE\\plugins\\com.st.stm32cube.ide.mcu.externalt
+ 1328              		.file 3 "E:\\STM32\\STM32CubeIDE_1.19.0\\STM32CubeIDE\\plugins\\com.st.stm32cube.ide.mcu.externalt
+ 1329              		.file 4 "Modules/excavator_cmd.h"
+ 1330              		.file 5 "Modules/linear_actuator.h"
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccjcuVhD.s 			page 35
+
+
+ 1331              		.file 6 "Drivers/CMSIS/Device/ST/STM32F1xx/Include/stm32f103xe.h"
+ 1332              		.file 7 "E:\\STM32\\STM32CubeIDE_1.19.0\\STM32CubeIDE\\plugins\\com.st.stm32cube.ide.mcu.externalt
+ 1333              		.file 8 "Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_def.h"
+ 1334              		.file 9 "Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_dma.h"
+ 1335              		.file 10 "Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_uart.h"
+ 1336              		.file 11 "Inc/usart.h"
+ 1337              		.file 12 "E:\\STM32\\STM32CubeIDE_1.19.0\\STM32CubeIDE\\plugins\\com.st.stm32cube.ide.mcu.external
+ 1338              		.file 13 "E:\\STM32\\STM32CubeIDE_1.19.0\\STM32CubeIDE\\plugins\\com.st.stm32cube.ide.mcu.external
+ 1339              		.file 14 "Modules/turret_motor.h"
+ 1340              		.file 15 "Modules/track_motor.h"
+ 1341              		.file 16 "E:\\STM32\\STM32CubeIDE_1.19.0\\STM32CubeIDE\\plugins\\com.st.stm32cube.ide.mcu.external
+ 1342              		.file 17 "E:\\STM32\\STM32CubeIDE_1.19.0\\STM32CubeIDE\\plugins\\com.st.stm32cube.ide.mcu.external
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccjcuVhD.s 			page 36
+
+
+DEFINED SYMBOLS
+                            *ABS*:00000000 excavator_cmd.c
+C:\Users\Rephon\AppData\Local\Temp\ccjcuVhD.s:19     .text.uart_start_rx_it:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\ccjcuVhD.s:24     .text.uart_start_rx_it:00000000 uart_start_rx_it
+C:\Users\Rephon\AppData\Local\Temp\ccjcuVhD.s:65     .text.uart_isr_push_byte:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\ccjcuVhD.s:70     .text.uart_isr_push_byte:00000000 uart_isr_push_byte
+C:\Users\Rephon\AppData\Local\Temp\ccjcuVhD.s:148    .text.uart_send_str:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\ccjcuVhD.s:153    .text.uart_send_str:00000000 uart_send_str
+C:\Users\Rephon\AppData\Local\Temp\ccjcuVhD.s:206    .rodata.ExcavatorCmd_Init.str1.4:00000000 $d
+C:\Users\Rephon\AppData\Local\Temp\ccjcuVhD.s:211    .text.ExcavatorCmd_Init:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\ccjcuVhD.s:217    .text.ExcavatorCmd_Init:00000000 ExcavatorCmd_Init
+C:\Users\Rephon\AppData\Local\Temp\ccjcuVhD.s:271    .text.ExcavatorCmd_Init:00000038 $d
+C:\Users\Rephon\AppData\Local\Temp\ccjcuVhD.s:1322   .data.s_usb_uart:00000000 s_usb_uart
+C:\Users\Rephon\AppData\Local\Temp\ccjcuVhD.s:1315   .data.s_bt_uart:00000000 s_bt_uart
+C:\Users\Rephon\AppData\Local\Temp\ccjcuVhD.s:278    .text.ExcavatorCmd_Execute:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\ccjcuVhD.s:284    .text.ExcavatorCmd_Execute:00000000 ExcavatorCmd_Execute
+C:\Users\Rephon\AppData\Local\Temp\ccjcuVhD.s:309    .text.ExcavatorCmd_Execute:00000010 $d
+C:\Users\Rephon\AppData\Local\Temp\ccjcuVhD.s:432    .rodata.parse_and_run_line.str1.4:00000000 $d
+C:\Users\Rephon\AppData\Local\Temp\ccjcuVhD.s:476    .text.parse_and_run_line:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\ccjcuVhD.s:481    .text.parse_and_run_line:00000000 parse_and_run_line
+C:\Users\Rephon\AppData\Local\Temp\ccjcuVhD.s:1060   .text.parse_and_run_line:000002a4 $d
+C:\Users\Rephon\AppData\Local\Temp\ccjcuVhD.s:1080   .text.ExcavatorCmd_EmergencyStop:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\ccjcuVhD.s:1086   .text.ExcavatorCmd_EmergencyStop:00000000 ExcavatorCmd_EmergencyStop
+C:\Users\Rephon\AppData\Local\Temp\ccjcuVhD.s:1119   .text.ExcavatorCmd_Poll:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\ccjcuVhD.s:1125   .text.ExcavatorCmd_Poll:00000000 ExcavatorCmd_Poll
+C:\Users\Rephon\AppData\Local\Temp\ccjcuVhD.s:1168   .text.ExcavatorCmd_Poll:00000024 $d
+C:\Users\Rephon\AppData\Local\Temp\ccjcuVhD.s:1174   .text.HAL_UART_RxCpltCallback:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\ccjcuVhD.s:1180   .text.HAL_UART_RxCpltCallback:00000000 HAL_UART_RxCpltCallback
+C:\Users\Rephon\AppData\Local\Temp\ccjcuVhD.s:1231   .text.HAL_UART_RxCpltCallback:00000024 $d
+C:\Users\Rephon\AppData\Local\Temp\ccjcuVhD.s:1239   .text.HAL_UART_ErrorCallback:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\ccjcuVhD.s:1245   .text.HAL_UART_ErrorCallback:00000000 HAL_UART_ErrorCallback
+C:\Users\Rephon\AppData\Local\Temp\ccjcuVhD.s:1304   .text.HAL_UART_ErrorCallback:00000030 $d
+C:\Users\Rephon\AppData\Local\Temp\ccjcuVhD.s:1312   .data.s_bt_uart:00000000 $d
+C:\Users\Rephon\AppData\Local\Temp\ccjcuVhD.s:1319   .data.s_usb_uart:00000000 $d
+C:\Users\Rephon\AppData\Local\Temp\ccjcuVhD.s:318    .text.ExcavatorCmd_Execute:00000019 $d
+C:\Users\Rephon\AppData\Local\Temp\ccjcuVhD.s:318    .text.ExcavatorCmd_Execute:0000001a $t
+
+UNDEFINED SYMBOLS
+HAL_UART_Receive_IT
+strlen
+HAL_UART_Transmit
+TrackMotor_Init
+TurretMotor_Init
+LinearActuator_Init
+TrackMotor_StopAll
+TurretMotor_Stop
+LinearActuator_StopAll
+TrackMotor_BrakeAll
+TurretMotor_Brake
+LinearActuator_BrakeAll
+TrackMotor_SetLeft
+TrackMotor_SetRight
+TrackMotor_Drive
+TurretMotor_SetSpeed
+LinearActuator_SetSpeed
+strncpy
+strcmp
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccjcuVhD.s 			page 37
+
+
+TrackMotor_GetLeftTotalCount
+TrackMotor_GetRightTotalCount
+snprintf
+atoi
+TrackMotor_GetLeftSpeed
+TrackMotor_GetRightSpeed
+strtol
+TurretMotor_GetSpeed
+LinearActuator_GetSpeed
+_ctype_
+huart2
+huart1

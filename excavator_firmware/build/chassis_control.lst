@@ -1,0 +1,1274 @@
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccjEymZJ.s 			page 1
+
+
+   1              		.cpu cortex-m3
+   2              		.arch armv7-m
+   3              		.fpu softvfp
+   4              		.eabi_attribute 20, 1
+   5              		.eabi_attribute 21, 1
+   6              		.eabi_attribute 23, 3
+   7              		.eabi_attribute 24, 1
+   8              		.eabi_attribute 25, 1
+   9              		.eabi_attribute 26, 1
+  10              		.eabi_attribute 30, 1
+  11              		.eabi_attribute 34, 1
+  12              		.eabi_attribute 18, 4
+  13              		.file	"chassis_control.c"
+  14              		.text
+  15              	.Ltext0:
+  16              		.cfi_sections	.debug_frame
+  17              		.file 1 "Modules/chassis_control.c"
+  18              		.section	.text.abs_gear,"ax",%progbits
+  19              		.align	1
+  20              		.syntax unified
+  21              		.thumb
+  22              		.thumb_func
+  24              	abs_gear:
+  25              	.LVL0:
+  26              	.LFB0:
+   1:Modules/chassis_control.c **** /**
+   2:Modules/chassis_control.c ****  ******************************************************************************
+   3:Modules/chassis_control.c ****  * @file    chassis_control.c
+   4:Modules/chassis_control.c ****  * @brief   挖掘机底盘 F1 风格九档加速度与线性差速转向控制实现
+   5:Modules/chassis_control.c ****  ******************************************************************************
+   6:Modules/chassis_control.c ****  */
+   7:Modules/chassis_control.c **** 
+   8:Modules/chassis_control.c **** #include "chassis_control.h"
+   9:Modules/chassis_control.c **** #include "track_motor.h"
+  10:Modules/chassis_control.c **** 
+  11:Modules/chassis_control.c **** /* 加速度梯度查找表（索引 0~4 对应 P 挡及 1~4 挡的绝对值） */
+  12:Modules/chassis_control.c **** static const int16_t s_accel_table[5] = {
+  13:Modules/chassis_control.c ****     0,                          /* P 挡：加速度为 0 */
+  14:Modules/chassis_control.c ****     CHASSIS_ACCEL_STEP_G1,      /* ±1 挡 */
+  15:Modules/chassis_control.c ****     CHASSIS_ACCEL_STEP_G2,      /* ±2 挡 */
+  16:Modules/chassis_control.c ****     CHASSIS_ACCEL_STEP_G3,      /* ±3 挡 */
+  17:Modules/chassis_control.c ****     CHASSIS_ACCEL_STEP_G4       /* ±4 挡 */
+  18:Modules/chassis_control.c **** };
+  19:Modules/chassis_control.c **** 
+  20:Modules/chassis_control.c **** static ChassisState_t s_chassis;
+  21:Modules/chassis_control.c **** 
+  22:Modules/chassis_control.c **** static int8_t abs_gear(int8_t gear)
+  23:Modules/chassis_control.c **** {
+  27              		.loc 1 23 1 view -0
+  28              		.cfi_startproc
+  29              		@ args = 0, pretend = 0, frame = 0
+  30              		@ frame_needed = 0, uses_anonymous_args = 0
+  31              		@ link register save eliminated.
+  24:Modules/chassis_control.c ****     return (gear < 0) ? (int8_t)(-gear) : gear;
+  32              		.loc 1 24 5 view .LVU1
+  33              		.loc 1 24 41 is_stmt 0 view .LVU2
+  34 0000 0028     		cmp	r0, #0
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccjEymZJ.s 			page 2
+
+
+  35              		.loc 1 24 41 view .LVU3
+  36 0002 00DB     		blt	.L3
+  37              	.LVL1:
+  38              	.L2:
+  25:Modules/chassis_control.c **** }
+  39              		.loc 1 25 1 view .LVU4
+  40 0004 7047     		bx	lr
+  41              	.L3:
+  24:Modules/chassis_control.c ****     return (gear < 0) ? (int8_t)(-gear) : gear;
+  42              		.loc 1 24 25 discriminator 1 view .LVU5
+  43 0006 4042     		rsbs	r0, r0, #0
+  24:Modules/chassis_control.c ****     return (gear < 0) ? (int8_t)(-gear) : gear;
+  44              		.loc 1 24 41 discriminator 1 view .LVU6
+  45 0008 40B2     		sxtb	r0, r0
+  46 000a FBE7     		b	.L2
+  47              		.cfi_endproc
+  48              	.LFE0:
+  50              		.section	.text.Chassis_Init,"ax",%progbits
+  51              		.align	1
+  52              		.global	Chassis_Init
+  53              		.syntax unified
+  54              		.thumb
+  55              		.thumb_func
+  57              	Chassis_Init:
+  58              	.LFB1:
+  26:Modules/chassis_control.c **** 
+  27:Modules/chassis_control.c **** void Chassis_Init(void)
+  28:Modules/chassis_control.c **** {
+  59              		.loc 1 28 1 is_stmt 1 view -0
+  60              		.cfi_startproc
+  61              		@ args = 0, pretend = 0, frame = 0
+  62              		@ frame_needed = 0, uses_anonymous_args = 0
+  63 0000 08B5     		push	{r3, lr}
+  64              	.LCFI0:
+  65              		.cfi_def_cfa_offset 8
+  66              		.cfi_offset 3, -8
+  67              		.cfi_offset 14, -4
+  29:Modules/chassis_control.c ****     s_chassis.gear           = CHASSIS_GEAR_PARK;
+  68              		.loc 1 29 5 view .LVU8
+  69              		.loc 1 29 30 is_stmt 0 view .LVU9
+  70 0002 054B     		ldr	r3, .L6
+  71 0004 0022     		movs	r2, #0
+  72 0006 1A70     		strb	r2, [r3]
+  30:Modules/chassis_control.c ****     s_chassis.base_speed_mag = 0;
+  73              		.loc 1 30 5 is_stmt 1 view .LVU10
+  74              		.loc 1 30 30 is_stmt 0 view .LVU11
+  75 0008 5A80     		strh	r2, [r3, #2]	@ movhi
+  31:Modules/chassis_control.c ****     s_chassis.left_out       = 0;
+  76              		.loc 1 31 5 is_stmt 1 view .LVU12
+  77              		.loc 1 31 30 is_stmt 0 view .LVU13
+  78 000a 9A80     		strh	r2, [r3, #4]	@ movhi
+  32:Modules/chassis_control.c ****     s_chassis.right_out      = 0;
+  79              		.loc 1 32 5 is_stmt 1 view .LVU14
+  80              		.loc 1 32 30 is_stmt 0 view .LVU15
+  81 000c DA80     		strh	r2, [r3, #6]	@ movhi
+  33:Modules/chassis_control.c ****     s_chassis.braking        = false;
+  82              		.loc 1 33 5 is_stmt 1 view .LVU16
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccjEymZJ.s 			page 3
+
+
+  83              		.loc 1 33 30 is_stmt 0 view .LVU17
+  84 000e 1A72     		strb	r2, [r3, #8]
+  34:Modules/chassis_control.c ****     s_chassis.accelerating   = false;
+  85              		.loc 1 34 5 is_stmt 1 view .LVU18
+  86              		.loc 1 34 30 is_stmt 0 view .LVU19
+  87 0010 5A72     		strb	r2, [r3, #9]
+  35:Modules/chassis_control.c ****     TrackMotor_StopAll();
+  88              		.loc 1 35 5 is_stmt 1 view .LVU20
+  89 0012 FFF7FEFF 		bl	TrackMotor_StopAll
+  90              	.LVL2:
+  36:Modules/chassis_control.c **** }
+  91              		.loc 1 36 1 is_stmt 0 view .LVU21
+  92 0016 08BD     		pop	{r3, pc}
+  93              	.L7:
+  94              		.align	2
+  95              	.L6:
+  96 0018 00000000 		.word	s_chassis
+  97              		.cfi_endproc
+  98              	.LFE1:
+ 100              		.section	.text.Chassis_ShiftUp,"ax",%progbits
+ 101              		.align	1
+ 102              		.global	Chassis_ShiftUp
+ 103              		.syntax unified
+ 104              		.thumb
+ 105              		.thumb_func
+ 107              	Chassis_ShiftUp:
+ 108              	.LFB2:
+  37:Modules/chassis_control.c **** 
+  38:Modules/chassis_control.c **** void Chassis_ShiftUp(void)
+  39:Modules/chassis_control.c **** {
+ 109              		.loc 1 39 1 is_stmt 1 view -0
+ 110              		.cfi_startproc
+ 111              		@ args = 0, pretend = 0, frame = 0
+ 112              		@ frame_needed = 0, uses_anonymous_args = 0
+ 113              		@ link register save eliminated.
+  40:Modules/chassis_control.c ****     if (s_chassis.gear < CHASSIS_GEAR_MAX)
+ 114              		.loc 1 40 5 view .LVU23
+ 115              		.loc 1 40 18 is_stmt 0 view .LVU24
+ 116 0000 084B     		ldr	r3, .L11
+ 117 0002 93F90030 		ldrsb	r3, [r3]
+ 118              		.loc 1 40 8 view .LVU25
+ 119 0006 032B     		cmp	r3, #3
+ 120 0008 0BDC     		bgt	.L8
+ 121              	.LBB2:
+  41:Modules/chassis_control.c ****     {
+  42:Modules/chassis_control.c ****         int8_t prev = s_chassis.gear;
+ 122              		.loc 1 42 9 is_stmt 1 view .LVU26
+ 123              	.LVL3:
+  43:Modules/chassis_control.c ****         s_chassis.gear++;
+ 124              		.loc 1 43 9 view .LVU27
+ 125              		.loc 1 43 23 is_stmt 0 view .LVU28
+ 126 000a 5A1C     		adds	r2, r3, #1
+ 127 000c 52B2     		sxtb	r2, r2
+ 128 000e 0549     		ldr	r1, .L11
+ 129 0010 0A70     		strb	r2, [r1]
+  44:Modules/chassis_control.c **** 
+  45:Modules/chassis_control.c ****         /* 换入 P 挡或跨方向换挡时，将基础速度归零保护齿轮箱 */
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccjEymZJ.s 			page 4
+
+
+  46:Modules/chassis_control.c ****         if (s_chassis.gear == CHASSIS_GEAR_PARK || (prev < 0 && s_chassis.gear > 0))
+ 130              		.loc 1 46 9 is_stmt 1 view .LVU29
+ 131              		.loc 1 46 12 is_stmt 0 view .LVU30
+ 132 0012 1AB1     		cbz	r2, .L10
+ 133              		.loc 1 46 49 discriminator 1 view .LVU31
+ 134 0014 002B     		cmp	r3, #0
+ 135 0016 04DA     		bge	.L8
+ 136              		.loc 1 46 62 discriminator 2 view .LVU32
+ 137 0018 002A     		cmp	r2, #0
+ 138 001a 02DD     		ble	.L8
+ 139              	.L10:
+  47:Modules/chassis_control.c ****         {
+  48:Modules/chassis_control.c ****             s_chassis.base_speed_mag = 0;
+ 140              		.loc 1 48 13 is_stmt 1 view .LVU33
+ 141              		.loc 1 48 38 is_stmt 0 view .LVU34
+ 142 001c 014B     		ldr	r3, .L11
+ 143              	.LVL4:
+ 144              		.loc 1 48 38 view .LVU35
+ 145 001e 0022     		movs	r2, #0
+ 146 0020 5A80     		strh	r2, [r3, #2]	@ movhi
+ 147              	.LVL5:
+ 148              	.L8:
+ 149              		.loc 1 48 38 view .LVU36
+ 150              	.LBE2:
+  49:Modules/chassis_control.c ****         }
+  50:Modules/chassis_control.c ****     }
+  51:Modules/chassis_control.c **** }
+ 151              		.loc 1 51 1 view .LVU37
+ 152 0022 7047     		bx	lr
+ 153              	.L12:
+ 154              		.align	2
+ 155              	.L11:
+ 156 0024 00000000 		.word	s_chassis
+ 157              		.cfi_endproc
+ 158              	.LFE2:
+ 160              		.section	.text.Chassis_ShiftDown,"ax",%progbits
+ 161              		.align	1
+ 162              		.global	Chassis_ShiftDown
+ 163              		.syntax unified
+ 164              		.thumb
+ 165              		.thumb_func
+ 167              	Chassis_ShiftDown:
+ 168              	.LFB3:
+  52:Modules/chassis_control.c **** 
+  53:Modules/chassis_control.c **** void Chassis_ShiftDown(void)
+  54:Modules/chassis_control.c **** {
+ 169              		.loc 1 54 1 is_stmt 1 view -0
+ 170              		.cfi_startproc
+ 171              		@ args = 0, pretend = 0, frame = 0
+ 172              		@ frame_needed = 0, uses_anonymous_args = 0
+ 173              		@ link register save eliminated.
+  55:Modules/chassis_control.c ****     if (s_chassis.gear > CHASSIS_GEAR_MIN)
+ 174              		.loc 1 55 5 view .LVU39
+ 175              		.loc 1 55 18 is_stmt 0 view .LVU40
+ 176 0000 094B     		ldr	r3, .L16
+ 177 0002 93F90030 		ldrsb	r3, [r3]
+ 178              		.loc 1 55 8 view .LVU41
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccjEymZJ.s 			page 5
+
+
+ 179 0006 13F1030F 		cmn	r3, #3
+ 180 000a 0BDB     		blt	.L13
+ 181              	.LBB3:
+  56:Modules/chassis_control.c ****     {
+  57:Modules/chassis_control.c ****         int8_t prev = s_chassis.gear;
+ 182              		.loc 1 57 9 is_stmt 1 view .LVU42
+ 183              	.LVL6:
+  58:Modules/chassis_control.c ****         s_chassis.gear--;
+ 184              		.loc 1 58 9 view .LVU43
+ 185              		.loc 1 58 23 is_stmt 0 view .LVU44
+ 186 000c 5A1E     		subs	r2, r3, #1
+ 187 000e 52B2     		sxtb	r2, r2
+ 188 0010 0549     		ldr	r1, .L16
+ 189 0012 0A70     		strb	r2, [r1]
+  59:Modules/chassis_control.c **** 
+  60:Modules/chassis_control.c ****         /* 换入 P 挡或跨方向换挡时，将基础速度归零保护齿轮箱 */
+  61:Modules/chassis_control.c ****         if (s_chassis.gear == CHASSIS_GEAR_PARK || (prev > 0 && s_chassis.gear < 0))
+ 190              		.loc 1 61 9 is_stmt 1 view .LVU45
+ 191              		.loc 1 61 12 is_stmt 0 view .LVU46
+ 192 0014 1AB1     		cbz	r2, .L15
+ 193              		.loc 1 61 49 discriminator 1 view .LVU47
+ 194 0016 002B     		cmp	r3, #0
+ 195 0018 04DD     		ble	.L13
+ 196              		.loc 1 61 62 discriminator 2 view .LVU48
+ 197 001a 002A     		cmp	r2, #0
+ 198 001c 02DA     		bge	.L13
+ 199              	.L15:
+  62:Modules/chassis_control.c ****         {
+  63:Modules/chassis_control.c ****             s_chassis.base_speed_mag = 0;
+ 200              		.loc 1 63 13 is_stmt 1 view .LVU49
+ 201              		.loc 1 63 38 is_stmt 0 view .LVU50
+ 202 001e 024B     		ldr	r3, .L16
+ 203              	.LVL7:
+ 204              		.loc 1 63 38 view .LVU51
+ 205 0020 0022     		movs	r2, #0
+ 206 0022 5A80     		strh	r2, [r3, #2]	@ movhi
+ 207              	.LVL8:
+ 208              	.L13:
+ 209              		.loc 1 63 38 view .LVU52
+ 210              	.LBE3:
+  64:Modules/chassis_control.c ****         }
+  65:Modules/chassis_control.c ****     }
+  66:Modules/chassis_control.c **** }
+ 211              		.loc 1 66 1 view .LVU53
+ 212 0024 7047     		bx	lr
+ 213              	.L17:
+ 214 0026 00BF     		.align	2
+ 215              	.L16:
+ 216 0028 00000000 		.word	s_chassis
+ 217              		.cfi_endproc
+ 218              	.LFE3:
+ 220              		.section	.text.Chassis_ForcePark,"ax",%progbits
+ 221              		.align	1
+ 222              		.global	Chassis_ForcePark
+ 223              		.syntax unified
+ 224              		.thumb
+ 225              		.thumb_func
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccjEymZJ.s 			page 6
+
+
+ 227              	Chassis_ForcePark:
+ 228              	.LFB4:
+  67:Modules/chassis_control.c **** 
+  68:Modules/chassis_control.c **** void Chassis_ForcePark(void)
+  69:Modules/chassis_control.c **** {
+ 229              		.loc 1 69 1 is_stmt 1 view -0
+ 230              		.cfi_startproc
+ 231              		@ args = 0, pretend = 0, frame = 0
+ 232              		@ frame_needed = 0, uses_anonymous_args = 0
+ 233 0000 08B5     		push	{r3, lr}
+ 234              	.LCFI1:
+ 235              		.cfi_def_cfa_offset 8
+ 236              		.cfi_offset 3, -8
+ 237              		.cfi_offset 14, -4
+  70:Modules/chassis_control.c ****     s_chassis.gear           = CHASSIS_GEAR_PARK;
+ 238              		.loc 1 70 5 view .LVU55
+ 239              		.loc 1 70 30 is_stmt 0 view .LVU56
+ 240 0002 054B     		ldr	r3, .L20
+ 241 0004 0022     		movs	r2, #0
+ 242 0006 1A70     		strb	r2, [r3]
+  71:Modules/chassis_control.c ****     s_chassis.base_speed_mag = 0;
+ 243              		.loc 1 71 5 is_stmt 1 view .LVU57
+ 244              		.loc 1 71 30 is_stmt 0 view .LVU58
+ 245 0008 5A80     		strh	r2, [r3, #2]	@ movhi
+  72:Modules/chassis_control.c ****     s_chassis.left_out       = 0;
+ 246              		.loc 1 72 5 is_stmt 1 view .LVU59
+ 247              		.loc 1 72 30 is_stmt 0 view .LVU60
+ 248 000a 9A80     		strh	r2, [r3, #4]	@ movhi
+  73:Modules/chassis_control.c ****     s_chassis.right_out      = 0;
+ 249              		.loc 1 73 5 is_stmt 1 view .LVU61
+ 250              		.loc 1 73 30 is_stmt 0 view .LVU62
+ 251 000c DA80     		strh	r2, [r3, #6]	@ movhi
+  74:Modules/chassis_control.c ****     s_chassis.braking        = false;
+ 252              		.loc 1 74 5 is_stmt 1 view .LVU63
+ 253              		.loc 1 74 30 is_stmt 0 view .LVU64
+ 254 000e 1A72     		strb	r2, [r3, #8]
+  75:Modules/chassis_control.c ****     s_chassis.accelerating   = false;
+ 255              		.loc 1 75 5 is_stmt 1 view .LVU65
+ 256              		.loc 1 75 30 is_stmt 0 view .LVU66
+ 257 0010 5A72     		strb	r2, [r3, #9]
+  76:Modules/chassis_control.c ****     TrackMotor_StopAll();
+ 258              		.loc 1 76 5 is_stmt 1 view .LVU67
+ 259 0012 FFF7FEFF 		bl	TrackMotor_StopAll
+ 260              	.LVL9:
+  77:Modules/chassis_control.c **** }
+ 261              		.loc 1 77 1 is_stmt 0 view .LVU68
+ 262 0016 08BD     		pop	{r3, pc}
+ 263              	.L21:
+ 264              		.align	2
+ 265              	.L20:
+ 266 0018 00000000 		.word	s_chassis
+ 267              		.cfi_endproc
+ 268              	.LFE4:
+ 270              		.section	.text.Chassis_Update,"ax",%progbits
+ 271              		.align	1
+ 272              		.global	Chassis_Update
+ 273              		.syntax unified
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccjEymZJ.s 			page 7
+
+
+ 274              		.thumb
+ 275              		.thumb_func
+ 277              	Chassis_Update:
+ 278              	.LVL10:
+ 279              	.LFB5:
+  78:Modules/chassis_control.c **** 
+  79:Modules/chassis_control.c **** void Chassis_Update(bool rt_pressed, bool lt_pressed, int16_t lx_input)
+  80:Modules/chassis_control.c **** {
+ 280              		.loc 1 80 1 is_stmt 1 view -0
+ 281              		.cfi_startproc
+ 282              		@ args = 0, pretend = 0, frame = 0
+ 283              		@ frame_needed = 0, uses_anonymous_args = 0
+ 284              		.loc 1 80 1 is_stmt 0 view .LVU70
+ 285 0000 70B5     		push	{r4, r5, r6, lr}
+ 286              	.LCFI2:
+ 287              		.cfi_def_cfa_offset 16
+ 288              		.cfi_offset 4, -16
+ 289              		.cfi_offset 5, -12
+ 290              		.cfi_offset 6, -8
+ 291              		.cfi_offset 14, -4
+ 292 0002 0D46     		mov	r5, r1
+  81:Modules/chassis_control.c ****     /* 限幅左摇杆输入 */
+  82:Modules/chassis_control.c ****     if (lx_input > 1000)  lx_input = 1000;
+ 293              		.loc 1 82 5 is_stmt 1 view .LVU71
+ 294              		.loc 1 82 8 is_stmt 0 view .LVU72
+ 295 0004 B2F57A7F 		cmp	r2, #1000
+ 296 0008 05DC     		bgt	.L37
+ 297 000a 1446     		mov	r4, r2
+  83:Modules/chassis_control.c ****     if (lx_input < -1000) lx_input = -1000;
+ 298              		.loc 1 83 5 is_stmt 1 view .LVU73
+ 299              		.loc 1 83 8 is_stmt 0 view .LVU74
+ 300 000c 12F57A7F 		cmn	r2, #1000
+ 301 0010 03DA     		bge	.L23
+ 302              		.loc 1 83 36 discriminator 1 view .LVU75
+ 303 0012 4A4C     		ldr	r4, .L51
+ 304 0014 01E0     		b	.L23
+ 305              	.L37:
+  82:Modules/chassis_control.c ****     if (lx_input < -1000) lx_input = -1000;
+ 306              		.loc 1 82 36 discriminator 1 view .LVU76
+ 307 0016 4FF47A74 		mov	r4, #1000
+ 308              	.L23:
+ 309              	.LVL11:
+  84:Modules/chassis_control.c **** 
+  85:Modules/chassis_control.c ****     s_chassis.braking      = lt_pressed;
+ 310              		.loc 1 85 5 is_stmt 1 view .LVU77
+ 311              		.loc 1 85 28 is_stmt 0 view .LVU78
+ 312 001a 494B     		ldr	r3, .L51+4
+ 313 001c 1D72     		strb	r5, [r3, #8]
+  86:Modules/chassis_control.c ****     s_chassis.accelerating = rt_pressed && (!lt_pressed) && (s_chassis.gear != CHASSIS_GEAR_PARK);
+ 314              		.loc 1 86 5 is_stmt 1 view .LVU79
+ 315              		.loc 1 86 58 is_stmt 0 view .LVU80
+ 316 001e 28B1     		cbz	r0, .L39
+ 317              		.loc 1 86 41 discriminator 1 view .LVU81
+ 318 0020 0DBB     		cbnz	r5, .L40
+ 319              		.loc 1 86 71 discriminator 3 view .LVU82
+ 320 0022 93F90030 		ldrsb	r3, [r3]
+ 321              		.loc 1 86 58 discriminator 3 view .LVU83
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccjEymZJ.s 			page 8
+
+
+ 322 0026 03BB     		cbnz	r3, .L41
+ 323              		.loc 1 86 58 discriminator 6 view .LVU84
+ 324 0028 0022     		movs	r2, #0
+ 325 002a 00E0     		b	.L24
+ 326              	.L39:
+ 327 002c 0022     		movs	r2, #0
+ 328              	.L24:
+ 329              		.loc 1 86 28 discriminator 8 view .LVU85
+ 330 002e 444B     		ldr	r3, .L51+4
+ 331 0030 5A72     		strb	r2, [r3, #9]
+  87:Modules/chassis_control.c **** 
+  88:Modules/chassis_control.c ****     /* ======================== 情况 1：P 挡（驻车 / 原地自转） =======================
+  89:Modules/chassis_control.c ****     if (s_chassis.gear == CHASSIS_GEAR_PARK)
+ 332              		.loc 1 89 5 is_stmt 1 view .LVU86
+ 333              		.loc 1 89 18 is_stmt 0 view .LVU87
+ 334 0032 93F90060 		ldrsb	r6, [r3]
+ 335              		.loc 1 89 8 view .LVU88
+ 336 0036 16BB     		cbnz	r6, .L25
+ 337              	.LBB4:
+  90:Modules/chassis_control.c ****     {
+  91:Modules/chassis_control.c ****         s_chassis.base_speed_mag = 0;
+ 338              		.loc 1 91 9 is_stmt 1 view .LVU89
+ 339              		.loc 1 91 34 is_stmt 0 view .LVU90
+ 340 0038 0022     		movs	r2, #0
+ 341 003a 5A80     		strh	r2, [r3, #2]	@ movhi
+  92:Modules/chassis_control.c **** 
+  93:Modules/chassis_control.c ****         /* P 挡下如果踩刹车 LT，则电子抱死驻车 */
+  94:Modules/chassis_control.c ****         if (lt_pressed)
+ 342              		.loc 1 94 9 is_stmt 1 view .LVU91
+ 343              		.loc 1 94 12 is_stmt 0 view .LVU92
+ 344 003c BDB9     		cbnz	r5, .L47
+  95:Modules/chassis_control.c ****         {
+  96:Modules/chassis_control.c ****             s_chassis.left_out  = 0;
+  97:Modules/chassis_control.c ****             s_chassis.right_out = 0;
+  98:Modules/chassis_control.c ****             TrackMotor_BrakeAll();
+  99:Modules/chassis_control.c ****             return;
+ 100:Modules/chassis_control.c ****         }
+ 101:Modules/chassis_control.c **** 
+ 102:Modules/chassis_control.c ****         /*
+ 103:Modules/chassis_control.c ****          * P 挡原地转向规则：
+ 104:Modules/chassis_control.c ****          *   - 摇杆向左 (lx_input < 0)：左履带负转、右履带正转，绝对值相等 ->
+ 105:Modules/chassis_control.c ****          *   - 摇杆向右 (lx_input > 0)：左履带正转、右履带负转，绝对值相等 ->
+ 106:Modules/chassis_control.c ****          */
+ 107:Modules/chassis_control.c ****         int16_t pivot_spd = (int16_t)(((int32_t)lx_input * CHASSIS_PIVOT_MAX_SPEED) / 1000);
+ 345              		.loc 1 107 9 is_stmt 1 view .LVU93
+ 346              		.loc 1 107 58 is_stmt 0 view .LVU94
+ 347 003e 4FF42F71 		mov	r1, #700
+ 348              	.LVL12:
+ 349              		.loc 1 107 58 view .LVU95
+ 350 0042 04FB01F1 		mul	r1, r4, r1
+ 351              		.loc 1 107 85 view .LVU96
+ 352 0046 3F4B     		ldr	r3, .L51+8
+ 353 0048 83FB0123 		smull	r2, r3, r3, r1
+ 354 004c C917     		asrs	r1, r1, #31
+ 355 004e C1EBA311 		rsb	r1, r1, r3, asr #6
+ 356              		.loc 1 107 17 view .LVU97
+ 357 0052 08B2     		sxth	r0, r1
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccjEymZJ.s 			page 9
+
+
+ 358              	.LVL13:
+ 108:Modules/chassis_control.c ****         s_chassis.left_out  = pivot_spd;
+ 359              		.loc 1 108 9 is_stmt 1 view .LVU98
+ 360              		.loc 1 108 29 is_stmt 0 view .LVU99
+ 361 0054 3A4B     		ldr	r3, .L51+4
+ 362 0056 9880     		strh	r0, [r3, #4]	@ movhi
+ 109:Modules/chassis_control.c ****         s_chassis.right_out = (int16_t)(-pivot_spd);
+ 363              		.loc 1 109 9 is_stmt 1 view .LVU100
+ 364              		.loc 1 109 31 is_stmt 0 view .LVU101
+ 365 0058 4942     		rsbs	r1, r1, #0
+ 366 005a 09B2     		sxth	r1, r1
+ 367              		.loc 1 109 29 view .LVU102
+ 368 005c D980     		strh	r1, [r3, #6]	@ movhi
+ 110:Modules/chassis_control.c **** 
+ 111:Modules/chassis_control.c ****         if (pivot_spd == 0)
+ 369              		.loc 1 111 9 is_stmt 1 view .LVU103
+ 370              		.loc 1 111 12 is_stmt 0 view .LVU104
+ 371 005e 58B9     		cbnz	r0, .L28
+ 112:Modules/chassis_control.c ****         {
+ 113:Modules/chassis_control.c ****             TrackMotor_StopAll();
+ 372              		.loc 1 113 13 is_stmt 1 view .LVU105
+ 373 0060 FFF7FEFF 		bl	TrackMotor_StopAll
+ 374              	.LVL14:
+ 375              		.loc 1 113 13 is_stmt 0 view .LVU106
+ 376 0064 59E0     		b	.L22
+ 377              	.LVL15:
+ 378              	.L40:
+ 379              		.loc 1 113 13 view .LVU107
+ 380              	.LBE4:
+  86:Modules/chassis_control.c **** 
+ 381              		.loc 1 86 58 discriminator 6 view .LVU108
+ 382 0066 0022     		movs	r2, #0
+ 383 0068 E1E7     		b	.L24
+ 384              	.L41:
+  86:Modules/chassis_control.c **** 
+ 385              		.loc 1 86 58 discriminator 5 view .LVU109
+ 386 006a 0122     		movs	r2, #1
+ 387 006c DFE7     		b	.L24
+ 388              	.L47:
+ 389              	.LBB5:
+  96:Modules/chassis_control.c ****             s_chassis.right_out = 0;
+ 390              		.loc 1 96 13 is_stmt 1 view .LVU110
+  96:Modules/chassis_control.c ****             s_chassis.right_out = 0;
+ 391              		.loc 1 96 33 is_stmt 0 view .LVU111
+ 392 006e 9A80     		strh	r2, [r3, #4]	@ movhi
+  97:Modules/chassis_control.c ****             TrackMotor_BrakeAll();
+ 393              		.loc 1 97 13 is_stmt 1 view .LVU112
+  97:Modules/chassis_control.c ****             TrackMotor_BrakeAll();
+ 394              		.loc 1 97 33 is_stmt 0 view .LVU113
+ 395 0070 DA80     		strh	r2, [r3, #6]	@ movhi
+  98:Modules/chassis_control.c ****             return;
+ 396              		.loc 1 98 13 is_stmt 1 view .LVU114
+ 397 0072 FFF7FEFF 		bl	TrackMotor_BrakeAll
+ 398              	.LVL16:
+  99:Modules/chassis_control.c ****         }
+ 399              		.loc 1 99 13 view .LVU115
+ 400 0076 50E0     		b	.L22
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccjEymZJ.s 			page 10
+
+
+ 401              	.LVL17:
+ 402              	.L28:
+ 114:Modules/chassis_control.c ****         }
+ 115:Modules/chassis_control.c ****         else
+ 116:Modules/chassis_control.c ****         {
+ 117:Modules/chassis_control.c ****             TrackMotor_SetBoth(s_chassis.left_out, s_chassis.right_out);
+ 403              		.loc 1 117 13 view .LVU116
+ 404 0078 FFF7FEFF 		bl	TrackMotor_SetBoth
+ 405              	.LVL18:
+ 118:Modules/chassis_control.c ****         }
+ 119:Modules/chassis_control.c ****         return;
+ 406              		.loc 1 119 9 view .LVU117
+ 407 007c 4DE0     		b	.L22
+ 408              	.LVL19:
+ 409              	.L25:
+ 410              		.loc 1 119 9 is_stmt 0 view .LVU118
+ 411              	.LBE5:
+ 120:Modules/chassis_control.c ****     }
+ 121:Modules/chassis_control.c **** 
+ 122:Modules/chassis_control.c ****     /* ======================== 情况 2：非 P 挡（前进 1~4 / 后退 -1~-4） ===============
+ 123:Modules/chassis_control.c ****     /* 1. 计算基础速度大小 base_speed_mag（范围 0 ~ CHASSIS_MAX_SPEED） */
+ 124:Modules/chassis_control.c ****     if (lt_pressed)
+ 412              		.loc 1 124 5 is_stmt 1 view .LVU119
+ 413              		.loc 1 124 8 is_stmt 0 view .LVU120
+ 414 007e BDB1     		cbz	r5, .L30
+ 125:Modules/chassis_control.c ****     {
+ 126:Modules/chassis_control.c ****         /* 刹车优先于油门 */
+ 127:Modules/chassis_control.c ****         s_chassis.base_speed_mag = (int16_t)(s_chassis.base_speed_mag - CHASSIS_BRAKE_DECEL_STEP);
+ 415              		.loc 1 127 9 is_stmt 1 view .LVU121
+ 416              		.loc 1 127 55 is_stmt 0 view .LVU122
+ 417 0080 2F4A     		ldr	r2, .L51+4
+ 418 0082 5388     		ldrh	r3, [r2, #2]
+ 419              		.loc 1 127 71 view .LVU123
+ 420 0084 243B     		subs	r3, r3, #36
+ 421              		.loc 1 127 36 view .LVU124
+ 422 0086 1BB2     		sxth	r3, r3
+ 423              		.loc 1 127 34 view .LVU125
+ 424 0088 5380     		strh	r3, [r2, #2]	@ movhi
+ 128:Modules/chassis_control.c ****         if (s_chassis.base_speed_mag < 0)
+ 425              		.loc 1 128 9 is_stmt 1 view .LVU126
+ 426              		.loc 1 128 12 is_stmt 0 view .LVU127
+ 427 008a 002B     		cmp	r3, #0
+ 428 008c 0CDB     		blt	.L48
+ 429              	.LVL20:
+ 430              	.L31:
+ 129:Modules/chassis_control.c ****         {
+ 130:Modules/chassis_control.c ****             s_chassis.base_speed_mag = 0;
+ 131:Modules/chassis_control.c ****         }
+ 132:Modules/chassis_control.c ****     }
+ 133:Modules/chassis_control.c ****     else if (rt_pressed)
+ 134:Modules/chassis_control.c ****     {
+ 135:Modules/chassis_control.c ****         /* 按当前挡位的加速度梯度逐步加速 */
+ 136:Modules/chassis_control.c ****         int16_t accel = s_accel_table[abs_gear(s_chassis.gear)];
+ 137:Modules/chassis_control.c ****         s_chassis.base_speed_mag = (int16_t)(s_chassis.base_speed_mag + accel);
+ 138:Modules/chassis_control.c ****         if (s_chassis.base_speed_mag > CHASSIS_MAX_SPEED)
+ 139:Modules/chassis_control.c ****         {
+ 140:Modules/chassis_control.c ****             s_chassis.base_speed_mag = CHASSIS_MAX_SPEED;
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccjEymZJ.s 			page 11
+
+
+ 141:Modules/chassis_control.c ****         }
+ 142:Modules/chassis_control.c ****     }
+ 143:Modules/chassis_control.c ****     else
+ 144:Modules/chassis_control.c ****     {
+ 145:Modules/chassis_control.c ****         /* 松开油门和刹车：自然滑行减速 */
+ 146:Modules/chassis_control.c ****         s_chassis.base_speed_mag = (int16_t)(s_chassis.base_speed_mag - CHASSIS_COAST_DECEL_STEP);
+ 147:Modules/chassis_control.c ****         if (s_chassis.base_speed_mag < 0)
+ 148:Modules/chassis_control.c ****         {
+ 149:Modules/chassis_control.c ****             s_chassis.base_speed_mag = 0;
+ 150:Modules/chassis_control.c ****         }
+ 151:Modules/chassis_control.c ****     }
+ 152:Modules/chassis_control.c **** 
+ 153:Modules/chassis_control.c ****     /* 2. 计算行进间差速转向（原速减去速度差，内侧履带最低为 0，绝不反
+ 154:Modules/chassis_control.c ****     int16_t left_mag  = s_chassis.base_speed_mag;
+ 431              		.loc 1 154 5 is_stmt 1 view .LVU128
+ 432              		.loc 1 154 13 is_stmt 0 view .LVU129
+ 433 008e 2C4B     		ldr	r3, .L51+4
+ 434 0090 B3F90230 		ldrsh	r3, [r3, #2]
+ 435              	.LVL21:
+ 155:Modules/chassis_control.c ****     int16_t right_mag = s_chassis.base_speed_mag;
+ 436              		.loc 1 155 5 is_stmt 1 view .LVU130
+ 156:Modules/chassis_control.c **** 
+ 157:Modules/chassis_control.c ****     if (lx_input < 0)
+ 437              		.loc 1 157 5 view .LVU131
+ 438              		.loc 1 157 8 is_stmt 0 view .LVU132
+ 439 0094 002C     		cmp	r4, #0
+ 440 0096 2ADB     		blt	.L49
+ 158:Modules/chassis_control.c ****     {
+ 159:Modules/chassis_control.c ****         /* 向左转：左履带为内侧轮，减去速度差，最低钳位为 0 */
+ 160:Modules/chassis_control.c ****         int16_t diff = (int16_t)(((int32_t)(-lx_input) * CHASSIS_STEER_DIFF_MAX) / 1000);
+ 161:Modules/chassis_control.c ****         left_mag = (int16_t)(left_mag - diff);
+ 162:Modules/chassis_control.c ****         if (left_mag < 0)
+ 163:Modules/chassis_control.c ****         {
+ 164:Modules/chassis_control.c ****             left_mag = 0;
+ 165:Modules/chassis_control.c ****         }
+ 166:Modules/chassis_control.c ****     }
+ 167:Modules/chassis_control.c ****     else if (lx_input > 0)
+ 441              		.loc 1 167 10 is_stmt 1 view .LVU133
+ 442              		.loc 1 167 13 is_stmt 0 view .LVU134
+ 443 0098 002C     		cmp	r4, #0
+ 444 009a 42DD     		ble	.L43
+ 445              	.LBB6:
+ 168:Modules/chassis_control.c ****     {
+ 169:Modules/chassis_control.c ****         /* 向右转：右履带为内侧轮，减去速度差，最低钳位为 0 */
+ 170:Modules/chassis_control.c ****         int16_t diff = (int16_t)(((int32_t)lx_input * CHASSIS_STEER_DIFF_MAX) / 1000);
+ 446              		.loc 1 170 9 is_stmt 1 view .LVU135
+ 447              	.LVL22:
+ 171:Modules/chassis_control.c ****         right_mag = (int16_t)(right_mag - diff);
+ 448              		.loc 1 171 9 view .LVU136
+ 449              		.loc 1 171 41 is_stmt 0 view .LVU137
+ 450 009c 1C1B     		subs	r4, r3, r4
+ 451              	.LVL23:
+ 452              		.loc 1 171 19 view .LVU138
+ 453 009e 24B2     		sxth	r4, r4
+ 454              	.LVL24:
+ 172:Modules/chassis_control.c ****         if (right_mag < 0)
+ 455              		.loc 1 172 9 is_stmt 1 view .LVU139
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccjEymZJ.s 			page 12
+
+
+ 456              		.loc 1 172 12 is_stmt 0 view .LVU140
+ 457 00a0 002C     		cmp	r4, #0
+ 458 00a2 41DB     		blt	.L44
+ 459              	.LBE6:
+ 154:Modules/chassis_control.c ****     int16_t right_mag = s_chassis.base_speed_mag;
+ 460              		.loc 1 154 13 view .LVU141
+ 461 00a4 1846     		mov	r0, r3
+ 462 00a6 27E0     		b	.L34
+ 463              	.LVL25:
+ 464              	.L48:
+ 130:Modules/chassis_control.c ****         }
+ 465              		.loc 1 130 13 is_stmt 1 view .LVU142
+ 130:Modules/chassis_control.c ****         }
+ 466              		.loc 1 130 38 is_stmt 0 view .LVU143
+ 467 00a8 1346     		mov	r3, r2
+ 468 00aa 0022     		movs	r2, #0
+ 469 00ac 5A80     		strh	r2, [r3, #2]	@ movhi
+ 470 00ae EEE7     		b	.L31
+ 471              	.L30:
+ 133:Modules/chassis_control.c ****     {
+ 472              		.loc 1 133 10 is_stmt 1 view .LVU144
+ 133:Modules/chassis_control.c ****     {
+ 473              		.loc 1 133 13 is_stmt 0 view .LVU145
+ 474 00b0 90B1     		cbz	r0, .L32
+ 475              	.LBB7:
+ 136:Modules/chassis_control.c ****         s_chassis.base_speed_mag = (int16_t)(s_chassis.base_speed_mag + accel);
+ 476              		.loc 1 136 9 is_stmt 1 view .LVU146
+ 136:Modules/chassis_control.c ****         s_chassis.base_speed_mag = (int16_t)(s_chassis.base_speed_mag + accel);
+ 477              		.loc 1 136 39 is_stmt 0 view .LVU147
+ 478 00b2 3046     		mov	r0, r6
+ 479              	.LVL26:
+ 136:Modules/chassis_control.c ****         s_chassis.base_speed_mag = (int16_t)(s_chassis.base_speed_mag + accel);
+ 480              		.loc 1 136 39 view .LVU148
+ 481 00b4 FFF7FEFF 		bl	abs_gear
+ 482              	.LVL27:
+ 136:Modules/chassis_control.c ****         s_chassis.base_speed_mag = (int16_t)(s_chassis.base_speed_mag + accel);
+ 483              		.loc 1 136 17 discriminator 1 view .LVU149
+ 484 00b8 234B     		ldr	r3, .L51+12
+ 485 00ba 33F91010 		ldrsh	r1, [r3, r0, lsl #1]
+ 486              	.LVL28:
+ 137:Modules/chassis_control.c ****         if (s_chassis.base_speed_mag > CHASSIS_MAX_SPEED)
+ 487              		.loc 1 137 9 is_stmt 1 view .LVU150
+ 137:Modules/chassis_control.c ****         if (s_chassis.base_speed_mag > CHASSIS_MAX_SPEED)
+ 488              		.loc 1 137 55 is_stmt 0 view .LVU151
+ 489 00be 204A     		ldr	r2, .L51+4
+ 490 00c0 5388     		ldrh	r3, [r2, #2]
+ 491              	.LVL29:
+ 137:Modules/chassis_control.c ****         if (s_chassis.base_speed_mag > CHASSIS_MAX_SPEED)
+ 492              		.loc 1 137 71 view .LVU152
+ 493 00c2 0B44     		add	r3, r3, r1
+ 137:Modules/chassis_control.c ****         if (s_chassis.base_speed_mag > CHASSIS_MAX_SPEED)
+ 494              		.loc 1 137 36 view .LVU153
+ 495 00c4 1BB2     		sxth	r3, r3
+ 137:Modules/chassis_control.c ****         if (s_chassis.base_speed_mag > CHASSIS_MAX_SPEED)
+ 496              		.loc 1 137 34 view .LVU154
+ 497 00c6 5380     		strh	r3, [r2, #2]	@ movhi
+ 138:Modules/chassis_control.c ****         {
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccjEymZJ.s 			page 13
+
+
+ 498              		.loc 1 138 9 is_stmt 1 view .LVU155
+ 138:Modules/chassis_control.c ****         {
+ 499              		.loc 1 138 12 is_stmt 0 view .LVU156
+ 500 00c8 B3F57A7F 		cmp	r3, #1000
+ 501 00cc DFDD     		ble	.L31
+ 140:Modules/chassis_control.c ****         }
+ 502              		.loc 1 140 13 is_stmt 1 view .LVU157
+ 140:Modules/chassis_control.c ****         }
+ 503              		.loc 1 140 38 is_stmt 0 view .LVU158
+ 504 00ce 1346     		mov	r3, r2
+ 505 00d0 4FF47A72 		mov	r2, #1000
+ 506 00d4 5A80     		strh	r2, [r3, #2]	@ movhi
+ 507 00d6 DAE7     		b	.L31
+ 508              	.LVL30:
+ 509              	.L32:
+ 140:Modules/chassis_control.c ****         }
+ 510              		.loc 1 140 38 view .LVU159
+ 511              	.LBE7:
+ 146:Modules/chassis_control.c ****         if (s_chassis.base_speed_mag < 0)
+ 512              		.loc 1 146 9 is_stmt 1 view .LVU160
+ 146:Modules/chassis_control.c ****         if (s_chassis.base_speed_mag < 0)
+ 513              		.loc 1 146 55 is_stmt 0 view .LVU161
+ 514 00d8 194A     		ldr	r2, .L51+4
+ 515 00da 5388     		ldrh	r3, [r2, #2]
+ 146:Modules/chassis_control.c ****         if (s_chassis.base_speed_mag < 0)
+ 516              		.loc 1 146 71 view .LVU162
+ 517 00dc 0C3B     		subs	r3, r3, #12
+ 146:Modules/chassis_control.c ****         if (s_chassis.base_speed_mag < 0)
+ 518              		.loc 1 146 36 view .LVU163
+ 519 00de 1BB2     		sxth	r3, r3
+ 146:Modules/chassis_control.c ****         if (s_chassis.base_speed_mag < 0)
+ 520              		.loc 1 146 34 view .LVU164
+ 521 00e0 5380     		strh	r3, [r2, #2]	@ movhi
+ 147:Modules/chassis_control.c ****         {
+ 522              		.loc 1 147 9 is_stmt 1 view .LVU165
+ 147:Modules/chassis_control.c ****         {
+ 523              		.loc 1 147 12 is_stmt 0 view .LVU166
+ 524 00e2 002B     		cmp	r3, #0
+ 525 00e4 D3DA     		bge	.L31
+ 149:Modules/chassis_control.c ****         }
+ 526              		.loc 1 149 13 is_stmt 1 view .LVU167
+ 149:Modules/chassis_control.c ****         }
+ 527              		.loc 1 149 38 is_stmt 0 view .LVU168
+ 528 00e6 1346     		mov	r3, r2
+ 529 00e8 0022     		movs	r2, #0
+ 530 00ea 5A80     		strh	r2, [r3, #2]	@ movhi
+ 531 00ec CFE7     		b	.L31
+ 532              	.LVL31:
+ 533              	.L49:
+ 534              	.LBB8:
+ 160:Modules/chassis_control.c ****         left_mag = (int16_t)(left_mag - diff);
+ 535              		.loc 1 160 9 is_stmt 1 view .LVU169
+ 161:Modules/chassis_control.c ****         if (left_mag < 0)
+ 536              		.loc 1 161 9 view .LVU170
+ 161:Modules/chassis_control.c ****         if (left_mag < 0)
+ 537              		.loc 1 161 39 is_stmt 0 view .LVU171
+ 538 00ee 1819     		adds	r0, r3, r4
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccjEymZJ.s 			page 14
+
+
+ 161:Modules/chassis_control.c ****         if (left_mag < 0)
+ 539              		.loc 1 161 18 view .LVU172
+ 540 00f0 00B2     		sxth	r0, r0
+ 541              	.LVL32:
+ 162:Modules/chassis_control.c ****         {
+ 542              		.loc 1 162 9 is_stmt 1 view .LVU173
+ 162:Modules/chassis_control.c ****         {
+ 543              		.loc 1 162 12 is_stmt 0 view .LVU174
+ 544 00f2 0028     		cmp	r0, #0
+ 545 00f4 12DB     		blt	.L42
+ 546              	.LBE8:
+ 155:Modules/chassis_control.c **** 
+ 547              		.loc 1 155 13 view .LVU175
+ 548 00f6 1C46     		mov	r4, r3
+ 549              	.LVL33:
+ 550              	.L34:
+ 173:Modules/chassis_control.c ****         {
+ 174:Modules/chassis_control.c ****             right_mag = 0;
+ 175:Modules/chassis_control.c ****         }
+ 176:Modules/chassis_control.c ****     }
+ 177:Modules/chassis_control.c **** 
+ 178:Modules/chassis_control.c ****     /* 3. 叠加前进/后退挡位符号，输出到左右履带电机 */
+ 179:Modules/chassis_control.c ****     int8_t dir = (s_chassis.gear > 0) ? 1 : -1;
+ 551              		.loc 1 179 5 is_stmt 1 view .LVU176
+ 552              		.loc 1 179 12 is_stmt 0 view .LVU177
+ 553 00f8 002E     		cmp	r6, #0
+ 554 00fa 18DD     		ble	.L45
+ 555              		.loc 1 179 12 discriminator 1 view .LVU178
+ 556 00fc 0121     		movs	r1, #1
+ 557              	.L35:
+ 558              	.LVL34:
+ 180:Modules/chassis_control.c ****     s_chassis.left_out  = (int16_t)(dir * left_mag);
+ 559              		.loc 1 180 5 is_stmt 1 view .LVU179
+ 560              		.loc 1 180 41 is_stmt 0 view .LVU180
+ 561 00fe 89B2     		uxth	r1, r1
+ 562              		.loc 1 180 41 view .LVU181
+ 563 0100 01FB00F0 		mul	r0, r1, r0
+ 564              	.LVL35:
+ 565              		.loc 1 180 27 view .LVU182
+ 566 0104 00B2     		sxth	r0, r0
+ 567              		.loc 1 180 25 view .LVU183
+ 568 0106 0E4A     		ldr	r2, .L51+4
+ 569 0108 9080     		strh	r0, [r2, #4]	@ movhi
+ 181:Modules/chassis_control.c ****     s_chassis.right_out = (int16_t)(dir * right_mag);
+ 570              		.loc 1 181 5 is_stmt 1 view .LVU184
+ 571              		.loc 1 181 41 is_stmt 0 view .LVU185
+ 572 010a 04FB01F1 		mul	r1, r4, r1
+ 573              	.LVL36:
+ 574              		.loc 1 181 27 view .LVU186
+ 575 010e 09B2     		sxth	r1, r1
+ 576              		.loc 1 181 25 view .LVU187
+ 577 0110 D180     		strh	r1, [r2, #6]	@ movhi
+ 182:Modules/chassis_control.c **** 
+ 183:Modules/chassis_control.c ****     if (s_chassis.base_speed_mag == 0 && lt_pressed)
+ 578              		.loc 1 183 5 is_stmt 1 view .LVU188
+ 579              		.loc 1 183 8 is_stmt 0 view .LVU189
+ 580 0112 03B9     		cbnz	r3, .L36
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccjEymZJ.s 			page 15
+
+
+ 581              		.loc 1 183 39 discriminator 1 view .LVU190
+ 582 0114 75B9     		cbnz	r5, .L50
+ 583              	.L36:
+ 184:Modules/chassis_control.c ****     {
+ 185:Modules/chassis_control.c ****         TrackMotor_BrakeAll();
+ 186:Modules/chassis_control.c ****     }
+ 187:Modules/chassis_control.c ****     else
+ 188:Modules/chassis_control.c ****     {
+ 189:Modules/chassis_control.c ****         TrackMotor_SetBoth(s_chassis.left_out, s_chassis.right_out);
+ 584              		.loc 1 189 9 is_stmt 1 view .LVU191
+ 585 0116 FFF7FEFF 		bl	TrackMotor_SetBoth
+ 586              	.LVL37:
+ 587              	.L22:
+ 190:Modules/chassis_control.c ****     }
+ 191:Modules/chassis_control.c **** }
+ 588              		.loc 1 191 1 is_stmt 0 view .LVU192
+ 589 011a 70BD     		pop	{r4, r5, r6, pc}
+ 590              	.LVL38:
+ 591              	.L42:
+ 155:Modules/chassis_control.c **** 
+ 592              		.loc 1 155 13 view .LVU193
+ 593 011c 1C46     		mov	r4, r3
+ 594              	.LVL39:
+ 595              	.LBB9:
+ 164:Modules/chassis_control.c ****         }
+ 596              		.loc 1 164 22 view .LVU194
+ 597 011e 0020     		movs	r0, #0
+ 598              	.LVL40:
+ 164:Modules/chassis_control.c ****         }
+ 599              		.loc 1 164 22 view .LVU195
+ 600 0120 EAE7     		b	.L34
+ 601              	.LVL41:
+ 602              	.L43:
+ 164:Modules/chassis_control.c ****         }
+ 603              		.loc 1 164 22 view .LVU196
+ 604              	.LBE9:
+ 155:Modules/chassis_control.c **** 
+ 605              		.loc 1 155 13 view .LVU197
+ 606 0122 1C46     		mov	r4, r3
+ 607              	.LVL42:
+ 154:Modules/chassis_control.c ****     int16_t right_mag = s_chassis.base_speed_mag;
+ 608              		.loc 1 154 13 view .LVU198
+ 609 0124 1846     		mov	r0, r3
+ 610 0126 E7E7     		b	.L34
+ 611              	.LVL43:
+ 612              	.L44:
+ 154:Modules/chassis_control.c ****     int16_t right_mag = s_chassis.base_speed_mag;
+ 613              		.loc 1 154 13 view .LVU199
+ 614 0128 1846     		mov	r0, r3
+ 615              	.LBB10:
+ 174:Modules/chassis_control.c ****         }
+ 616              		.loc 1 174 23 view .LVU200
+ 617 012a 0024     		movs	r4, #0
+ 618              	.LVL44:
+ 174:Modules/chassis_control.c ****         }
+ 619              		.loc 1 174 23 view .LVU201
+ 620 012c E4E7     		b	.L34
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccjEymZJ.s 			page 16
+
+
+ 621              	.LVL45:
+ 622              	.L45:
+ 174:Modules/chassis_control.c ****         }
+ 623              		.loc 1 174 23 view .LVU202
+ 624              	.LBE10:
+ 179:Modules/chassis_control.c ****     s_chassis.left_out  = (int16_t)(dir * left_mag);
+ 625              		.loc 1 179 12 discriminator 2 view .LVU203
+ 626 012e 4FF0FF31 		mov	r1, #-1
+ 627 0132 E4E7     		b	.L35
+ 628              	.LVL46:
+ 629              	.L50:
+ 185:Modules/chassis_control.c ****     }
+ 630              		.loc 1 185 9 is_stmt 1 view .LVU204
+ 631 0134 FFF7FEFF 		bl	TrackMotor_BrakeAll
+ 632              	.LVL47:
+ 633 0138 EFE7     		b	.L22
+ 634              	.L52:
+ 635 013a 00BF     		.align	2
+ 636              	.L51:
+ 637 013c 18FCFFFF 		.word	-1000
+ 638 0140 00000000 		.word	s_chassis
+ 639 0144 D34D6210 		.word	274877907
+ 640 0148 00000000 		.word	s_accel_table
+ 641              		.cfi_endproc
+ 642              	.LFE5:
+ 644              		.section	.text.Chassis_EmergencyStop,"ax",%progbits
+ 645              		.align	1
+ 646              		.global	Chassis_EmergencyStop
+ 647              		.syntax unified
+ 648              		.thumb
+ 649              		.thumb_func
+ 651              	Chassis_EmergencyStop:
+ 652              	.LFB6:
+ 192:Modules/chassis_control.c **** 
+ 193:Modules/chassis_control.c **** void Chassis_EmergencyStop(void)
+ 194:Modules/chassis_control.c **** {
+ 653              		.loc 1 194 1 view -0
+ 654              		.cfi_startproc
+ 655              		@ args = 0, pretend = 0, frame = 0
+ 656              		@ frame_needed = 0, uses_anonymous_args = 0
+ 657 0000 08B5     		push	{r3, lr}
+ 658              	.LCFI3:
+ 659              		.cfi_def_cfa_offset 8
+ 660              		.cfi_offset 3, -8
+ 661              		.cfi_offset 14, -4
+ 195:Modules/chassis_control.c ****     s_chassis.base_speed_mag = 0;
+ 662              		.loc 1 195 5 view .LVU206
+ 663              		.loc 1 195 30 is_stmt 0 view .LVU207
+ 664 0002 054B     		ldr	r3, .L55
+ 665 0004 0022     		movs	r2, #0
+ 666 0006 5A80     		strh	r2, [r3, #2]	@ movhi
+ 196:Modules/chassis_control.c ****     s_chassis.left_out       = 0;
+ 667              		.loc 1 196 5 is_stmt 1 view .LVU208
+ 668              		.loc 1 196 30 is_stmt 0 view .LVU209
+ 669 0008 9A80     		strh	r2, [r3, #4]	@ movhi
+ 197:Modules/chassis_control.c ****     s_chassis.right_out      = 0;
+ 670              		.loc 1 197 5 is_stmt 1 view .LVU210
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccjEymZJ.s 			page 17
+
+
+ 671              		.loc 1 197 30 is_stmt 0 view .LVU211
+ 672 000a DA80     		strh	r2, [r3, #6]	@ movhi
+ 198:Modules/chassis_control.c ****     s_chassis.braking        = false;
+ 673              		.loc 1 198 5 is_stmt 1 view .LVU212
+ 674              		.loc 1 198 30 is_stmt 0 view .LVU213
+ 675 000c 1A72     		strb	r2, [r3, #8]
+ 199:Modules/chassis_control.c ****     s_chassis.accelerating   = false;
+ 676              		.loc 1 199 5 is_stmt 1 view .LVU214
+ 677              		.loc 1 199 30 is_stmt 0 view .LVU215
+ 678 000e 5A72     		strb	r2, [r3, #9]
+ 200:Modules/chassis_control.c ****     TrackMotor_StopAll();
+ 679              		.loc 1 200 5 is_stmt 1 view .LVU216
+ 680 0010 FFF7FEFF 		bl	TrackMotor_StopAll
+ 681              	.LVL48:
+ 201:Modules/chassis_control.c **** }
+ 682              		.loc 1 201 1 is_stmt 0 view .LVU217
+ 683 0014 08BD     		pop	{r3, pc}
+ 684              	.L56:
+ 685 0016 00BF     		.align	2
+ 686              	.L55:
+ 687 0018 00000000 		.word	s_chassis
+ 688              		.cfi_endproc
+ 689              	.LFE6:
+ 691              		.section	.text.Chassis_GetState,"ax",%progbits
+ 692              		.align	1
+ 693              		.global	Chassis_GetState
+ 694              		.syntax unified
+ 695              		.thumb
+ 696              		.thumb_func
+ 698              	Chassis_GetState:
+ 699              	.LFB7:
+ 202:Modules/chassis_control.c **** 
+ 203:Modules/chassis_control.c **** const ChassisState_t *Chassis_GetState(void)
+ 204:Modules/chassis_control.c **** {
+ 700              		.loc 1 204 1 is_stmt 1 view -0
+ 701              		.cfi_startproc
+ 702              		@ args = 0, pretend = 0, frame = 0
+ 703              		@ frame_needed = 0, uses_anonymous_args = 0
+ 704              		@ link register save eliminated.
+ 205:Modules/chassis_control.c ****     return &s_chassis;
+ 705              		.loc 1 205 5 view .LVU219
+ 206:Modules/chassis_control.c **** }
+ 706              		.loc 1 206 1 is_stmt 0 view .LVU220
+ 707 0000 0048     		ldr	r0, .L58
+ 708 0002 7047     		bx	lr
+ 709              	.L59:
+ 710              		.align	2
+ 711              	.L58:
+ 712 0004 00000000 		.word	s_chassis
+ 713              		.cfi_endproc
+ 714              	.LFE7:
+ 716              		.section	.text.Chassis_GetCurrentAccelStep,"ax",%progbits
+ 717              		.align	1
+ 718              		.global	Chassis_GetCurrentAccelStep
+ 719              		.syntax unified
+ 720              		.thumb
+ 721              		.thumb_func
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccjEymZJ.s 			page 18
+
+
+ 723              	Chassis_GetCurrentAccelStep:
+ 724              	.LFB8:
+ 207:Modules/chassis_control.c **** 
+ 208:Modules/chassis_control.c **** int16_t Chassis_GetCurrentAccelStep(void)
+ 209:Modules/chassis_control.c **** {
+ 725              		.loc 1 209 1 is_stmt 1 view -0
+ 726              		.cfi_startproc
+ 727              		@ args = 0, pretend = 0, frame = 0
+ 728              		@ frame_needed = 0, uses_anonymous_args = 0
+ 729 0000 08B5     		push	{r3, lr}
+ 730              	.LCFI4:
+ 731              		.cfi_def_cfa_offset 8
+ 732              		.cfi_offset 3, -8
+ 733              		.cfi_offset 14, -4
+ 210:Modules/chassis_control.c ****     return s_accel_table[abs_gear(s_chassis.gear)];
+ 734              		.loc 1 210 5 view .LVU222
+ 735              		.loc 1 210 26 is_stmt 0 view .LVU223
+ 736 0002 044B     		ldr	r3, .L62
+ 737 0004 93F90000 		ldrsb	r0, [r3]
+ 738 0008 FFF7FEFF 		bl	abs_gear
+ 739              	.LVL49:
+ 211:Modules/chassis_control.c **** }
+ 740              		.loc 1 211 1 view .LVU224
+ 741 000c 024B     		ldr	r3, .L62+4
+ 742 000e 33F91000 		ldrsh	r0, [r3, r0, lsl #1]
+ 743 0012 08BD     		pop	{r3, pc}
+ 744              	.L63:
+ 745              		.align	2
+ 746              	.L62:
+ 747 0014 00000000 		.word	s_chassis
+ 748 0018 00000000 		.word	s_accel_table
+ 749              		.cfi_endproc
+ 750              	.LFE8:
+ 752              		.section	.rodata.Chassis_GearToString.str1.4,"aMS",%progbits,1
+ 753              		.align	2
+ 754              	.LC0:
+ 755 0000 2D3400   		.ascii	"-4\000"
+ 756 0003 00       		.align	2
+ 757              	.LC1:
+ 758 0004 2D3300   		.ascii	"-3\000"
+ 759 0007 00       		.align	2
+ 760              	.LC2:
+ 761 0008 2D3200   		.ascii	"-2\000"
+ 762 000b 00       		.align	2
+ 763              	.LC3:
+ 764 000c 2D3100   		.ascii	"-1\000"
+ 765 000f 00       		.align	2
+ 766              	.LC4:
+ 767 0010 5000     		.ascii	"P\000"
+ 768 0012 0000     		.align	2
+ 769              	.LC5:
+ 770 0014 3100     		.ascii	"1\000"
+ 771 0016 0000     		.align	2
+ 772              	.LC6:
+ 773 0018 3200     		.ascii	"2\000"
+ 774 001a 0000     		.align	2
+ 775              	.LC7:
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccjEymZJ.s 			page 19
+
+
+ 776 001c 3300     		.ascii	"3\000"
+ 777 001e 0000     		.align	2
+ 778              	.LC8:
+ 779 0020 3400     		.ascii	"4\000"
+ 780              		.section	.text.Chassis_GearToString,"ax",%progbits
+ 781              		.align	1
+ 782              		.global	Chassis_GearToString
+ 783              		.syntax unified
+ 784              		.thumb
+ 785              		.thumb_func
+ 787              	Chassis_GearToString:
+ 788              	.LVL50:
+ 789              	.LFB9:
+ 212:Modules/chassis_control.c **** 
+ 213:Modules/chassis_control.c **** const char *Chassis_GearToString(int8_t gear)
+ 214:Modules/chassis_control.c **** {
+ 790              		.loc 1 214 1 is_stmt 1 view -0
+ 791              		.cfi_startproc
+ 792              		@ args = 0, pretend = 0, frame = 0
+ 793              		@ frame_needed = 0, uses_anonymous_args = 0
+ 794              		@ link register save eliminated.
+ 215:Modules/chassis_control.c ****     switch (gear)
+ 795              		.loc 1 215 5 view .LVU226
+ 796 0000 0430     		adds	r0, r0, #4
+ 797              	.LVL51:
+ 798              		.loc 1 215 5 is_stmt 0 view .LVU227
+ 799 0002 0828     		cmp	r0, #8
+ 800 0004 16D8     		bhi	.L65
+ 801 0006 DFE800F0 		tbb	[pc, r0]
+ 802              	.L67:
+ 803 000a 05       		.byte	(.L75-.L67)/2
+ 804 000b 17       		.byte	(.L76-.L67)/2
+ 805 000c 07       		.byte	(.L73-.L67)/2
+ 806 000d 09       		.byte	(.L72-.L67)/2
+ 807 000e 0B       		.byte	(.L71-.L67)/2
+ 808 000f 0D       		.byte	(.L70-.L67)/2
+ 809 0010 0F       		.byte	(.L69-.L67)/2
+ 810 0011 11       		.byte	(.L68-.L67)/2
+ 811 0012 13       		.byte	(.L66-.L67)/2
+ 812 0013 00       		.p2align 1
+ 813              	.L75:
+ 814 0014 0948     		ldr	r0, .L77
+ 815              	.LVL52:
+ 816              		.loc 1 215 5 view .LVU228
+ 817 0016 7047     		bx	lr
+ 818              	.L73:
+ 216:Modules/chassis_control.c ****     {
+ 217:Modules/chassis_control.c ****     case -4: return "-4";
+ 218:Modules/chassis_control.c ****     case -3: return "-3";
+ 219:Modules/chassis_control.c ****     case -2: return "-2";
+ 819              		.loc 1 219 14 is_stmt 1 view .LVU229
+ 820              		.loc 1 219 21 is_stmt 0 view .LVU230
+ 821 0018 0948     		ldr	r0, .L77+4
+ 822 001a 7047     		bx	lr
+ 823              	.L72:
+ 220:Modules/chassis_control.c ****     case -1: return "-1";
+ 824              		.loc 1 220 14 is_stmt 1 view .LVU231
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccjEymZJ.s 			page 20
+
+
+ 825              		.loc 1 220 21 is_stmt 0 view .LVU232
+ 826 001c 0948     		ldr	r0, .L77+8
+ 827 001e 7047     		bx	lr
+ 828              	.L71:
+ 221:Modules/chassis_control.c ****     case  0: return "P";
+ 829              		.loc 1 221 14 is_stmt 1 view .LVU233
+ 830              		.loc 1 221 21 is_stmt 0 view .LVU234
+ 831 0020 0948     		ldr	r0, .L77+12
+ 832 0022 7047     		bx	lr
+ 833              	.L70:
+ 222:Modules/chassis_control.c ****     case  1: return "1";
+ 834              		.loc 1 222 14 is_stmt 1 view .LVU235
+ 835              		.loc 1 222 21 is_stmt 0 view .LVU236
+ 836 0024 0948     		ldr	r0, .L77+16
+ 837 0026 7047     		bx	lr
+ 838              	.L69:
+ 223:Modules/chassis_control.c ****     case  2: return "2";
+ 839              		.loc 1 223 14 is_stmt 1 view .LVU237
+ 840              		.loc 1 223 21 is_stmt 0 view .LVU238
+ 841 0028 0948     		ldr	r0, .L77+20
+ 842 002a 7047     		bx	lr
+ 843              	.L68:
+ 224:Modules/chassis_control.c ****     case  3: return "3";
+ 844              		.loc 1 224 14 is_stmt 1 view .LVU239
+ 845              		.loc 1 224 21 is_stmt 0 view .LVU240
+ 846 002c 0948     		ldr	r0, .L77+24
+ 847 002e 7047     		bx	lr
+ 848              	.L66:
+ 225:Modules/chassis_control.c ****     case  4: return "4";
+ 849              		.loc 1 225 14 is_stmt 1 view .LVU241
+ 850              		.loc 1 225 21 is_stmt 0 view .LVU242
+ 851 0030 0948     		ldr	r0, .L77+28
+ 852 0032 7047     		bx	lr
+ 853              	.L65:
+ 226:Modules/chassis_control.c ****     default: return "P";
+ 854              		.loc 1 226 14 is_stmt 1 view .LVU243
+ 855              		.loc 1 226 21 is_stmt 0 view .LVU244
+ 856 0034 0448     		ldr	r0, .L77+12
+ 857 0036 7047     		bx	lr
+ 858              	.L76:
+ 218:Modules/chassis_control.c ****     case -2: return "-2";
+ 859              		.loc 1 218 21 view .LVU245
+ 860 0038 0848     		ldr	r0, .L77+32
+ 227:Modules/chassis_control.c ****     }
+ 228:Modules/chassis_control.c **** }
+ 861              		.loc 1 228 1 view .LVU246
+ 862 003a 7047     		bx	lr
+ 863              	.L78:
+ 864              		.align	2
+ 865              	.L77:
+ 866 003c 00000000 		.word	.LC0
+ 867 0040 08000000 		.word	.LC2
+ 868 0044 0C000000 		.word	.LC3
+ 869 0048 10000000 		.word	.LC4
+ 870 004c 14000000 		.word	.LC5
+ 871 0050 18000000 		.word	.LC6
+ 872 0054 1C000000 		.word	.LC7
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccjEymZJ.s 			page 21
+
+
+ 873 0058 20000000 		.word	.LC8
+ 874 005c 04000000 		.word	.LC1
+ 875              		.cfi_endproc
+ 876              	.LFE9:
+ 878              		.section	.bss.s_chassis,"aw",%nobits
+ 879              		.align	2
+ 882              	s_chassis:
+ 883 0000 00000000 		.space	10
+ 883      00000000 
+ 883      0000
+ 884              		.section	.rodata.s_accel_table,"a"
+ 885              		.align	2
+ 888              	s_accel_table:
+ 889 0000 0000     		.short	0
+ 890 0002 0500     		.short	5
+ 891 0004 0A00     		.short	10
+ 892 0006 1200     		.short	18
+ 893 0008 1E00     		.short	30
+ 894              		.text
+ 895              	.Letext0:
+ 896              		.file 2 "E:\\STM32\\STM32CubeIDE_1.19.0\\STM32CubeIDE\\plugins\\com.st.stm32cube.ide.mcu.externalt
+ 897              		.file 3 "E:\\STM32\\STM32CubeIDE_1.19.0\\STM32CubeIDE\\plugins\\com.st.stm32cube.ide.mcu.externalt
+ 898              		.file 4 "Modules/chassis_control.h"
+ 899              		.file 5 "Modules/track_motor.h"
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccjEymZJ.s 			page 22
+
+
+DEFINED SYMBOLS
+                            *ABS*:00000000 chassis_control.c
+C:\Users\Rephon\AppData\Local\Temp\ccjEymZJ.s:19     .text.abs_gear:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\ccjEymZJ.s:24     .text.abs_gear:00000000 abs_gear
+C:\Users\Rephon\AppData\Local\Temp\ccjEymZJ.s:51     .text.Chassis_Init:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\ccjEymZJ.s:57     .text.Chassis_Init:00000000 Chassis_Init
+C:\Users\Rephon\AppData\Local\Temp\ccjEymZJ.s:96     .text.Chassis_Init:00000018 $d
+C:\Users\Rephon\AppData\Local\Temp\ccjEymZJ.s:882    .bss.s_chassis:00000000 s_chassis
+C:\Users\Rephon\AppData\Local\Temp\ccjEymZJ.s:101    .text.Chassis_ShiftUp:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\ccjEymZJ.s:107    .text.Chassis_ShiftUp:00000000 Chassis_ShiftUp
+C:\Users\Rephon\AppData\Local\Temp\ccjEymZJ.s:156    .text.Chassis_ShiftUp:00000024 $d
+C:\Users\Rephon\AppData\Local\Temp\ccjEymZJ.s:161    .text.Chassis_ShiftDown:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\ccjEymZJ.s:167    .text.Chassis_ShiftDown:00000000 Chassis_ShiftDown
+C:\Users\Rephon\AppData\Local\Temp\ccjEymZJ.s:216    .text.Chassis_ShiftDown:00000028 $d
+C:\Users\Rephon\AppData\Local\Temp\ccjEymZJ.s:221    .text.Chassis_ForcePark:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\ccjEymZJ.s:227    .text.Chassis_ForcePark:00000000 Chassis_ForcePark
+C:\Users\Rephon\AppData\Local\Temp\ccjEymZJ.s:266    .text.Chassis_ForcePark:00000018 $d
+C:\Users\Rephon\AppData\Local\Temp\ccjEymZJ.s:271    .text.Chassis_Update:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\ccjEymZJ.s:277    .text.Chassis_Update:00000000 Chassis_Update
+C:\Users\Rephon\AppData\Local\Temp\ccjEymZJ.s:637    .text.Chassis_Update:0000013c $d
+C:\Users\Rephon\AppData\Local\Temp\ccjEymZJ.s:888    .rodata.s_accel_table:00000000 s_accel_table
+C:\Users\Rephon\AppData\Local\Temp\ccjEymZJ.s:645    .text.Chassis_EmergencyStop:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\ccjEymZJ.s:651    .text.Chassis_EmergencyStop:00000000 Chassis_EmergencyStop
+C:\Users\Rephon\AppData\Local\Temp\ccjEymZJ.s:687    .text.Chassis_EmergencyStop:00000018 $d
+C:\Users\Rephon\AppData\Local\Temp\ccjEymZJ.s:692    .text.Chassis_GetState:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\ccjEymZJ.s:698    .text.Chassis_GetState:00000000 Chassis_GetState
+C:\Users\Rephon\AppData\Local\Temp\ccjEymZJ.s:712    .text.Chassis_GetState:00000004 $d
+C:\Users\Rephon\AppData\Local\Temp\ccjEymZJ.s:717    .text.Chassis_GetCurrentAccelStep:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\ccjEymZJ.s:723    .text.Chassis_GetCurrentAccelStep:00000000 Chassis_GetCurrentAccelStep
+C:\Users\Rephon\AppData\Local\Temp\ccjEymZJ.s:747    .text.Chassis_GetCurrentAccelStep:00000014 $d
+C:\Users\Rephon\AppData\Local\Temp\ccjEymZJ.s:753    .rodata.Chassis_GearToString.str1.4:00000000 $d
+C:\Users\Rephon\AppData\Local\Temp\ccjEymZJ.s:781    .text.Chassis_GearToString:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\ccjEymZJ.s:787    .text.Chassis_GearToString:00000000 Chassis_GearToString
+C:\Users\Rephon\AppData\Local\Temp\ccjEymZJ.s:803    .text.Chassis_GearToString:0000000a $d
+C:\Users\Rephon\AppData\Local\Temp\ccjEymZJ.s:866    .text.Chassis_GearToString:0000003c $d
+C:\Users\Rephon\AppData\Local\Temp\ccjEymZJ.s:879    .bss.s_chassis:00000000 $d
+C:\Users\Rephon\AppData\Local\Temp\ccjEymZJ.s:885    .rodata.s_accel_table:00000000 $d
+C:\Users\Rephon\AppData\Local\Temp\ccjEymZJ.s:812    .text.Chassis_GearToString:00000013 $d
+C:\Users\Rephon\AppData\Local\Temp\ccjEymZJ.s:812    .text.Chassis_GearToString:00000014 $t
+
+UNDEFINED SYMBOLS
+TrackMotor_StopAll
+TrackMotor_BrakeAll
+TrackMotor_SetBoth

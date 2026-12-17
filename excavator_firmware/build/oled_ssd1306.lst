@@ -1,0 +1,2682 @@
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s 			page 1
+
+
+   1              		.cpu cortex-m3
+   2              		.arch armv7-m
+   3              		.fpu softvfp
+   4              		.eabi_attribute 20, 1
+   5              		.eabi_attribute 21, 1
+   6              		.eabi_attribute 23, 3
+   7              		.eabi_attribute 24, 1
+   8              		.eabi_attribute 25, 1
+   9              		.eabi_attribute 26, 1
+  10              		.eabi_attribute 30, 1
+  11              		.eabi_attribute 34, 1
+  12              		.eabi_attribute 18, 4
+  13              		.file	"oled_ssd1306.c"
+  14              		.text
+  15              	.Ltext0:
+  16              		.cfi_sections	.debug_frame
+  17              		.file 1 "Modules/oled_ssd1306.c"
+  18              		.section	.text.i2c_stop,"ax",%progbits
+  19              		.align	1
+  20              		.syntax unified
+  21              		.thumb
+  22              		.thumb_func
+  24              	i2c_stop:
+  25              	.LFB72:
+   1:Modules/oled_ssd1306.c **** /**
+   2:Modules/oled_ssd1306.c ****  ******************************************************************************
+   3:Modules/oled_ssd1306.c ****  * @file    oled_ssd1306.c
+   4:Modules/oled_ssd1306.c ****  * @brief   0.96寸 128x64 SSD1306 OLED 软件 I2C 驱动与 5x7 复古点阵字库实现
+   5:Modules/oled_ssd1306.c ****  ******************************************************************************
+   6:Modules/oled_ssd1306.c ****  */
+   7:Modules/oled_ssd1306.c **** 
+   8:Modules/oled_ssd1306.c **** #include "oled_ssd1306.h"
+   9:Modules/oled_ssd1306.c **** #include "main.h"
+  10:Modules/oled_ssd1306.c **** #include <string.h>
+  11:Modules/oled_ssd1306.c **** 
+  12:Modules/oled_ssd1306.c **** /* 128 * 64 / 8 = 1024 字节显存（按页组织，每页 8 行像素） */
+  13:Modules/oled_ssd1306.c **** static uint8_t s_framebuffer[OLED_WIDTH * (OLED_HEIGHT / 8U)];
+  14:Modules/oled_ssd1306.c **** 
+  15:Modules/oled_ssd1306.c **** /* 标准 5x7 复古点阵 ASCII 字库（字符 0x20 ' ' ~ 0x7E '~'，共 95 个字符） */
+  16:Modules/oled_ssd1306.c **** static const uint8_t s_font5x7[95][5] = {
+  17:Modules/oled_ssd1306.c ****     {0x00, 0x00, 0x00, 0x00, 0x00}, /* ' ' */
+  18:Modules/oled_ssd1306.c ****     {0x00, 0x00, 0x5F, 0x00, 0x00}, /* '!' */
+  19:Modules/oled_ssd1306.c ****     {0x00, 0x07, 0x00, 0x07, 0x00}, /* '"' */
+  20:Modules/oled_ssd1306.c ****     {0x14, 0x7F, 0x14, 0x7F, 0x14}, /* '#' */
+  21:Modules/oled_ssd1306.c ****     {0x24, 0x2A, 0x7F, 0x2A, 0x12}, /* '$' */
+  22:Modules/oled_ssd1306.c ****     {0x23, 0x13, 0x08, 0x64, 0x62}, /* '%' */
+  23:Modules/oled_ssd1306.c ****     {0x36, 0x49, 0x55, 0x22, 0x50}, /* '&' */
+  24:Modules/oled_ssd1306.c ****     {0x00, 0x05, 0x03, 0x00, 0x00}, /* ''' */
+  25:Modules/oled_ssd1306.c ****     {0x00, 0x1C, 0x22, 0x41, 0x00}, /* '(' */
+  26:Modules/oled_ssd1306.c ****     {0x00, 0x41, 0x22, 0x1C, 0x00}, /* ')' */
+  27:Modules/oled_ssd1306.c ****     {0x14, 0x08, 0x3E, 0x08, 0x14}, /* '*' */
+  28:Modules/oled_ssd1306.c ****     {0x08, 0x08, 0x3E, 0x08, 0x08}, /* '+' */
+  29:Modules/oled_ssd1306.c ****     {0x00, 0x50, 0x30, 0x00, 0x00}, /* ',' */
+  30:Modules/oled_ssd1306.c ****     {0x08, 0x08, 0x08, 0x08, 0x08}, /* '-' */
+  31:Modules/oled_ssd1306.c ****     {0x00, 0x60, 0x60, 0x00, 0x00}, /* '.' */
+  32:Modules/oled_ssd1306.c ****     {0x20, 0x10, 0x08, 0x04, 0x02}, /* '/' */
+  33:Modules/oled_ssd1306.c ****     {0x3E, 0x51, 0x49, 0x45, 0x3E}, /* '0' */
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s 			page 2
+
+
+  34:Modules/oled_ssd1306.c ****     {0x00, 0x42, 0x7F, 0x40, 0x00}, /* '1' */
+  35:Modules/oled_ssd1306.c ****     {0x42, 0x61, 0x51, 0x49, 0x46}, /* '2' */
+  36:Modules/oled_ssd1306.c ****     {0x21, 0x41, 0x45, 0x4B, 0x31}, /* '3' */
+  37:Modules/oled_ssd1306.c ****     {0x18, 0x14, 0x12, 0x7F, 0x10}, /* '4' */
+  38:Modules/oled_ssd1306.c ****     {0x27, 0x45, 0x45, 0x45, 0x39}, /* '5' */
+  39:Modules/oled_ssd1306.c ****     {0x3C, 0x4A, 0x49, 0x49, 0x30}, /* '6' */
+  40:Modules/oled_ssd1306.c ****     {0x01, 0x71, 0x09, 0x05, 0x03}, /* '7' */
+  41:Modules/oled_ssd1306.c ****     {0x36, 0x49, 0x49, 0x49, 0x36}, /* '8' */
+  42:Modules/oled_ssd1306.c ****     {0x06, 0x49, 0x49, 0x29, 0x1E}, /* '9' */
+  43:Modules/oled_ssd1306.c ****     {0x00, 0x36, 0x36, 0x00, 0x00}, /* ':' */
+  44:Modules/oled_ssd1306.c ****     {0x00, 0x56, 0x36, 0x00, 0x00}, /* ';' */
+  45:Modules/oled_ssd1306.c ****     {0x08, 0x14, 0x22, 0x41, 0x00}, /* '<' */
+  46:Modules/oled_ssd1306.c ****     {0x14, 0x14, 0x14, 0x14, 0x14}, /* '=' */
+  47:Modules/oled_ssd1306.c ****     {0x00, 0x41, 0x22, 0x14, 0x08}, /* '>' */
+  48:Modules/oled_ssd1306.c ****     {0x02, 0x01, 0x51, 0x09, 0x06}, /* '?' */
+  49:Modules/oled_ssd1306.c ****     {0x32, 0x49, 0x79, 0x41, 0x3E}, /* '@' */
+  50:Modules/oled_ssd1306.c ****     {0x7E, 0x11, 0x11, 0x11, 0x7E}, /* 'A' */
+  51:Modules/oled_ssd1306.c ****     {0x7F, 0x49, 0x49, 0x49, 0x36}, /* 'B' */
+  52:Modules/oled_ssd1306.c ****     {0x3E, 0x41, 0x41, 0x41, 0x22}, /* 'C' */
+  53:Modules/oled_ssd1306.c ****     {0x7F, 0x41, 0x41, 0x22, 0x1C}, /* 'D' */
+  54:Modules/oled_ssd1306.c ****     {0x7F, 0x49, 0x49, 0x49, 0x41}, /* 'E' */
+  55:Modules/oled_ssd1306.c ****     {0x7F, 0x09, 0x09, 0x09, 0x01}, /* 'F' */
+  56:Modules/oled_ssd1306.c ****     {0x3E, 0x41, 0x49, 0x49, 0x7A}, /* 'G' */
+  57:Modules/oled_ssd1306.c ****     {0x7F, 0x08, 0x08, 0x08, 0x7F}, /* 'H' */
+  58:Modules/oled_ssd1306.c ****     {0x00, 0x41, 0x7F, 0x41, 0x00}, /* 'I' */
+  59:Modules/oled_ssd1306.c ****     {0x20, 0x40, 0x41, 0x3F, 0x01}, /* 'J' */
+  60:Modules/oled_ssd1306.c ****     {0x7F, 0x08, 0x14, 0x22, 0x41}, /* 'K' */
+  61:Modules/oled_ssd1306.c ****     {0x7F, 0x40, 0x40, 0x40, 0x40}, /* 'L' */
+  62:Modules/oled_ssd1306.c ****     {0x7F, 0x02, 0x0C, 0x02, 0x7F}, /* 'M' */
+  63:Modules/oled_ssd1306.c ****     {0x7F, 0x04, 0x08, 0x10, 0x7F}, /* 'N' */
+  64:Modules/oled_ssd1306.c ****     {0x3E, 0x41, 0x41, 0x41, 0x3E}, /* 'O' */
+  65:Modules/oled_ssd1306.c ****     {0x7F, 0x09, 0x09, 0x09, 0x06}, /* 'P' */
+  66:Modules/oled_ssd1306.c ****     {0x3E, 0x41, 0x51, 0x21, 0x5E}, /* 'Q' */
+  67:Modules/oled_ssd1306.c ****     {0x7F, 0x09, 0x19, 0x29, 0x46}, /* 'R' */
+  68:Modules/oled_ssd1306.c ****     {0x46, 0x49, 0x49, 0x49, 0x31}, /* 'S' */
+  69:Modules/oled_ssd1306.c ****     {0x01, 0x01, 0x7F, 0x01, 0x01}, /* 'T' */
+  70:Modules/oled_ssd1306.c ****     {0x3F, 0x40, 0x40, 0x40, 0x3F}, /* 'U' */
+  71:Modules/oled_ssd1306.c ****     {0x1F, 0x20, 0x40, 0x20, 0x1F}, /* 'V' */
+  72:Modules/oled_ssd1306.c ****     {0x3F, 0x40, 0x38, 0x40, 0x3F}, /* 'W' */
+  73:Modules/oled_ssd1306.c ****     {0x63, 0x14, 0x08, 0x14, 0x63}, /* 'X' */
+  74:Modules/oled_ssd1306.c ****     {0x07, 0x08, 0x70, 0x08, 0x07}, /* 'Y' */
+  75:Modules/oled_ssd1306.c ****     {0x61, 0x51, 0x49, 0x45, 0x43}, /* 'Z' */
+  76:Modules/oled_ssd1306.c ****     {0x00, 0x7F, 0x41, 0x41, 0x00}, /* '[' */
+  77:Modules/oled_ssd1306.c ****     {0x02, 0x04, 0x08, 0x10, 0x20}, /* '\' */
+  78:Modules/oled_ssd1306.c ****     {0x00, 0x41, 0x41, 0x7F, 0x00}, /* ']' */
+  79:Modules/oled_ssd1306.c ****     {0x04, 0x02, 0x01, 0x02, 0x04}, /* '^' */
+  80:Modules/oled_ssd1306.c ****     {0x40, 0x40, 0x40, 0x40, 0x40}, /* '_' */
+  81:Modules/oled_ssd1306.c ****     {0x00, 0x01, 0x02, 0x04, 0x00}, /* '`' */
+  82:Modules/oled_ssd1306.c ****     {0x20, 0x54, 0x54, 0x54, 0x78}, /* 'a' */
+  83:Modules/oled_ssd1306.c ****     {0x7F, 0x48, 0x44, 0x44, 0x38}, /* 'b' */
+  84:Modules/oled_ssd1306.c ****     {0x38, 0x44, 0x44, 0x44, 0x20}, /* 'c' */
+  85:Modules/oled_ssd1306.c ****     {0x38, 0x44, 0x44, 0x48, 0x7F}, /* 'd' */
+  86:Modules/oled_ssd1306.c ****     {0x38, 0x54, 0x54, 0x54, 0x18}, /* 'e' */
+  87:Modules/oled_ssd1306.c ****     {0x08, 0x7E, 0x09, 0x01, 0x02}, /* 'f' */
+  88:Modules/oled_ssd1306.c ****     {0x0C, 0x52, 0x52, 0x52, 0x3E}, /* 'g' */
+  89:Modules/oled_ssd1306.c ****     {0x7F, 0x08, 0x04, 0x04, 0x78}, /* 'h' */
+  90:Modules/oled_ssd1306.c ****     {0x00, 0x44, 0x7D, 0x40, 0x00}, /* 'i' */
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s 			page 3
+
+
+  91:Modules/oled_ssd1306.c ****     {0x20, 0x40, 0x44, 0x3D, 0x00}, /* 'j' */
+  92:Modules/oled_ssd1306.c ****     {0x7F, 0x10, 0x28, 0x44, 0x00}, /* 'k' */
+  93:Modules/oled_ssd1306.c ****     {0x00, 0x41, 0x7F, 0x40, 0x00}, /* 'l' */
+  94:Modules/oled_ssd1306.c ****     {0x7C, 0x04, 0x18, 0x04, 0x78}, /* 'm' */
+  95:Modules/oled_ssd1306.c ****     {0x7C, 0x08, 0x04, 0x04, 0x78}, /* 'n' */
+  96:Modules/oled_ssd1306.c ****     {0x38, 0x44, 0x44, 0x44, 0x38}, /* 'o' */
+  97:Modules/oled_ssd1306.c ****     {0x7C, 0x14, 0x14, 0x14, 0x08}, /* 'p' */
+  98:Modules/oled_ssd1306.c ****     {0x08, 0x14, 0x14, 0x18, 0x7C}, /* 'q' */
+  99:Modules/oled_ssd1306.c ****     {0x7C, 0x08, 0x04, 0x04, 0x08}, /* 'r' */
+ 100:Modules/oled_ssd1306.c ****     {0x48, 0x54, 0x54, 0x54, 0x20}, /* 's' */
+ 101:Modules/oled_ssd1306.c ****     {0x04, 0x3F, 0x44, 0x40, 0x20}, /* 't' */
+ 102:Modules/oled_ssd1306.c ****     {0x3C, 0x40, 0x40, 0x20, 0x7C}, /* 'u' */
+ 103:Modules/oled_ssd1306.c ****     {0x1C, 0x20, 0x40, 0x20, 0x1C}, /* 'v' */
+ 104:Modules/oled_ssd1306.c ****     {0x3C, 0x40, 0x30, 0x40, 0x3C}, /* 'w' */
+ 105:Modules/oled_ssd1306.c ****     {0x44, 0x28, 0x10, 0x28, 0x44}, /* 'x' */
+ 106:Modules/oled_ssd1306.c ****     {0x0C, 0x50, 0x50, 0x50, 0x3C}, /* 'y' */
+ 107:Modules/oled_ssd1306.c ****     {0x44, 0x64, 0x54, 0x4C, 0x44}, /* 'z' */
+ 108:Modules/oled_ssd1306.c ****     {0x00, 0x08, 0x36, 0x41, 0x00}, /* '{' */
+ 109:Modules/oled_ssd1306.c ****     {0x00, 0x00, 0x7F, 0x00, 0x00}, /* '|' */
+ 110:Modules/oled_ssd1306.c ****     {0x00, 0x41, 0x36, 0x08, 0x00}, /* '}' */
+ 111:Modules/oled_ssd1306.c ****     {0x08, 0x08, 0x2A, 0x1C, 0x08}  /* '~' */
+ 112:Modules/oled_ssd1306.c **** };
+ 113:Modules/oled_ssd1306.c **** 
+ 114:Modules/oled_ssd1306.c **** /* ==================== 软件 I2C 底层时序（PB15=SCL, PB14=SDA） ==================== */
+ 115:Modules/oled_ssd1306.c **** static inline void i2c_delay(void)
+ 116:Modules/oled_ssd1306.c **** {
+ 117:Modules/oled_ssd1306.c ****     /* 约 1us 延时 -> 软件 I2C 速率约 300~400kHz，整屏刷新仅需 ~3ms */
+ 118:Modules/oled_ssd1306.c ****     volatile uint32_t d = 8U;
+ 119:Modules/oled_ssd1306.c ****     while (d > 0U) { d--; }
+ 120:Modules/oled_ssd1306.c **** }
+ 121:Modules/oled_ssd1306.c **** 
+ 122:Modules/oled_ssd1306.c **** static inline void scl_high(void) { HAL_GPIO_WritePin(OLED_SCL_GPIO_Port, OLED_SCL_Pin, GPIO_PIN_SE
+ 123:Modules/oled_ssd1306.c **** static inline void scl_low(void)  { HAL_GPIO_WritePin(OLED_SCL_GPIO_Port, OLED_SCL_Pin, GPIO_PIN_RE
+ 124:Modules/oled_ssd1306.c **** static inline void sda_high(void) { HAL_GPIO_WritePin(OLED_SDA_GPIO_Port, OLED_SDA_Pin, GPIO_PIN_SE
+ 125:Modules/oled_ssd1306.c **** static inline void sda_low(void)  { HAL_GPIO_WritePin(OLED_SDA_GPIO_Port, OLED_SDA_Pin, GPIO_PIN_RE
+ 126:Modules/oled_ssd1306.c **** static inline bool sda_read(void) { return (HAL_GPIO_ReadPin(OLED_SDA_GPIO_Port, OLED_SDA_Pin) == G
+ 127:Modules/oled_ssd1306.c **** 
+ 128:Modules/oled_ssd1306.c **** static void i2c_start(void)
+ 129:Modules/oled_ssd1306.c **** {
+ 130:Modules/oled_ssd1306.c ****     sda_high();
+ 131:Modules/oled_ssd1306.c ****     scl_high();
+ 132:Modules/oled_ssd1306.c ****     i2c_delay();
+ 133:Modules/oled_ssd1306.c ****     sda_low();
+ 134:Modules/oled_ssd1306.c ****     i2c_delay();
+ 135:Modules/oled_ssd1306.c ****     scl_low();
+ 136:Modules/oled_ssd1306.c **** }
+ 137:Modules/oled_ssd1306.c **** 
+ 138:Modules/oled_ssd1306.c **** static void i2c_stop(void)
+ 139:Modules/oled_ssd1306.c **** {
+  26              		.loc 1 139 1 view -0
+  27              		.cfi_startproc
+  28              		@ args = 0, pretend = 0, frame = 8
+  29              		@ frame_needed = 0, uses_anonymous_args = 0
+  30 0000 10B5     		push	{r4, lr}
+  31              	.LCFI0:
+  32              		.cfi_def_cfa_offset 8
+  33              		.cfi_offset 4, -8
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s 			page 4
+
+
+  34              		.cfi_offset 14, -4
+  35 0002 82B0     		sub	sp, sp, #8
+  36              	.LCFI1:
+  37              		.cfi_def_cfa_offset 16
+ 140:Modules/oled_ssd1306.c ****     sda_low();
+  38              		.loc 1 140 5 view .LVU1
+  39              	.LBB49:
+  40              	.LBI49:
+ 125:Modules/oled_ssd1306.c **** static inline bool sda_read(void) { return (HAL_GPIO_ReadPin(OLED_SDA_GPIO_Port, OLED_SDA_Pin) == G
+  41              		.loc 1 125 20 view .LVU2
+  42              	.LBB50:
+ 125:Modules/oled_ssd1306.c **** static inline bool sda_read(void) { return (HAL_GPIO_ReadPin(OLED_SDA_GPIO_Port, OLED_SDA_Pin) == G
+  43              		.loc 1 125 37 view .LVU3
+  44 0004 134C     		ldr	r4, .L7
+  45 0006 0022     		movs	r2, #0
+  46 0008 4FF48041 		mov	r1, #16384
+  47 000c 2046     		mov	r0, r4
+  48 000e FFF7FEFF 		bl	HAL_GPIO_WritePin
+  49              	.LVL0:
+  50              	.LBE50:
+  51              	.LBE49:
+ 141:Modules/oled_ssd1306.c ****     scl_high();
+  52              		.loc 1 141 5 view .LVU4
+  53              	.LBB51:
+  54              	.LBI51:
+ 122:Modules/oled_ssd1306.c **** static inline void scl_low(void)  { HAL_GPIO_WritePin(OLED_SCL_GPIO_Port, OLED_SCL_Pin, GPIO_PIN_RE
+  55              		.loc 1 122 20 view .LVU5
+  56              	.LBB52:
+ 122:Modules/oled_ssd1306.c **** static inline void scl_low(void)  { HAL_GPIO_WritePin(OLED_SCL_GPIO_Port, OLED_SCL_Pin, GPIO_PIN_RE
+  57              		.loc 1 122 37 view .LVU6
+  58 0012 0122     		movs	r2, #1
+  59 0014 4FF40041 		mov	r1, #32768
+  60 0018 2046     		mov	r0, r4
+  61 001a FFF7FEFF 		bl	HAL_GPIO_WritePin
+  62              	.LVL1:
+  63              	.LBE52:
+  64              	.LBE51:
+ 142:Modules/oled_ssd1306.c ****     i2c_delay();
+  65              		.loc 1 142 5 view .LVU7
+  66              	.LBB53:
+  67              	.LBI53:
+ 115:Modules/oled_ssd1306.c **** {
+  68              		.loc 1 115 20 view .LVU8
+  69              	.LBB54:
+ 118:Modules/oled_ssd1306.c ****     while (d > 0U) { d--; }
+  70              		.loc 1 118 5 view .LVU9
+ 118:Modules/oled_ssd1306.c ****     while (d > 0U) { d--; }
+  71              		.loc 1 118 23 is_stmt 0 view .LVU10
+  72 001e 0823     		movs	r3, #8
+  73 0020 0193     		str	r3, [sp, #4]
+ 119:Modules/oled_ssd1306.c **** }
+  74              		.loc 1 119 5 is_stmt 1 view .LVU11
+ 119:Modules/oled_ssd1306.c **** }
+  75              		.loc 1 119 11 is_stmt 0 view .LVU12
+  76 0022 02E0     		b	.L2
+  77              	.L3:
+ 119:Modules/oled_ssd1306.c **** }
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s 			page 5
+
+
+  78              		.loc 1 119 22 is_stmt 1 discriminator 2 view .LVU13
+ 119:Modules/oled_ssd1306.c **** }
+  79              		.loc 1 119 23 is_stmt 0 discriminator 2 view .LVU14
+  80 0024 019B     		ldr	r3, [sp, #4]
+  81 0026 013B     		subs	r3, r3, #1
+  82 0028 0193     		str	r3, [sp, #4]
+  83              	.L2:
+ 119:Modules/oled_ssd1306.c **** }
+  84              		.loc 1 119 14 is_stmt 1 discriminator 1 view .LVU15
+  85 002a 019B     		ldr	r3, [sp, #4]
+  86 002c 002B     		cmp	r3, #0
+  87 002e F9D1     		bne	.L3
+  88              	.LBE54:
+  89              	.LBE53:
+ 143:Modules/oled_ssd1306.c ****     sda_high();
+  90              		.loc 1 143 5 view .LVU16
+  91              	.LBB55:
+  92              	.LBI55:
+ 124:Modules/oled_ssd1306.c **** static inline void sda_low(void)  { HAL_GPIO_WritePin(OLED_SDA_GPIO_Port, OLED_SDA_Pin, GPIO_PIN_RE
+  93              		.loc 1 124 20 view .LVU17
+  94              	.LBB56:
+ 124:Modules/oled_ssd1306.c **** static inline void sda_low(void)  { HAL_GPIO_WritePin(OLED_SDA_GPIO_Port, OLED_SDA_Pin, GPIO_PIN_RE
+  95              		.loc 1 124 37 view .LVU18
+  96 0030 0122     		movs	r2, #1
+  97 0032 4FF48041 		mov	r1, #16384
+  98 0036 0748     		ldr	r0, .L7
+  99 0038 FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 100              	.LVL2:
+ 101              	.LBE56:
+ 102              	.LBE55:
+ 144:Modules/oled_ssd1306.c ****     i2c_delay();
+ 103              		.loc 1 144 5 view .LVU19
+ 104              	.LBB57:
+ 105              	.LBI57:
+ 115:Modules/oled_ssd1306.c **** {
+ 106              		.loc 1 115 20 view .LVU20
+ 107              	.LBB58:
+ 118:Modules/oled_ssd1306.c ****     while (d > 0U) { d--; }
+ 108              		.loc 1 118 5 view .LVU21
+ 118:Modules/oled_ssd1306.c ****     while (d > 0U) { d--; }
+ 109              		.loc 1 118 23 is_stmt 0 view .LVU22
+ 110 003c 0823     		movs	r3, #8
+ 111 003e 0093     		str	r3, [sp]
+ 119:Modules/oled_ssd1306.c **** }
+ 112              		.loc 1 119 5 is_stmt 1 view .LVU23
+ 119:Modules/oled_ssd1306.c **** }
+ 113              		.loc 1 119 11 is_stmt 0 view .LVU24
+ 114 0040 02E0     		b	.L4
+ 115              	.L5:
+ 119:Modules/oled_ssd1306.c **** }
+ 116              		.loc 1 119 22 is_stmt 1 discriminator 2 view .LVU25
+ 119:Modules/oled_ssd1306.c **** }
+ 117              		.loc 1 119 23 is_stmt 0 discriminator 2 view .LVU26
+ 118 0042 009B     		ldr	r3, [sp]
+ 119 0044 013B     		subs	r3, r3, #1
+ 120 0046 0093     		str	r3, [sp]
+ 121              	.L4:
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s 			page 6
+
+
+ 119:Modules/oled_ssd1306.c **** }
+ 122              		.loc 1 119 14 is_stmt 1 discriminator 1 view .LVU27
+ 123 0048 009B     		ldr	r3, [sp]
+ 124 004a 002B     		cmp	r3, #0
+ 125 004c F9D1     		bne	.L5
+ 126              	.LBE58:
+ 127              	.LBE57:
+ 145:Modules/oled_ssd1306.c **** }
+ 128              		.loc 1 145 1 is_stmt 0 view .LVU28
+ 129 004e 02B0     		add	sp, sp, #8
+ 130              	.LCFI2:
+ 131              		.cfi_def_cfa_offset 8
+ 132              		@ sp needed
+ 133 0050 10BD     		pop	{r4, pc}
+ 134              	.L8:
+ 135 0052 00BF     		.align	2
+ 136              	.L7:
+ 137 0054 000C0140 		.word	1073810432
+ 138              		.cfi_endproc
+ 139              	.LFE72:
+ 141              		.section	.text.i2c_start,"ax",%progbits
+ 142              		.align	1
+ 143              		.syntax unified
+ 144              		.thumb
+ 145              		.thumb_func
+ 147              	i2c_start:
+ 148              	.LFB71:
+ 129:Modules/oled_ssd1306.c ****     sda_high();
+ 149              		.loc 1 129 1 is_stmt 1 view -0
+ 150              		.cfi_startproc
+ 151              		@ args = 0, pretend = 0, frame = 8
+ 152              		@ frame_needed = 0, uses_anonymous_args = 0
+ 153 0000 10B5     		push	{r4, lr}
+ 154              	.LCFI3:
+ 155              		.cfi_def_cfa_offset 8
+ 156              		.cfi_offset 4, -8
+ 157              		.cfi_offset 14, -4
+ 158 0002 82B0     		sub	sp, sp, #8
+ 159              	.LCFI4:
+ 160              		.cfi_def_cfa_offset 16
+ 130:Modules/oled_ssd1306.c ****     scl_high();
+ 161              		.loc 1 130 5 view .LVU30
+ 162              	.LBB59:
+ 163              	.LBI59:
+ 124:Modules/oled_ssd1306.c **** static inline void sda_low(void)  { HAL_GPIO_WritePin(OLED_SDA_GPIO_Port, OLED_SDA_Pin, GPIO_PIN_RE
+ 164              		.loc 1 124 20 view .LVU31
+ 165              	.LBB60:
+ 124:Modules/oled_ssd1306.c **** static inline void sda_low(void)  { HAL_GPIO_WritePin(OLED_SDA_GPIO_Port, OLED_SDA_Pin, GPIO_PIN_RE
+ 166              		.loc 1 124 37 view .LVU32
+ 167 0004 164C     		ldr	r4, .L15
+ 168 0006 0122     		movs	r2, #1
+ 169 0008 4FF48041 		mov	r1, #16384
+ 170 000c 2046     		mov	r0, r4
+ 171 000e FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 172              	.LVL3:
+ 173              	.LBE60:
+ 174              	.LBE59:
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s 			page 7
+
+
+ 131:Modules/oled_ssd1306.c ****     i2c_delay();
+ 175              		.loc 1 131 5 view .LVU33
+ 176              	.LBB61:
+ 177              	.LBI61:
+ 122:Modules/oled_ssd1306.c **** static inline void scl_low(void)  { HAL_GPIO_WritePin(OLED_SCL_GPIO_Port, OLED_SCL_Pin, GPIO_PIN_RE
+ 178              		.loc 1 122 20 view .LVU34
+ 179              	.LBB62:
+ 122:Modules/oled_ssd1306.c **** static inline void scl_low(void)  { HAL_GPIO_WritePin(OLED_SCL_GPIO_Port, OLED_SCL_Pin, GPIO_PIN_RE
+ 180              		.loc 1 122 37 view .LVU35
+ 181 0012 0122     		movs	r2, #1
+ 182 0014 4FF40041 		mov	r1, #32768
+ 183 0018 2046     		mov	r0, r4
+ 184 001a FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 185              	.LVL4:
+ 186              	.LBE62:
+ 187              	.LBE61:
+ 132:Modules/oled_ssd1306.c ****     sda_low();
+ 188              		.loc 1 132 5 view .LVU36
+ 189              	.LBB63:
+ 190              	.LBI63:
+ 115:Modules/oled_ssd1306.c **** {
+ 191              		.loc 1 115 20 view .LVU37
+ 192              	.LBB64:
+ 118:Modules/oled_ssd1306.c ****     while (d > 0U) { d--; }
+ 193              		.loc 1 118 5 view .LVU38
+ 118:Modules/oled_ssd1306.c ****     while (d > 0U) { d--; }
+ 194              		.loc 1 118 23 is_stmt 0 view .LVU39
+ 195 001e 0823     		movs	r3, #8
+ 196 0020 0193     		str	r3, [sp, #4]
+ 119:Modules/oled_ssd1306.c **** }
+ 197              		.loc 1 119 5 is_stmt 1 view .LVU40
+ 119:Modules/oled_ssd1306.c **** }
+ 198              		.loc 1 119 11 is_stmt 0 view .LVU41
+ 199 0022 02E0     		b	.L10
+ 200              	.L11:
+ 119:Modules/oled_ssd1306.c **** }
+ 201              		.loc 1 119 22 is_stmt 1 discriminator 2 view .LVU42
+ 119:Modules/oled_ssd1306.c **** }
+ 202              		.loc 1 119 23 is_stmt 0 discriminator 2 view .LVU43
+ 203 0024 019B     		ldr	r3, [sp, #4]
+ 204 0026 013B     		subs	r3, r3, #1
+ 205 0028 0193     		str	r3, [sp, #4]
+ 206              	.L10:
+ 119:Modules/oled_ssd1306.c **** }
+ 207              		.loc 1 119 14 is_stmt 1 discriminator 1 view .LVU44
+ 208 002a 019B     		ldr	r3, [sp, #4]
+ 209 002c 002B     		cmp	r3, #0
+ 210 002e F9D1     		bne	.L11
+ 211              	.LBE64:
+ 212              	.LBE63:
+ 133:Modules/oled_ssd1306.c ****     i2c_delay();
+ 213              		.loc 1 133 5 view .LVU45
+ 214              	.LBB65:
+ 215              	.LBI65:
+ 125:Modules/oled_ssd1306.c **** static inline bool sda_read(void) { return (HAL_GPIO_ReadPin(OLED_SDA_GPIO_Port, OLED_SDA_Pin) == G
+ 216              		.loc 1 125 20 view .LVU46
+ 217              	.LBB66:
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s 			page 8
+
+
+ 125:Modules/oled_ssd1306.c **** static inline bool sda_read(void) { return (HAL_GPIO_ReadPin(OLED_SDA_GPIO_Port, OLED_SDA_Pin) == G
+ 218              		.loc 1 125 37 view .LVU47
+ 219 0030 0022     		movs	r2, #0
+ 220 0032 4FF48041 		mov	r1, #16384
+ 221 0036 0A48     		ldr	r0, .L15
+ 222 0038 FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 223              	.LVL5:
+ 224              	.LBE66:
+ 225              	.LBE65:
+ 134:Modules/oled_ssd1306.c ****     scl_low();
+ 226              		.loc 1 134 5 view .LVU48
+ 227              	.LBB67:
+ 228              	.LBI67:
+ 115:Modules/oled_ssd1306.c **** {
+ 229              		.loc 1 115 20 view .LVU49
+ 230              	.LBB68:
+ 118:Modules/oled_ssd1306.c ****     while (d > 0U) { d--; }
+ 231              		.loc 1 118 5 view .LVU50
+ 118:Modules/oled_ssd1306.c ****     while (d > 0U) { d--; }
+ 232              		.loc 1 118 23 is_stmt 0 view .LVU51
+ 233 003c 0823     		movs	r3, #8
+ 234 003e 0093     		str	r3, [sp]
+ 119:Modules/oled_ssd1306.c **** }
+ 235              		.loc 1 119 5 is_stmt 1 view .LVU52
+ 119:Modules/oled_ssd1306.c **** }
+ 236              		.loc 1 119 11 is_stmt 0 view .LVU53
+ 237 0040 02E0     		b	.L12
+ 238              	.L13:
+ 119:Modules/oled_ssd1306.c **** }
+ 239              		.loc 1 119 22 is_stmt 1 discriminator 2 view .LVU54
+ 119:Modules/oled_ssd1306.c **** }
+ 240              		.loc 1 119 23 is_stmt 0 discriminator 2 view .LVU55
+ 241 0042 009B     		ldr	r3, [sp]
+ 242 0044 013B     		subs	r3, r3, #1
+ 243 0046 0093     		str	r3, [sp]
+ 244              	.L12:
+ 119:Modules/oled_ssd1306.c **** }
+ 245              		.loc 1 119 14 is_stmt 1 discriminator 1 view .LVU56
+ 246 0048 009B     		ldr	r3, [sp]
+ 247 004a 002B     		cmp	r3, #0
+ 248 004c F9D1     		bne	.L13
+ 249              	.LBE68:
+ 250              	.LBE67:
+ 135:Modules/oled_ssd1306.c **** }
+ 251              		.loc 1 135 5 view .LVU57
+ 252              	.LBB69:
+ 253              	.LBI69:
+ 123:Modules/oled_ssd1306.c **** static inline void sda_high(void) { HAL_GPIO_WritePin(OLED_SDA_GPIO_Port, OLED_SDA_Pin, GPIO_PIN_SE
+ 254              		.loc 1 123 20 view .LVU58
+ 255              	.LBB70:
+ 123:Modules/oled_ssd1306.c **** static inline void sda_high(void) { HAL_GPIO_WritePin(OLED_SDA_GPIO_Port, OLED_SDA_Pin, GPIO_PIN_SE
+ 256              		.loc 1 123 37 view .LVU59
+ 257 004e 0022     		movs	r2, #0
+ 258 0050 4FF40041 		mov	r1, #32768
+ 259 0054 0248     		ldr	r0, .L15
+ 260 0056 FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 261              	.LVL6:
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s 			page 9
+
+
+ 262              	.LBE70:
+ 263              	.LBE69:
+ 136:Modules/oled_ssd1306.c **** 
+ 264              		.loc 1 136 1 is_stmt 0 view .LVU60
+ 265 005a 02B0     		add	sp, sp, #8
+ 266              	.LCFI5:
+ 267              		.cfi_def_cfa_offset 8
+ 268              		@ sp needed
+ 269 005c 10BD     		pop	{r4, pc}
+ 270              	.L16:
+ 271 005e 00BF     		.align	2
+ 272              	.L15:
+ 273 0060 000C0140 		.word	1073810432
+ 274              		.cfi_endproc
+ 275              	.LFE71:
+ 277              		.section	.text.i2c_write_byte,"ax",%progbits
+ 278              		.align	1
+ 279              		.syntax unified
+ 280              		.thumb
+ 281              		.thumb_func
+ 283              	i2c_write_byte:
+ 284              	.LVL7:
+ 285              	.LFB73:
+ 146:Modules/oled_ssd1306.c **** 
+ 147:Modules/oled_ssd1306.c **** /* 发送 1 字节并返回是否收到 ACK */
+ 148:Modules/oled_ssd1306.c **** static bool i2c_write_byte(uint8_t data)
+ 149:Modules/oled_ssd1306.c **** {
+ 286              		.loc 1 149 1 is_stmt 1 view -0
+ 287              		.cfi_startproc
+ 288              		@ args = 0, pretend = 0, frame = 16
+ 289              		@ frame_needed = 0, uses_anonymous_args = 0
+ 290              		.loc 1 149 1 is_stmt 0 view .LVU62
+ 291 0000 30B5     		push	{r4, r5, lr}
+ 292              	.LCFI6:
+ 293              		.cfi_def_cfa_offset 12
+ 294              		.cfi_offset 4, -12
+ 295              		.cfi_offset 5, -8
+ 296              		.cfi_offset 14, -4
+ 297 0002 85B0     		sub	sp, sp, #20
+ 298              	.LCFI7:
+ 299              		.cfi_def_cfa_offset 32
+ 300 0004 0446     		mov	r4, r0
+ 150:Modules/oled_ssd1306.c ****     for (uint8_t i = 0U; i < 8U; i++)
+ 301              		.loc 1 150 5 is_stmt 1 view .LVU63
+ 302              	.LBB71:
+ 303              		.loc 1 150 10 view .LVU64
+ 304              	.LVL8:
+ 305              		.loc 1 150 18 is_stmt 0 view .LVU65
+ 306 0006 0025     		movs	r5, #0
+ 307              		.loc 1 150 5 view .LVU66
+ 308 0008 23E0     		b	.L18
+ 309              	.LVL9:
+ 310              	.L32:
+ 151:Modules/oled_ssd1306.c ****     {
+ 152:Modules/oled_ssd1306.c ****         if ((data & 0x80U) != 0U) { sda_high(); }
+ 311              		.loc 1 152 37 is_stmt 1 discriminator 1 view .LVU67
+ 312              	.LBB72:
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s 			page 10
+
+
+ 313              	.LBI72:
+ 124:Modules/oled_ssd1306.c **** static inline void sda_low(void)  { HAL_GPIO_WritePin(OLED_SDA_GPIO_Port, OLED_SDA_Pin, GPIO_PIN_RE
+ 314              		.loc 1 124 20 view .LVU68
+ 315              	.LBB73:
+ 124:Modules/oled_ssd1306.c **** static inline void sda_low(void)  { HAL_GPIO_WritePin(OLED_SDA_GPIO_Port, OLED_SDA_Pin, GPIO_PIN_RE
+ 316              		.loc 1 124 37 view .LVU69
+ 317 000a 0122     		movs	r2, #1
+ 318 000c 4FF48041 		mov	r1, #16384
+ 319 0010 3048     		ldr	r0, .L33
+ 320 0012 FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 321              	.LVL10:
+ 124:Modules/oled_ssd1306.c **** static inline void sda_low(void)  { HAL_GPIO_WritePin(OLED_SDA_GPIO_Port, OLED_SDA_Pin, GPIO_PIN_RE
+ 322              		.loc 1 124 106 is_stmt 0 view .LVU70
+ 323 0016 27E0     		b	.L20
+ 324              	.L22:
+ 124:Modules/oled_ssd1306.c **** static inline void sda_low(void)  { HAL_GPIO_WritePin(OLED_SDA_GPIO_Port, OLED_SDA_Pin, GPIO_PIN_RE
+ 325              		.loc 1 124 106 view .LVU71
+ 326              	.LBE73:
+ 327              	.LBE72:
+ 328              	.LBB74:
+ 329              	.LBB75:
+ 119:Modules/oled_ssd1306.c **** }
+ 330              		.loc 1 119 22 is_stmt 1 discriminator 2 view .LVU72
+ 119:Modules/oled_ssd1306.c **** }
+ 331              		.loc 1 119 23 is_stmt 0 discriminator 2 view .LVU73
+ 332 0018 019B     		ldr	r3, [sp, #4]
+ 333 001a 013B     		subs	r3, r3, #1
+ 334 001c 0193     		str	r3, [sp, #4]
+ 335              	.L21:
+ 119:Modules/oled_ssd1306.c **** }
+ 336              		.loc 1 119 14 is_stmt 1 discriminator 1 view .LVU74
+ 337 001e 019B     		ldr	r3, [sp, #4]
+ 338 0020 002B     		cmp	r3, #0
+ 339 0022 F9D1     		bne	.L22
+ 340              	.LBE75:
+ 341              	.LBE74:
+ 153:Modules/oled_ssd1306.c ****         else                      { sda_low();  }
+ 154:Modules/oled_ssd1306.c ****         data <<= 1;
+ 155:Modules/oled_ssd1306.c ****         i2c_delay();
+ 156:Modules/oled_ssd1306.c ****         scl_high();
+ 342              		.loc 1 156 9 view .LVU75
+ 343              	.LBB77:
+ 344              	.LBI77:
+ 122:Modules/oled_ssd1306.c **** static inline void scl_low(void)  { HAL_GPIO_WritePin(OLED_SCL_GPIO_Port, OLED_SCL_Pin, GPIO_PIN_RE
+ 345              		.loc 1 122 20 view .LVU76
+ 346              	.LBB78:
+ 122:Modules/oled_ssd1306.c **** static inline void scl_low(void)  { HAL_GPIO_WritePin(OLED_SCL_GPIO_Port, OLED_SCL_Pin, GPIO_PIN_RE
+ 347              		.loc 1 122 37 view .LVU77
+ 348 0024 0122     		movs	r2, #1
+ 349 0026 4FF40041 		mov	r1, #32768
+ 350 002a 2A48     		ldr	r0, .L33
+ 351 002c FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 352              	.LVL11:
+ 353              	.LBE78:
+ 354              	.LBE77:
+ 157:Modules/oled_ssd1306.c ****         i2c_delay();
+ 355              		.loc 1 157 9 view .LVU78
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s 			page 11
+
+
+ 356              	.LBB79:
+ 357              	.LBI79:
+ 115:Modules/oled_ssd1306.c **** {
+ 358              		.loc 1 115 20 view .LVU79
+ 359              	.LBB80:
+ 118:Modules/oled_ssd1306.c ****     while (d > 0U) { d--; }
+ 360              		.loc 1 118 5 view .LVU80
+ 118:Modules/oled_ssd1306.c ****     while (d > 0U) { d--; }
+ 361              		.loc 1 118 23 is_stmt 0 view .LVU81
+ 362 0030 0823     		movs	r3, #8
+ 363 0032 0093     		str	r3, [sp]
+ 119:Modules/oled_ssd1306.c **** }
+ 364              		.loc 1 119 5 is_stmt 1 view .LVU82
+ 119:Modules/oled_ssd1306.c **** }
+ 365              		.loc 1 119 11 is_stmt 0 view .LVU83
+ 366 0034 02E0     		b	.L23
+ 367              	.L24:
+ 119:Modules/oled_ssd1306.c **** }
+ 368              		.loc 1 119 22 is_stmt 1 discriminator 2 view .LVU84
+ 119:Modules/oled_ssd1306.c **** }
+ 369              		.loc 1 119 23 is_stmt 0 discriminator 2 view .LVU85
+ 370 0036 009B     		ldr	r3, [sp]
+ 371 0038 013B     		subs	r3, r3, #1
+ 372 003a 0093     		str	r3, [sp]
+ 373              	.L23:
+ 119:Modules/oled_ssd1306.c **** }
+ 374              		.loc 1 119 14 is_stmt 1 discriminator 1 view .LVU86
+ 375 003c 009B     		ldr	r3, [sp]
+ 376 003e 002B     		cmp	r3, #0
+ 377 0040 F9D1     		bne	.L24
+ 378              	.LBE80:
+ 379              	.LBE79:
+ 158:Modules/oled_ssd1306.c ****         scl_low();
+ 380              		.loc 1 158 9 view .LVU87
+ 381              	.LBB81:
+ 382              	.LBI81:
+ 123:Modules/oled_ssd1306.c **** static inline void sda_high(void) { HAL_GPIO_WritePin(OLED_SDA_GPIO_Port, OLED_SDA_Pin, GPIO_PIN_SE
+ 383              		.loc 1 123 20 view .LVU88
+ 384              	.LBB82:
+ 123:Modules/oled_ssd1306.c **** static inline void sda_high(void) { HAL_GPIO_WritePin(OLED_SDA_GPIO_Port, OLED_SDA_Pin, GPIO_PIN_SE
+ 385              		.loc 1 123 37 view .LVU89
+ 386 0042 0022     		movs	r2, #0
+ 387 0044 4FF40041 		mov	r1, #32768
+ 388 0048 2248     		ldr	r0, .L33
+ 389 004a FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 390              	.LVL12:
+ 391              	.LBE82:
+ 392              	.LBE81:
+ 150:Modules/oled_ssd1306.c ****     {
+ 393              		.loc 1 150 35 discriminator 2 view .LVU90
+ 394 004e 0135     		adds	r5, r5, #1
+ 395              	.LVL13:
+ 150:Modules/oled_ssd1306.c ****     {
+ 396              		.loc 1 150 35 is_stmt 0 discriminator 2 view .LVU91
+ 397 0050 EDB2     		uxtb	r5, r5
+ 398              	.LVL14:
+ 399              	.L18:
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s 			page 12
+
+
+ 150:Modules/oled_ssd1306.c ****     {
+ 400              		.loc 1 150 28 is_stmt 1 discriminator 1 view .LVU92
+ 401 0052 072D     		cmp	r5, #7
+ 402 0054 0DD8     		bhi	.L31
+ 152:Modules/oled_ssd1306.c ****         else                      { sda_low();  }
+ 403              		.loc 1 152 9 view .LVU93
+ 152:Modules/oled_ssd1306.c ****         else                      { sda_low();  }
+ 404              		.loc 1 152 12 is_stmt 0 view .LVU94
+ 405 0056 14F0800F 		tst	r4, #128
+ 406 005a D6D1     		bne	.L32
+ 153:Modules/oled_ssd1306.c ****         data <<= 1;
+ 407              		.loc 1 153 37 is_stmt 1 view .LVU95
+ 408              	.LBB83:
+ 409              	.LBI83:
+ 125:Modules/oled_ssd1306.c **** static inline bool sda_read(void) { return (HAL_GPIO_ReadPin(OLED_SDA_GPIO_Port, OLED_SDA_Pin) == G
+ 410              		.loc 1 125 20 view .LVU96
+ 411              	.LBB84:
+ 125:Modules/oled_ssd1306.c **** static inline bool sda_read(void) { return (HAL_GPIO_ReadPin(OLED_SDA_GPIO_Port, OLED_SDA_Pin) == G
+ 412              		.loc 1 125 37 view .LVU97
+ 413 005c 0022     		movs	r2, #0
+ 414 005e 4FF48041 		mov	r1, #16384
+ 415 0062 1C48     		ldr	r0, .L33
+ 416 0064 FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 417              	.LVL15:
+ 418              	.L20:
+ 419              	.LBE84:
+ 420              	.LBE83:
+ 154:Modules/oled_ssd1306.c ****         i2c_delay();
+ 421              		.loc 1 154 9 view .LVU98
+ 154:Modules/oled_ssd1306.c ****         i2c_delay();
+ 422              		.loc 1 154 14 is_stmt 0 view .LVU99
+ 423 0068 6400     		lsls	r4, r4, #1
+ 424              	.LVL16:
+ 154:Modules/oled_ssd1306.c ****         i2c_delay();
+ 425              		.loc 1 154 14 view .LVU100
+ 426 006a E4B2     		uxtb	r4, r4
+ 427              	.LVL17:
+ 155:Modules/oled_ssd1306.c ****         scl_high();
+ 428              		.loc 1 155 9 is_stmt 1 view .LVU101
+ 429              	.LBB85:
+ 430              	.LBI74:
+ 115:Modules/oled_ssd1306.c **** {
+ 431              		.loc 1 115 20 view .LVU102
+ 432              	.LBB76:
+ 118:Modules/oled_ssd1306.c ****     while (d > 0U) { d--; }
+ 433              		.loc 1 118 5 view .LVU103
+ 118:Modules/oled_ssd1306.c ****     while (d > 0U) { d--; }
+ 434              		.loc 1 118 23 is_stmt 0 view .LVU104
+ 435 006c 0823     		movs	r3, #8
+ 436 006e 0193     		str	r3, [sp, #4]
+ 119:Modules/oled_ssd1306.c **** }
+ 437              		.loc 1 119 5 is_stmt 1 view .LVU105
+ 119:Modules/oled_ssd1306.c **** }
+ 438              		.loc 1 119 11 is_stmt 0 view .LVU106
+ 439 0070 D5E7     		b	.L21
+ 440              	.L31:
+ 119:Modules/oled_ssd1306.c **** }
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s 			page 13
+
+
+ 441              		.loc 1 119 11 view .LVU107
+ 442              	.LBE76:
+ 443              	.LBE85:
+ 444              	.LBE71:
+ 159:Modules/oled_ssd1306.c ****     }
+ 160:Modules/oled_ssd1306.c **** 
+ 161:Modules/oled_ssd1306.c ****     /* 第 9 个时钟释放 SDA 读取从机 ACK（开漏模式写高电平即释放总线） */
+ 162:Modules/oled_ssd1306.c ****     sda_high();
+ 445              		.loc 1 162 5 is_stmt 1 view .LVU108
+ 446              	.LBB86:
+ 447              	.LBI86:
+ 124:Modules/oled_ssd1306.c **** static inline void sda_low(void)  { HAL_GPIO_WritePin(OLED_SDA_GPIO_Port, OLED_SDA_Pin, GPIO_PIN_RE
+ 448              		.loc 1 124 20 view .LVU109
+ 449              	.LBB87:
+ 124:Modules/oled_ssd1306.c **** static inline void sda_low(void)  { HAL_GPIO_WritePin(OLED_SDA_GPIO_Port, OLED_SDA_Pin, GPIO_PIN_RE
+ 450              		.loc 1 124 37 view .LVU110
+ 451 0072 0122     		movs	r2, #1
+ 452 0074 4FF48041 		mov	r1, #16384
+ 453 0078 1648     		ldr	r0, .L33
+ 454 007a FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 455              	.LVL18:
+ 456              	.LBE87:
+ 457              	.LBE86:
+ 163:Modules/oled_ssd1306.c ****     i2c_delay();
+ 458              		.loc 1 163 5 view .LVU111
+ 459              	.LBB88:
+ 460              	.LBI88:
+ 115:Modules/oled_ssd1306.c **** {
+ 461              		.loc 1 115 20 view .LVU112
+ 462              	.LBB89:
+ 118:Modules/oled_ssd1306.c ****     while (d > 0U) { d--; }
+ 463              		.loc 1 118 5 view .LVU113
+ 118:Modules/oled_ssd1306.c ****     while (d > 0U) { d--; }
+ 464              		.loc 1 118 23 is_stmt 0 view .LVU114
+ 465 007e 0823     		movs	r3, #8
+ 466 0080 0393     		str	r3, [sp, #12]
+ 119:Modules/oled_ssd1306.c **** }
+ 467              		.loc 1 119 5 is_stmt 1 view .LVU115
+ 119:Modules/oled_ssd1306.c **** }
+ 468              		.loc 1 119 11 is_stmt 0 view .LVU116
+ 469 0082 02E0     		b	.L26
+ 470              	.L27:
+ 119:Modules/oled_ssd1306.c **** }
+ 471              		.loc 1 119 22 is_stmt 1 discriminator 2 view .LVU117
+ 119:Modules/oled_ssd1306.c **** }
+ 472              		.loc 1 119 23 is_stmt 0 discriminator 2 view .LVU118
+ 473 0084 039B     		ldr	r3, [sp, #12]
+ 474 0086 013B     		subs	r3, r3, #1
+ 475 0088 0393     		str	r3, [sp, #12]
+ 476              	.L26:
+ 119:Modules/oled_ssd1306.c **** }
+ 477              		.loc 1 119 14 is_stmt 1 discriminator 1 view .LVU119
+ 478 008a 039B     		ldr	r3, [sp, #12]
+ 479 008c 002B     		cmp	r3, #0
+ 480 008e F9D1     		bne	.L27
+ 481              	.LBE89:
+ 482              	.LBE88:
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s 			page 14
+
+
+ 164:Modules/oled_ssd1306.c ****     scl_high();
+ 483              		.loc 1 164 5 view .LVU120
+ 484              	.LBB90:
+ 485              	.LBI90:
+ 122:Modules/oled_ssd1306.c **** static inline void scl_low(void)  { HAL_GPIO_WritePin(OLED_SCL_GPIO_Port, OLED_SCL_Pin, GPIO_PIN_RE
+ 486              		.loc 1 122 20 view .LVU121
+ 487              	.LBB91:
+ 122:Modules/oled_ssd1306.c **** static inline void scl_low(void)  { HAL_GPIO_WritePin(OLED_SCL_GPIO_Port, OLED_SCL_Pin, GPIO_PIN_RE
+ 488              		.loc 1 122 37 view .LVU122
+ 489 0090 0122     		movs	r2, #1
+ 490 0092 4FF40041 		mov	r1, #32768
+ 491 0096 0F48     		ldr	r0, .L33
+ 492 0098 FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 493              	.LVL19:
+ 494              	.LBE91:
+ 495              	.LBE90:
+ 165:Modules/oled_ssd1306.c ****     i2c_delay();
+ 496              		.loc 1 165 5 view .LVU123
+ 497              	.LBB92:
+ 498              	.LBI92:
+ 115:Modules/oled_ssd1306.c **** {
+ 499              		.loc 1 115 20 view .LVU124
+ 500              	.LBB93:
+ 118:Modules/oled_ssd1306.c ****     while (d > 0U) { d--; }
+ 501              		.loc 1 118 5 view .LVU125
+ 118:Modules/oled_ssd1306.c ****     while (d > 0U) { d--; }
+ 502              		.loc 1 118 23 is_stmt 0 view .LVU126
+ 503 009c 0823     		movs	r3, #8
+ 504 009e 0293     		str	r3, [sp, #8]
+ 119:Modules/oled_ssd1306.c **** }
+ 505              		.loc 1 119 5 is_stmt 1 view .LVU127
+ 119:Modules/oled_ssd1306.c **** }
+ 506              		.loc 1 119 11 is_stmt 0 view .LVU128
+ 507 00a0 02E0     		b	.L28
+ 508              	.L29:
+ 119:Modules/oled_ssd1306.c **** }
+ 509              		.loc 1 119 22 is_stmt 1 discriminator 2 view .LVU129
+ 119:Modules/oled_ssd1306.c **** }
+ 510              		.loc 1 119 23 is_stmt 0 discriminator 2 view .LVU130
+ 511 00a2 029B     		ldr	r3, [sp, #8]
+ 512 00a4 013B     		subs	r3, r3, #1
+ 513 00a6 0293     		str	r3, [sp, #8]
+ 514              	.L28:
+ 119:Modules/oled_ssd1306.c **** }
+ 515              		.loc 1 119 14 is_stmt 1 discriminator 1 view .LVU131
+ 516 00a8 029B     		ldr	r3, [sp, #8]
+ 517 00aa 002B     		cmp	r3, #0
+ 518 00ac F9D1     		bne	.L29
+ 519              	.LBE93:
+ 520              	.LBE92:
+ 166:Modules/oled_ssd1306.c ****     bool ack = !sda_read();
+ 521              		.loc 1 166 5 view .LVU132
+ 522              	.LBB94:
+ 523              	.LBI94:
+ 126:Modules/oled_ssd1306.c **** 
+ 524              		.loc 1 126 20 view .LVU133
+ 525              	.LBB95:
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s 			page 15
+
+
+ 126:Modules/oled_ssd1306.c **** 
+ 526              		.loc 1 126 37 view .LVU134
+ 126:Modules/oled_ssd1306.c **** 
+ 527              		.loc 1 126 45 is_stmt 0 view .LVU135
+ 528 00ae 094D     		ldr	r5, .L33
+ 529              	.LVL20:
+ 126:Modules/oled_ssd1306.c **** 
+ 530              		.loc 1 126 45 view .LVU136
+ 531 00b0 4FF48041 		mov	r1, #16384
+ 532 00b4 2846     		mov	r0, r5
+ 533 00b6 FFF7FEFF 		bl	HAL_GPIO_ReadPin
+ 534              	.LVL21:
+ 535              	.LBE95:
+ 536              	.LBE94:
+ 537              		.loc 1 166 5 discriminator 1 view .LVU137
+ 538 00ba 441E     		subs	r4, r0, #1
+ 539              	.LVL22:
+ 540              		.loc 1 166 5 discriminator 1 view .LVU138
+ 541 00bc 18BF     		it	ne
+ 542 00be 0124     		movne	r4, #1
+ 543              	.LVL23:
+ 167:Modules/oled_ssd1306.c ****     scl_low();
+ 544              		.loc 1 167 5 is_stmt 1 view .LVU139
+ 545              	.LBB96:
+ 546              	.LBI96:
+ 123:Modules/oled_ssd1306.c **** static inline void sda_high(void) { HAL_GPIO_WritePin(OLED_SDA_GPIO_Port, OLED_SDA_Pin, GPIO_PIN_SE
+ 547              		.loc 1 123 20 view .LVU140
+ 548              	.LBB97:
+ 123:Modules/oled_ssd1306.c **** static inline void sda_high(void) { HAL_GPIO_WritePin(OLED_SDA_GPIO_Port, OLED_SDA_Pin, GPIO_PIN_SE
+ 549              		.loc 1 123 37 view .LVU141
+ 550 00c0 0022     		movs	r2, #0
+ 551 00c2 4FF40041 		mov	r1, #32768
+ 552 00c6 2846     		mov	r0, r5
+ 553 00c8 FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 554              	.LVL24:
+ 555              	.LBE97:
+ 556              	.LBE96:
+ 168:Modules/oled_ssd1306.c ****     return ack;
+ 557              		.loc 1 168 5 view .LVU142
+ 169:Modules/oled_ssd1306.c **** }
+ 558              		.loc 1 169 1 is_stmt 0 view .LVU143
+ 559 00cc 2046     		mov	r0, r4
+ 560 00ce 05B0     		add	sp, sp, #20
+ 561              	.LCFI8:
+ 562              		.cfi_def_cfa_offset 12
+ 563              		@ sp needed
+ 564 00d0 30BD     		pop	{r4, r5, pc}
+ 565              	.LVL25:
+ 566              	.L34:
+ 567              		.loc 1 169 1 view .LVU144
+ 568 00d2 00BF     		.align	2
+ 569              	.L33:
+ 570 00d4 000C0140 		.word	1073810432
+ 571              		.cfi_endproc
+ 572              	.LFE73:
+ 574              		.section	.text.oled_write_cmd,"ax",%progbits
+ 575              		.align	1
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s 			page 16
+
+
+ 576              		.syntax unified
+ 577              		.thumb
+ 578              		.thumb_func
+ 580              	oled_write_cmd:
+ 581              	.LVL26:
+ 582              	.LFB74:
+ 170:Modules/oled_ssd1306.c **** 
+ 171:Modules/oled_ssd1306.c **** static bool oled_write_cmd(uint8_t cmd)
+ 172:Modules/oled_ssd1306.c **** {
+ 583              		.loc 1 172 1 is_stmt 1 view -0
+ 584              		.cfi_startproc
+ 585              		@ args = 0, pretend = 0, frame = 0
+ 586              		@ frame_needed = 0, uses_anonymous_args = 0
+ 587              		.loc 1 172 1 is_stmt 0 view .LVU146
+ 588 0000 38B5     		push	{r3, r4, r5, lr}
+ 589              	.LCFI9:
+ 590              		.cfi_def_cfa_offset 16
+ 591              		.cfi_offset 3, -16
+ 592              		.cfi_offset 4, -12
+ 593              		.cfi_offset 5, -8
+ 594              		.cfi_offset 14, -4
+ 595 0002 0546     		mov	r5, r0
+ 173:Modules/oled_ssd1306.c ****     bool ack;
+ 596              		.loc 1 173 5 is_stmt 1 view .LVU147
+ 174:Modules/oled_ssd1306.c ****     i2c_start();
+ 597              		.loc 1 174 5 view .LVU148
+ 598 0004 FFF7FEFF 		bl	i2c_start
+ 599              	.LVL27:
+ 175:Modules/oled_ssd1306.c ****     ack = i2c_write_byte(OLED_I2C_ADDR);
+ 600              		.loc 1 175 5 view .LVU149
+ 601              		.loc 1 175 11 is_stmt 0 view .LVU150
+ 602 0008 7820     		movs	r0, #120
+ 603 000a FFF7FEFF 		bl	i2c_write_byte
+ 604              	.LVL28:
+ 605 000e 0446     		mov	r4, r0
+ 606              	.LVL29:
+ 176:Modules/oled_ssd1306.c ****     i2c_write_byte(0x00U); /* Control byte: Co=0, D/C#=0 -> 写命令 */
+ 607              		.loc 1 176 5 is_stmt 1 view .LVU151
+ 608 0010 0020     		movs	r0, #0
+ 609 0012 FFF7FEFF 		bl	i2c_write_byte
+ 610              	.LVL30:
+ 177:Modules/oled_ssd1306.c ****     i2c_write_byte(cmd);
+ 611              		.loc 1 177 5 view .LVU152
+ 612 0016 2846     		mov	r0, r5
+ 613 0018 FFF7FEFF 		bl	i2c_write_byte
+ 614              	.LVL31:
+ 178:Modules/oled_ssd1306.c ****     i2c_stop();
+ 615              		.loc 1 178 5 view .LVU153
+ 616 001c FFF7FEFF 		bl	i2c_stop
+ 617              	.LVL32:
+ 179:Modules/oled_ssd1306.c ****     return ack;
+ 618              		.loc 1 179 5 view .LVU154
+ 180:Modules/oled_ssd1306.c **** }
+ 619              		.loc 1 180 1 is_stmt 0 view .LVU155
+ 620 0020 2046     		mov	r0, r4
+ 621 0022 38BD     		pop	{r3, r4, r5, pc}
+ 622              		.loc 1 180 1 view .LVU156
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s 			page 17
+
+
+ 623              		.cfi_endproc
+ 624              	.LFE74:
+ 626              		.section	.text.OLED_Clear,"ax",%progbits
+ 627              		.align	1
+ 628              		.global	OLED_Clear
+ 629              		.syntax unified
+ 630              		.thumb
+ 631              		.thumb_func
+ 633              	OLED_Clear:
+ 634              	.LFB76:
+ 181:Modules/oled_ssd1306.c **** 
+ 182:Modules/oled_ssd1306.c **** /* ==================== OLED 初始化与显存操作 ==================== */
+ 183:Modules/oled_ssd1306.c **** bool OLED_Init(void)
+ 184:Modules/oled_ssd1306.c **** {
+ 185:Modules/oled_ssd1306.c ****     HAL_Delay(50U); /* 等待 OLED 电源稳定 */
+ 186:Modules/oled_ssd1306.c **** 
+ 187:Modules/oled_ssd1306.c ****     bool ack = oled_write_cmd(0xAEU); /* 关闭显示 */
+ 188:Modules/oled_ssd1306.c ****     oled_write_cmd(0xD5U); oled_write_cmd(0x80U); /* 时钟分频 */
+ 189:Modules/oled_ssd1306.c ****     oled_write_cmd(0xA8U); oled_write_cmd(0x3FU); /* 64 行复用 */
+ 190:Modules/oled_ssd1306.c ****     oled_write_cmd(0xD3U); oled_write_cmd(0x00U); /* 显示偏移 0 */
+ 191:Modules/oled_ssd1306.c ****     oled_write_cmd(0x40U);                        /* 起始行 0 */
+ 192:Modules/oled_ssd1306.c ****     oled_write_cmd(0x8DU); oled_write_cmd(0x14U); /* 开启内部电荷泵 */
+ 193:Modules/oled_ssd1306.c ****     oled_write_cmd(0x20U); oled_write_cmd(0x02U); /* 页地址模式 */
+ 194:Modules/oled_ssd1306.c ****     oled_write_cmd(0xA1U);                        /* 左右正常映射 */
+ 195:Modules/oled_ssd1306.c ****     oled_write_cmd(0xC8U);                        /* 上下正常映射 */
+ 196:Modules/oled_ssd1306.c ****     oled_write_cmd(0xDAU); oled_write_cmd(0x12U); /* COM 引脚硬件配置 */
+ 197:Modules/oled_ssd1306.c ****     oled_write_cmd(0x81U); oled_write_cmd(0xCFU); /* 对比度 */
+ 198:Modules/oled_ssd1306.c ****     oled_write_cmd(0xD9U); oled_write_cmd(0xF1U); /* 预充电周期 */
+ 199:Modules/oled_ssd1306.c ****     oled_write_cmd(0xDBU); oled_write_cmd(0x40U); /* VCOMH 电平 */
+ 200:Modules/oled_ssd1306.c ****     oled_write_cmd(0xA4U);                        /* 正常从显存显示 */
+ 201:Modules/oled_ssd1306.c ****     oled_write_cmd(0xA6U);                        /* 正常非反色显示 */
+ 202:Modules/oled_ssd1306.c ****     oled_write_cmd(0xAFU);                        /* 开启显示 */
+ 203:Modules/oled_ssd1306.c **** 
+ 204:Modules/oled_ssd1306.c ****     OLED_Clear();
+ 205:Modules/oled_ssd1306.c ****     OLED_Refresh();
+ 206:Modules/oled_ssd1306.c ****     return ack;
+ 207:Modules/oled_ssd1306.c **** }
+ 208:Modules/oled_ssd1306.c **** 
+ 209:Modules/oled_ssd1306.c **** void OLED_Clear(void)
+ 210:Modules/oled_ssd1306.c **** {
+ 635              		.loc 1 210 1 is_stmt 1 view -0
+ 636              		.cfi_startproc
+ 637              		@ args = 0, pretend = 0, frame = 0
+ 638              		@ frame_needed = 0, uses_anonymous_args = 0
+ 639 0000 08B5     		push	{r3, lr}
+ 640              	.LCFI10:
+ 641              		.cfi_def_cfa_offset 8
+ 642              		.cfi_offset 3, -8
+ 643              		.cfi_offset 14, -4
+ 211:Modules/oled_ssd1306.c ****     memset(s_framebuffer, 0x00, sizeof(s_framebuffer));
+ 644              		.loc 1 211 5 view .LVU158
+ 645 0002 4FF48062 		mov	r2, #1024
+ 646 0006 0021     		movs	r1, #0
+ 647 0008 0148     		ldr	r0, .L39
+ 648 000a FFF7FEFF 		bl	memset
+ 649              	.LVL33:
+ 212:Modules/oled_ssd1306.c **** }
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s 			page 18
+
+
+ 650              		.loc 1 212 1 is_stmt 0 view .LVU159
+ 651 000e 08BD     		pop	{r3, pc}
+ 652              	.L40:
+ 653              		.align	2
+ 654              	.L39:
+ 655 0010 00000000 		.word	s_framebuffer
+ 656              		.cfi_endproc
+ 657              	.LFE76:
+ 659              		.section	.text.OLED_Refresh,"ax",%progbits
+ 660              		.align	1
+ 661              		.global	OLED_Refresh
+ 662              		.syntax unified
+ 663              		.thumb
+ 664              		.thumb_func
+ 666              	OLED_Refresh:
+ 667              	.LFB77:
+ 213:Modules/oled_ssd1306.c **** 
+ 214:Modules/oled_ssd1306.c **** void OLED_Refresh(void)
+ 215:Modules/oled_ssd1306.c **** {
+ 668              		.loc 1 215 1 is_stmt 1 view -0
+ 669              		.cfi_startproc
+ 670              		@ args = 0, pretend = 0, frame = 0
+ 671              		@ frame_needed = 0, uses_anonymous_args = 0
+ 672 0000 70B5     		push	{r4, r5, r6, lr}
+ 673              	.LCFI11:
+ 674              		.cfi_def_cfa_offset 16
+ 675              		.cfi_offset 4, -16
+ 676              		.cfi_offset 5, -12
+ 677              		.cfi_offset 6, -8
+ 678              		.cfi_offset 14, -4
+ 216:Modules/oled_ssd1306.c ****     for (uint8_t page = 0U; page < (OLED_HEIGHT / 8U); page++)
+ 679              		.loc 1 216 5 view .LVU161
+ 680              	.LBB98:
+ 681              		.loc 1 216 10 view .LVU162
+ 682              	.LVL34:
+ 683              		.loc 1 216 18 is_stmt 0 view .LVU163
+ 684 0002 0026     		movs	r6, #0
+ 685              		.loc 1 216 5 view .LVU164
+ 686 0004 0AE0     		b	.L42
+ 687              	.LVL35:
+ 688              	.L44:
+ 689              	.LBB99:
+ 690              	.LBB100:
+ 217:Modules/oled_ssd1306.c ****     {
+ 218:Modules/oled_ssd1306.c ****         oled_write_cmd((uint8_t)(0xB0U + page)); /* 设置页地址 */
+ 219:Modules/oled_ssd1306.c ****         oled_write_cmd(0x00U);                   /* 设置列低地址 */
+ 220:Modules/oled_ssd1306.c ****         oled_write_cmd(0x10U);                   /* 设置列高地址 */
+ 221:Modules/oled_ssd1306.c **** 
+ 222:Modules/oled_ssd1306.c ****         i2c_start();
+ 223:Modules/oled_ssd1306.c ****         i2c_write_byte(OLED_I2C_ADDR);
+ 224:Modules/oled_ssd1306.c ****         i2c_write_byte(0x40U);                   /* Control byte: D/C#=1 -> 连续写显存数据 *
+ 225:Modules/oled_ssd1306.c ****         const uint8_t *row = &s_framebuffer[(uint16_t)page * OLED_WIDTH];
+ 226:Modules/oled_ssd1306.c ****         for (uint16_t col = 0U; col < OLED_WIDTH; col++)
+ 227:Modules/oled_ssd1306.c ****         {
+ 228:Modules/oled_ssd1306.c ****             i2c_write_byte(row[col]);
+ 691              		.loc 1 228 13 is_stmt 1 view .LVU165
+ 692 0006 285D     		ldrb	r0, [r5, r4]	@ zero_extendqisi2
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s 			page 19
+
+
+ 693 0008 FFF7FEFF 		bl	i2c_write_byte
+ 694              	.LVL36:
+ 226:Modules/oled_ssd1306.c ****         {
+ 695              		.loc 1 226 54 discriminator 3 view .LVU166
+ 696 000c 0134     		adds	r4, r4, #1
+ 697              	.LVL37:
+ 226:Modules/oled_ssd1306.c ****         {
+ 698              		.loc 1 226 54 is_stmt 0 discriminator 3 view .LVU167
+ 699 000e A4B2     		uxth	r4, r4
+ 700              	.LVL38:
+ 701              	.L43:
+ 226:Modules/oled_ssd1306.c ****         {
+ 702              		.loc 1 226 37 is_stmt 1 discriminator 1 view .LVU168
+ 703 0010 7F2C     		cmp	r4, #127
+ 704 0012 F8D9     		bls	.L44
+ 705              	.LBE100:
+ 229:Modules/oled_ssd1306.c ****         }
+ 230:Modules/oled_ssd1306.c ****         i2c_stop();
+ 706              		.loc 1 230 9 view .LVU169
+ 707 0014 FFF7FEFF 		bl	i2c_stop
+ 708              	.LVL39:
+ 709              	.LBE99:
+ 216:Modules/oled_ssd1306.c ****     {
+ 710              		.loc 1 216 60 discriminator 2 view .LVU170
+ 711 0018 0136     		adds	r6, r6, #1
+ 712              	.LVL40:
+ 216:Modules/oled_ssd1306.c ****     {
+ 713              		.loc 1 216 60 is_stmt 0 discriminator 2 view .LVU171
+ 714 001a F6B2     		uxtb	r6, r6
+ 715              	.LVL41:
+ 716              	.L42:
+ 216:Modules/oled_ssd1306.c ****     {
+ 717              		.loc 1 216 34 is_stmt 1 discriminator 1 view .LVU172
+ 718 001c 072E     		cmp	r6, #7
+ 719 001e 17D8     		bhi	.L47
+ 720              	.LBB102:
+ 218:Modules/oled_ssd1306.c ****         oled_write_cmd(0x00U);                   /* 设置列低地址 */
+ 721              		.loc 1 218 9 view .LVU173
+ 722 0020 A6F15000 		sub	r0, r6, #80
+ 723 0024 C0B2     		uxtb	r0, r0
+ 724 0026 FFF7FEFF 		bl	oled_write_cmd
+ 725              	.LVL42:
+ 219:Modules/oled_ssd1306.c ****         oled_write_cmd(0x10U);                   /* 设置列高地址 */
+ 726              		.loc 1 219 9 view .LVU174
+ 727 002a 0020     		movs	r0, #0
+ 728 002c FFF7FEFF 		bl	oled_write_cmd
+ 729              	.LVL43:
+ 220:Modules/oled_ssd1306.c **** 
+ 730              		.loc 1 220 9 view .LVU175
+ 731 0030 1020     		movs	r0, #16
+ 732 0032 FFF7FEFF 		bl	oled_write_cmd
+ 733              	.LVL44:
+ 222:Modules/oled_ssd1306.c ****         i2c_write_byte(OLED_I2C_ADDR);
+ 734              		.loc 1 222 9 view .LVU176
+ 735 0036 FFF7FEFF 		bl	i2c_start
+ 736              	.LVL45:
+ 223:Modules/oled_ssd1306.c ****         i2c_write_byte(0x40U);                   /* Control byte: D/C#=1 -> 连续写显存数据 *
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s 			page 20
+
+
+ 737              		.loc 1 223 9 view .LVU177
+ 738 003a 7820     		movs	r0, #120
+ 739 003c FFF7FEFF 		bl	i2c_write_byte
+ 740              	.LVL46:
+ 224:Modules/oled_ssd1306.c ****         const uint8_t *row = &s_framebuffer[(uint16_t)page * OLED_WIDTH];
+ 741              		.loc 1 224 9 view .LVU178
+ 742 0040 4020     		movs	r0, #64
+ 743 0042 FFF7FEFF 		bl	i2c_write_byte
+ 744              	.LVL47:
+ 225:Modules/oled_ssd1306.c ****         for (uint16_t col = 0U; col < OLED_WIDTH; col++)
+ 745              		.loc 1 225 9 view .LVU179
+ 225:Modules/oled_ssd1306.c ****         for (uint16_t col = 0U; col < OLED_WIDTH; col++)
+ 746              		.loc 1 225 24 is_stmt 0 view .LVU180
+ 747 0046 034D     		ldr	r5, .L48
+ 748 0048 05EBC615 		add	r5, r5, r6, lsl #7
+ 749              	.LVL48:
+ 226:Modules/oled_ssd1306.c ****         {
+ 750              		.loc 1 226 9 is_stmt 1 view .LVU181
+ 751              	.LBB101:
+ 226:Modules/oled_ssd1306.c ****         {
+ 752              		.loc 1 226 14 view .LVU182
+ 226:Modules/oled_ssd1306.c ****         {
+ 753              		.loc 1 226 23 is_stmt 0 view .LVU183
+ 754 004c 0024     		movs	r4, #0
+ 226:Modules/oled_ssd1306.c ****         {
+ 755              		.loc 1 226 9 view .LVU184
+ 756 004e DFE7     		b	.L43
+ 757              	.LVL49:
+ 758              	.L47:
+ 226:Modules/oled_ssd1306.c ****         {
+ 759              		.loc 1 226 9 view .LVU185
+ 760              	.LBE101:
+ 761              	.LBE102:
+ 762              	.LBE98:
+ 231:Modules/oled_ssd1306.c ****     }
+ 232:Modules/oled_ssd1306.c **** }
+ 763              		.loc 1 232 1 view .LVU186
+ 764 0050 70BD     		pop	{r4, r5, r6, pc}
+ 765              	.LVL50:
+ 766              	.L49:
+ 767              		.loc 1 232 1 view .LVU187
+ 768 0052 00BF     		.align	2
+ 769              	.L48:
+ 770 0054 00000000 		.word	s_framebuffer
+ 771              		.cfi_endproc
+ 772              	.LFE77:
+ 774              		.section	.text.OLED_Init,"ax",%progbits
+ 775              		.align	1
+ 776              		.global	OLED_Init
+ 777              		.syntax unified
+ 778              		.thumb
+ 779              		.thumb_func
+ 781              	OLED_Init:
+ 782              	.LFB75:
+ 184:Modules/oled_ssd1306.c ****     HAL_Delay(50U); /* 等待 OLED 电源稳定 */
+ 783              		.loc 1 184 1 is_stmt 1 view -0
+ 784              		.cfi_startproc
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s 			page 21
+
+
+ 785              		@ args = 0, pretend = 0, frame = 0
+ 786              		@ frame_needed = 0, uses_anonymous_args = 0
+ 787 0000 10B5     		push	{r4, lr}
+ 788              	.LCFI12:
+ 789              		.cfi_def_cfa_offset 8
+ 790              		.cfi_offset 4, -8
+ 791              		.cfi_offset 14, -4
+ 185:Modules/oled_ssd1306.c **** 
+ 792              		.loc 1 185 5 view .LVU189
+ 793 0002 3220     		movs	r0, #50
+ 794 0004 FFF7FEFF 		bl	HAL_Delay
+ 795              	.LVL51:
+ 187:Modules/oled_ssd1306.c ****     oled_write_cmd(0xD5U); oled_write_cmd(0x80U); /* 时钟分频 */
+ 796              		.loc 1 187 5 view .LVU190
+ 187:Modules/oled_ssd1306.c ****     oled_write_cmd(0xD5U); oled_write_cmd(0x80U); /* 时钟分频 */
+ 797              		.loc 1 187 16 is_stmt 0 view .LVU191
+ 798 0008 AE20     		movs	r0, #174
+ 799 000a FFF7FEFF 		bl	oled_write_cmd
+ 800              	.LVL52:
+ 801 000e 0446     		mov	r4, r0
+ 802              	.LVL53:
+ 188:Modules/oled_ssd1306.c ****     oled_write_cmd(0xA8U); oled_write_cmd(0x3FU); /* 64 行复用 */
+ 803              		.loc 1 188 5 is_stmt 1 view .LVU192
+ 804 0010 D520     		movs	r0, #213
+ 805 0012 FFF7FEFF 		bl	oled_write_cmd
+ 806              	.LVL54:
+ 188:Modules/oled_ssd1306.c ****     oled_write_cmd(0xA8U); oled_write_cmd(0x3FU); /* 64 行复用 */
+ 807              		.loc 1 188 28 discriminator 1 view .LVU193
+ 808 0016 8020     		movs	r0, #128
+ 809 0018 FFF7FEFF 		bl	oled_write_cmd
+ 810              	.LVL55:
+ 189:Modules/oled_ssd1306.c ****     oled_write_cmd(0xD3U); oled_write_cmd(0x00U); /* 显示偏移 0 */
+ 811              		.loc 1 189 5 view .LVU194
+ 812 001c A820     		movs	r0, #168
+ 813 001e FFF7FEFF 		bl	oled_write_cmd
+ 814              	.LVL56:
+ 189:Modules/oled_ssd1306.c ****     oled_write_cmd(0xD3U); oled_write_cmd(0x00U); /* 显示偏移 0 */
+ 815              		.loc 1 189 28 discriminator 1 view .LVU195
+ 816 0022 3F20     		movs	r0, #63
+ 817 0024 FFF7FEFF 		bl	oled_write_cmd
+ 818              	.LVL57:
+ 190:Modules/oled_ssd1306.c ****     oled_write_cmd(0x40U);                        /* 起始行 0 */
+ 819              		.loc 1 190 5 view .LVU196
+ 820 0028 D320     		movs	r0, #211
+ 821 002a FFF7FEFF 		bl	oled_write_cmd
+ 822              	.LVL58:
+ 190:Modules/oled_ssd1306.c ****     oled_write_cmd(0x40U);                        /* 起始行 0 */
+ 823              		.loc 1 190 28 discriminator 1 view .LVU197
+ 824 002e 0020     		movs	r0, #0
+ 825 0030 FFF7FEFF 		bl	oled_write_cmd
+ 826              	.LVL59:
+ 191:Modules/oled_ssd1306.c ****     oled_write_cmd(0x8DU); oled_write_cmd(0x14U); /* 开启内部电荷泵 */
+ 827              		.loc 1 191 5 view .LVU198
+ 828 0034 4020     		movs	r0, #64
+ 829 0036 FFF7FEFF 		bl	oled_write_cmd
+ 830              	.LVL60:
+ 192:Modules/oled_ssd1306.c ****     oled_write_cmd(0x20U); oled_write_cmd(0x02U); /* 页地址模式 */
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s 			page 22
+
+
+ 831              		.loc 1 192 5 view .LVU199
+ 832 003a 8D20     		movs	r0, #141
+ 833 003c FFF7FEFF 		bl	oled_write_cmd
+ 834              	.LVL61:
+ 192:Modules/oled_ssd1306.c ****     oled_write_cmd(0x20U); oled_write_cmd(0x02U); /* 页地址模式 */
+ 835              		.loc 1 192 28 discriminator 1 view .LVU200
+ 836 0040 1420     		movs	r0, #20
+ 837 0042 FFF7FEFF 		bl	oled_write_cmd
+ 838              	.LVL62:
+ 193:Modules/oled_ssd1306.c ****     oled_write_cmd(0xA1U);                        /* 左右正常映射 */
+ 839              		.loc 1 193 5 view .LVU201
+ 840 0046 2020     		movs	r0, #32
+ 841 0048 FFF7FEFF 		bl	oled_write_cmd
+ 842              	.LVL63:
+ 193:Modules/oled_ssd1306.c ****     oled_write_cmd(0xA1U);                        /* 左右正常映射 */
+ 843              		.loc 1 193 28 discriminator 1 view .LVU202
+ 844 004c 0220     		movs	r0, #2
+ 845 004e FFF7FEFF 		bl	oled_write_cmd
+ 846              	.LVL64:
+ 194:Modules/oled_ssd1306.c ****     oled_write_cmd(0xC8U);                        /* 上下正常映射 */
+ 847              		.loc 1 194 5 view .LVU203
+ 848 0052 A120     		movs	r0, #161
+ 849 0054 FFF7FEFF 		bl	oled_write_cmd
+ 850              	.LVL65:
+ 195:Modules/oled_ssd1306.c ****     oled_write_cmd(0xDAU); oled_write_cmd(0x12U); /* COM 引脚硬件配置 */
+ 851              		.loc 1 195 5 view .LVU204
+ 852 0058 C820     		movs	r0, #200
+ 853 005a FFF7FEFF 		bl	oled_write_cmd
+ 854              	.LVL66:
+ 196:Modules/oled_ssd1306.c ****     oled_write_cmd(0x81U); oled_write_cmd(0xCFU); /* 对比度 */
+ 855              		.loc 1 196 5 view .LVU205
+ 856 005e DA20     		movs	r0, #218
+ 857 0060 FFF7FEFF 		bl	oled_write_cmd
+ 858              	.LVL67:
+ 196:Modules/oled_ssd1306.c ****     oled_write_cmd(0x81U); oled_write_cmd(0xCFU); /* 对比度 */
+ 859              		.loc 1 196 28 discriminator 1 view .LVU206
+ 860 0064 1220     		movs	r0, #18
+ 861 0066 FFF7FEFF 		bl	oled_write_cmd
+ 862              	.LVL68:
+ 197:Modules/oled_ssd1306.c ****     oled_write_cmd(0xD9U); oled_write_cmd(0xF1U); /* 预充电周期 */
+ 863              		.loc 1 197 5 view .LVU207
+ 864 006a 8120     		movs	r0, #129
+ 865 006c FFF7FEFF 		bl	oled_write_cmd
+ 866              	.LVL69:
+ 197:Modules/oled_ssd1306.c ****     oled_write_cmd(0xD9U); oled_write_cmd(0xF1U); /* 预充电周期 */
+ 867              		.loc 1 197 28 discriminator 1 view .LVU208
+ 868 0070 CF20     		movs	r0, #207
+ 869 0072 FFF7FEFF 		bl	oled_write_cmd
+ 870              	.LVL70:
+ 198:Modules/oled_ssd1306.c ****     oled_write_cmd(0xDBU); oled_write_cmd(0x40U); /* VCOMH 电平 */
+ 871              		.loc 1 198 5 view .LVU209
+ 872 0076 D920     		movs	r0, #217
+ 873 0078 FFF7FEFF 		bl	oled_write_cmd
+ 874              	.LVL71:
+ 198:Modules/oled_ssd1306.c ****     oled_write_cmd(0xDBU); oled_write_cmd(0x40U); /* VCOMH 电平 */
+ 875              		.loc 1 198 28 discriminator 1 view .LVU210
+ 876 007c F120     		movs	r0, #241
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s 			page 23
+
+
+ 877 007e FFF7FEFF 		bl	oled_write_cmd
+ 878              	.LVL72:
+ 199:Modules/oled_ssd1306.c ****     oled_write_cmd(0xA4U);                        /* 正常从显存显示 */
+ 879              		.loc 1 199 5 view .LVU211
+ 880 0082 DB20     		movs	r0, #219
+ 881 0084 FFF7FEFF 		bl	oled_write_cmd
+ 882              	.LVL73:
+ 199:Modules/oled_ssd1306.c ****     oled_write_cmd(0xA4U);                        /* 正常从显存显示 */
+ 883              		.loc 1 199 28 discriminator 1 view .LVU212
+ 884 0088 4020     		movs	r0, #64
+ 885 008a FFF7FEFF 		bl	oled_write_cmd
+ 886              	.LVL74:
+ 200:Modules/oled_ssd1306.c ****     oled_write_cmd(0xA6U);                        /* 正常非反色显示 */
+ 887              		.loc 1 200 5 view .LVU213
+ 888 008e A420     		movs	r0, #164
+ 889 0090 FFF7FEFF 		bl	oled_write_cmd
+ 890              	.LVL75:
+ 201:Modules/oled_ssd1306.c ****     oled_write_cmd(0xAFU);                        /* 开启显示 */
+ 891              		.loc 1 201 5 view .LVU214
+ 892 0094 A620     		movs	r0, #166
+ 893 0096 FFF7FEFF 		bl	oled_write_cmd
+ 894              	.LVL76:
+ 202:Modules/oled_ssd1306.c **** 
+ 895              		.loc 1 202 5 view .LVU215
+ 896 009a AF20     		movs	r0, #175
+ 897 009c FFF7FEFF 		bl	oled_write_cmd
+ 898              	.LVL77:
+ 204:Modules/oled_ssd1306.c ****     OLED_Refresh();
+ 899              		.loc 1 204 5 view .LVU216
+ 900 00a0 FFF7FEFF 		bl	OLED_Clear
+ 901              	.LVL78:
+ 205:Modules/oled_ssd1306.c ****     return ack;
+ 902              		.loc 1 205 5 view .LVU217
+ 903 00a4 FFF7FEFF 		bl	OLED_Refresh
+ 904              	.LVL79:
+ 206:Modules/oled_ssd1306.c **** }
+ 905              		.loc 1 206 5 view .LVU218
+ 207:Modules/oled_ssd1306.c **** 
+ 906              		.loc 1 207 1 is_stmt 0 view .LVU219
+ 907 00a8 2046     		mov	r0, r4
+ 908 00aa 10BD     		pop	{r4, pc}
+ 207:Modules/oled_ssd1306.c **** 
+ 909              		.loc 1 207 1 view .LVU220
+ 910              		.cfi_endproc
+ 911              	.LFE75:
+ 913              		.section	.text.OLED_SetInverted,"ax",%progbits
+ 914              		.align	1
+ 915              		.global	OLED_SetInverted
+ 916              		.syntax unified
+ 917              		.thumb
+ 918              		.thumb_func
+ 920              	OLED_SetInverted:
+ 921              	.LVL80:
+ 922              	.LFB78:
+ 233:Modules/oled_ssd1306.c **** 
+ 234:Modules/oled_ssd1306.c **** void OLED_SetInverted(bool inverted)
+ 235:Modules/oled_ssd1306.c **** {
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s 			page 24
+
+
+ 923              		.loc 1 235 1 is_stmt 1 view -0
+ 924              		.cfi_startproc
+ 925              		@ args = 0, pretend = 0, frame = 0
+ 926              		@ frame_needed = 0, uses_anonymous_args = 0
+ 927              		.loc 1 235 1 is_stmt 0 view .LVU222
+ 928 0000 08B5     		push	{r3, lr}
+ 929              	.LCFI13:
+ 930              		.cfi_def_cfa_offset 8
+ 931              		.cfi_offset 3, -8
+ 932              		.cfi_offset 14, -4
+ 236:Modules/oled_ssd1306.c ****     oled_write_cmd(inverted ? 0xA7U : 0xA6U);
+ 933              		.loc 1 236 5 is_stmt 1 view .LVU223
+ 934 0002 18B1     		cbz	r0, .L54
+ 935              		.loc 1 236 5 is_stmt 0 discriminator 1 view .LVU224
+ 936 0004 A720     		movs	r0, #167
+ 937              	.LVL81:
+ 938              	.L53:
+ 939              		.loc 1 236 5 discriminator 4 view .LVU225
+ 940 0006 FFF7FEFF 		bl	oled_write_cmd
+ 941              	.LVL82:
+ 237:Modules/oled_ssd1306.c **** }
+ 942              		.loc 1 237 1 view .LVU226
+ 943 000a 08BD     		pop	{r3, pc}
+ 944              	.LVL83:
+ 945              	.L54:
+ 236:Modules/oled_ssd1306.c ****     oled_write_cmd(inverted ? 0xA7U : 0xA6U);
+ 946              		.loc 1 236 5 discriminator 2 view .LVU227
+ 947 000c A620     		movs	r0, #166
+ 948              	.LVL84:
+ 236:Modules/oled_ssd1306.c ****     oled_write_cmd(inverted ? 0xA7U : 0xA6U);
+ 949              		.loc 1 236 5 discriminator 2 view .LVU228
+ 950 000e FAE7     		b	.L53
+ 951              		.cfi_endproc
+ 952              	.LFE78:
+ 954              		.section	.text.OLED_DrawPixel,"ax",%progbits
+ 955              		.align	1
+ 956              		.global	OLED_DrawPixel
+ 957              		.syntax unified
+ 958              		.thumb
+ 959              		.thumb_func
+ 961              	OLED_DrawPixel:
+ 962              	.LVL85:
+ 963              	.LFB79:
+ 238:Modules/oled_ssd1306.c **** 
+ 239:Modules/oled_ssd1306.c **** void OLED_DrawPixel(int16_t x, int16_t y, bool on)
+ 240:Modules/oled_ssd1306.c **** {
+ 964              		.loc 1 240 1 is_stmt 1 view -0
+ 965              		.cfi_startproc
+ 966              		@ args = 0, pretend = 0, frame = 0
+ 967              		@ frame_needed = 0, uses_anonymous_args = 0
+ 968              		@ link register save eliminated.
+ 241:Modules/oled_ssd1306.c ****     if (x < 0 || x >= (int16_t)OLED_WIDTH || y < 0 || y >= (int16_t)OLED_HEIGHT)
+ 969              		.loc 1 241 5 view .LVU230
+ 970              		.loc 1 241 15 is_stmt 0 view .LVU231
+ 971 0000 80B2     		uxth	r0, r0
+ 972              		.loc 1 241 8 view .LVU232
+ 973 0002 7F28     		cmp	r0, #127
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s 			page 25
+
+
+ 974 0004 1DD8     		bhi	.L56
+ 975              		.loc 1 241 43 discriminator 1 view .LVU233
+ 976 0006 0029     		cmp	r1, #0
+ 977 0008 1BDB     		blt	.L56
+ 978              		.loc 1 241 52 discriminator 2 view .LVU234
+ 979 000a 3F29     		cmp	r1, #63
+ 980 000c 19DC     		bgt	.L56
+ 242:Modules/oled_ssd1306.c ****     {
+ 243:Modules/oled_ssd1306.c ****         return;
+ 244:Modules/oled_ssd1306.c ****     }
+ 245:Modules/oled_ssd1306.c **** 
+ 246:Modules/oled_ssd1306.c ****     uint16_t idx  = (uint16_t)((y / 8) * (int16_t)OLED_WIDTH + x);
+ 981              		.loc 1 246 5 is_stmt 1 view .LVU235
+ 982              		.loc 1 246 40 is_stmt 0 view .LVU236
+ 983 000e 0B46     		mov	r3, r1
+ 984 0010 0029     		cmp	r1, #0
+ 985 0012 0FDB     		blt	.L60
+ 986              	.L58:
+ 987 0014 DB10     		asrs	r3, r3, #3
+ 988 0016 DB01     		lsls	r3, r3, #7
+ 989 0018 9BB2     		uxth	r3, r3
+ 990              		.loc 1 246 14 view .LVU237
+ 991 001a 1844     		add	r0, r0, r3
+ 992              	.LVL86:
+ 993              		.loc 1 246 14 view .LVU238
+ 994 001c 80B2     		uxth	r0, r0
+ 995              	.LVL87:
+ 247:Modules/oled_ssd1306.c ****     uint8_t  mask = (uint8_t)(1U << (y & 7));
+ 996              		.loc 1 247 5 is_stmt 1 view .LVU239
+ 997              		.loc 1 247 40 is_stmt 0 view .LVU240
+ 998 001e 01F00701 		and	r1, r1, #7
+ 999              	.LVL88:
+ 1000              		.loc 1 247 34 view .LVU241
+ 1001 0022 0123     		movs	r3, #1
+ 1002 0024 8B40     		lsls	r3, r3, r1
+ 1003              		.loc 1 247 14 view .LVU242
+ 1004 0026 DBB2     		uxtb	r3, r3
+ 1005              	.LVL89:
+ 248:Modules/oled_ssd1306.c **** 
+ 249:Modules/oled_ssd1306.c ****     if (on) { s_framebuffer[idx] |= mask; }
+ 1006              		.loc 1 249 5 is_stmt 1 view .LVU243
+ 1007              		.loc 1 249 8 is_stmt 0 view .LVU244
+ 1008 0028 32B1     		cbz	r2, .L59
+ 1009              		.loc 1 249 15 is_stmt 1 discriminator 1 view .LVU245
+ 1010              		.loc 1 249 28 is_stmt 0 discriminator 1 view .LVU246
+ 1011 002a 0649     		ldr	r1, .L61
+ 1012 002c 0A5C     		ldrb	r2, [r1, r0]	@ zero_extendqisi2
+ 1013              	.LVL90:
+ 1014              		.loc 1 249 34 discriminator 1 view .LVU247
+ 1015 002e 1343     		orrs	r3, r3, r2
+ 1016              	.LVL91:
+ 1017              		.loc 1 249 34 discriminator 1 view .LVU248
+ 1018 0030 0B54     		strb	r3, [r1, r0]
+ 1019 0032 7047     		bx	lr
+ 1020              	.LVL92:
+ 1021              	.L60:
+ 246:Modules/oled_ssd1306.c ****     uint8_t  mask = (uint8_t)(1U << (y & 7));
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s 			page 26
+
+
+ 1022              		.loc 1 246 40 view .LVU249
+ 1023 0034 CB1D     		adds	r3, r1, #7
+ 1024 0036 EDE7     		b	.L58
+ 1025              	.LVL93:
+ 1026              	.L59:
+ 250:Modules/oled_ssd1306.c ****     else    { s_framebuffer[idx] &= (uint8_t)(~mask); }
+ 1027              		.loc 1 250 15 is_stmt 1 view .LVU250
+ 1028              		.loc 1 250 28 is_stmt 0 view .LVU251
+ 1029 0038 0249     		ldr	r1, .L61
+ 1030 003a 0A5C     		ldrb	r2, [r1, r0]	@ zero_extendqisi2
+ 1031              	.LVL94:
+ 1032              		.loc 1 250 34 view .LVU252
+ 1033 003c 22EA0303 		bic	r3, r2, r3
+ 1034              	.LVL95:
+ 1035              		.loc 1 250 34 view .LVU253
+ 1036 0040 0B54     		strb	r3, [r1, r0]
+ 1037              	.LVL96:
+ 1038              	.L56:
+ 251:Modules/oled_ssd1306.c **** }
+ 1039              		.loc 1 251 1 view .LVU254
+ 1040 0042 7047     		bx	lr
+ 1041              	.L62:
+ 1042              		.align	2
+ 1043              	.L61:
+ 1044 0044 00000000 		.word	s_framebuffer
+ 1045              		.cfi_endproc
+ 1046              	.LFE79:
+ 1048              		.section	.text.OLED_DrawHLine,"ax",%progbits
+ 1049              		.align	1
+ 1050              		.global	OLED_DrawHLine
+ 1051              		.syntax unified
+ 1052              		.thumb
+ 1053              		.thumb_func
+ 1055              	OLED_DrawHLine:
+ 1056              	.LVL97:
+ 1057              	.LFB80:
+ 252:Modules/oled_ssd1306.c **** 
+ 253:Modules/oled_ssd1306.c **** void OLED_DrawHLine(int16_t x, int16_t y, int16_t len, bool on)
+ 254:Modules/oled_ssd1306.c **** {
+ 1058              		.loc 1 254 1 is_stmt 1 view -0
+ 1059              		.cfi_startproc
+ 1060              		@ args = 0, pretend = 0, frame = 0
+ 1061              		@ frame_needed = 0, uses_anonymous_args = 0
+ 1062              		.loc 1 254 1 is_stmt 0 view .LVU256
+ 1063 0000 2DE9F041 		push	{r4, r5, r6, r7, r8, lr}
+ 1064              	.LCFI14:
+ 1065              		.cfi_def_cfa_offset 24
+ 1066              		.cfi_offset 4, -24
+ 1067              		.cfi_offset 5, -20
+ 1068              		.cfi_offset 6, -16
+ 1069              		.cfi_offset 7, -12
+ 1070              		.cfi_offset 8, -8
+ 1071              		.cfi_offset 14, -4
+ 1072 0004 8046     		mov	r8, r0
+ 1073 0006 0F46     		mov	r7, r1
+ 1074 0008 1546     		mov	r5, r2
+ 1075 000a 1E46     		mov	r6, r3
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s 			page 27
+
+
+ 255:Modules/oled_ssd1306.c ****     for (int16_t i = 0; i < len; i++)
+ 1076              		.loc 1 255 5 is_stmt 1 view .LVU257
+ 1077              	.LBB103:
+ 1078              		.loc 1 255 10 view .LVU258
+ 1079              	.LVL98:
+ 1080              		.loc 1 255 18 is_stmt 0 view .LVU259
+ 1081 000c 4FF0000C 		mov	ip, #0
+ 1082              		.loc 1 255 5 view .LVU260
+ 1083 0010 0CE0     		b	.L64
+ 1084              	.LVL99:
+ 1085              	.L65:
+ 256:Modules/oled_ssd1306.c ****     {
+ 257:Modules/oled_ssd1306.c ****         OLED_DrawPixel((int16_t)(x + i), y, on);
+ 1086              		.loc 1 257 9 is_stmt 1 view .LVU261
+ 1087              		.loc 1 257 36 is_stmt 0 view .LVU262
+ 1088 0012 1FFA8CF4 		uxth	r4, ip
+ 1089 0016 04EB0800 		add	r0, r4, r8
+ 1090              		.loc 1 257 9 view .LVU263
+ 1091 001a 3246     		mov	r2, r6
+ 1092 001c 3946     		mov	r1, r7
+ 1093 001e 00B2     		sxth	r0, r0
+ 1094 0020 FFF7FEFF 		bl	OLED_DrawPixel
+ 1095              	.LVL100:
+ 255:Modules/oled_ssd1306.c ****     for (int16_t i = 0; i < len; i++)
+ 1096              		.loc 1 255 35 is_stmt 1 discriminator 3 view .LVU264
+ 1097 0024 04F1010C 		add	ip, r4, #1
+ 1098 0028 0FFA8CFC 		sxth	ip, ip
+ 1099              	.LVL101:
+ 1100              	.L64:
+ 255:Modules/oled_ssd1306.c ****     for (int16_t i = 0; i < len; i++)
+ 1101              		.loc 1 255 27 discriminator 1 view .LVU265
+ 1102 002c AC45     		cmp	ip, r5
+ 1103 002e F0DB     		blt	.L65
+ 1104              	.LBE103:
+ 258:Modules/oled_ssd1306.c ****     }
+ 259:Modules/oled_ssd1306.c **** }
+ 1105              		.loc 1 259 1 is_stmt 0 view .LVU266
+ 1106 0030 BDE8F081 		pop	{r4, r5, r6, r7, r8, pc}
+ 1107              		.loc 1 259 1 view .LVU267
+ 1108              		.cfi_endproc
+ 1109              	.LFE80:
+ 1111              		.section	.text.OLED_DrawVLine,"ax",%progbits
+ 1112              		.align	1
+ 1113              		.global	OLED_DrawVLine
+ 1114              		.syntax unified
+ 1115              		.thumb
+ 1116              		.thumb_func
+ 1118              	OLED_DrawVLine:
+ 1119              	.LVL102:
+ 1120              	.LFB81:
+ 260:Modules/oled_ssd1306.c **** 
+ 261:Modules/oled_ssd1306.c **** void OLED_DrawVLine(int16_t x, int16_t y, int16_t len, bool on)
+ 262:Modules/oled_ssd1306.c **** {
+ 1121              		.loc 1 262 1 is_stmt 1 view -0
+ 1122              		.cfi_startproc
+ 1123              		@ args = 0, pretend = 0, frame = 0
+ 1124              		@ frame_needed = 0, uses_anonymous_args = 0
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s 			page 28
+
+
+ 1125              		.loc 1 262 1 is_stmt 0 view .LVU269
+ 1126 0000 2DE9F041 		push	{r4, r5, r6, r7, r8, lr}
+ 1127              	.LCFI15:
+ 1128              		.cfi_def_cfa_offset 24
+ 1129              		.cfi_offset 4, -24
+ 1130              		.cfi_offset 5, -20
+ 1131              		.cfi_offset 6, -16
+ 1132              		.cfi_offset 7, -12
+ 1133              		.cfi_offset 8, -8
+ 1134              		.cfi_offset 14, -4
+ 1135 0004 8046     		mov	r8, r0
+ 1136 0006 0F46     		mov	r7, r1
+ 1137 0008 1546     		mov	r5, r2
+ 1138 000a 1E46     		mov	r6, r3
+ 263:Modules/oled_ssd1306.c ****     for (int16_t i = 0; i < len; i++)
+ 1139              		.loc 1 263 5 is_stmt 1 view .LVU270
+ 1140              	.LBB104:
+ 1141              		.loc 1 263 10 view .LVU271
+ 1142              	.LVL103:
+ 1143              		.loc 1 263 18 is_stmt 0 view .LVU272
+ 1144 000c 4FF0000C 		mov	ip, #0
+ 1145              		.loc 1 263 5 view .LVU273
+ 1146 0010 0BE0     		b	.L68
+ 1147              	.LVL104:
+ 1148              	.L69:
+ 264:Modules/oled_ssd1306.c ****     {
+ 265:Modules/oled_ssd1306.c ****         OLED_DrawPixel(x, (int16_t)(y + i), on);
+ 1149              		.loc 1 265 9 is_stmt 1 view .LVU274
+ 1150              		.loc 1 265 39 is_stmt 0 view .LVU275
+ 1151 0012 1FFA8CF4 		uxth	r4, ip
+ 1152 0016 E119     		adds	r1, r4, r7
+ 1153              		.loc 1 265 9 view .LVU276
+ 1154 0018 3246     		mov	r2, r6
+ 1155 001a 09B2     		sxth	r1, r1
+ 1156 001c 4046     		mov	r0, r8
+ 1157 001e FFF7FEFF 		bl	OLED_DrawPixel
+ 1158              	.LVL105:
+ 263:Modules/oled_ssd1306.c ****     for (int16_t i = 0; i < len; i++)
+ 1159              		.loc 1 263 35 is_stmt 1 discriminator 3 view .LVU277
+ 1160 0022 04F1010C 		add	ip, r4, #1
+ 1161 0026 0FFA8CFC 		sxth	ip, ip
+ 1162              	.LVL106:
+ 1163              	.L68:
+ 263:Modules/oled_ssd1306.c ****     for (int16_t i = 0; i < len; i++)
+ 1164              		.loc 1 263 27 discriminator 1 view .LVU278
+ 1165 002a AC45     		cmp	ip, r5
+ 1166 002c F1DB     		blt	.L69
+ 1167              	.LBE104:
+ 266:Modules/oled_ssd1306.c ****     }
+ 267:Modules/oled_ssd1306.c **** }
+ 1168              		.loc 1 267 1 is_stmt 0 view .LVU279
+ 1169 002e BDE8F081 		pop	{r4, r5, r6, r7, r8, pc}
+ 1170              		.loc 1 267 1 view .LVU280
+ 1171              		.cfi_endproc
+ 1172              	.LFE81:
+ 1174              		.section	.text.OLED_DrawRect,"ax",%progbits
+ 1175              		.align	1
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s 			page 29
+
+
+ 1176              		.global	OLED_DrawRect
+ 1177              		.syntax unified
+ 1178              		.thumb
+ 1179              		.thumb_func
+ 1181              	OLED_DrawRect:
+ 1182              	.LVL107:
+ 1183              	.LFB82:
+ 268:Modules/oled_ssd1306.c **** 
+ 269:Modules/oled_ssd1306.c **** void OLED_DrawRect(int16_t x, int16_t y, int16_t w, int16_t h, bool on)
+ 270:Modules/oled_ssd1306.c **** {
+ 1184              		.loc 1 270 1 is_stmt 1 view -0
+ 1185              		.cfi_startproc
+ 1186              		@ args = 4, pretend = 0, frame = 0
+ 1187              		@ frame_needed = 0, uses_anonymous_args = 0
+ 1188              		.loc 1 270 1 is_stmt 0 view .LVU282
+ 1189 0000 2DE9F041 		push	{r4, r5, r6, r7, r8, lr}
+ 1190              	.LCFI16:
+ 1191              		.cfi_def_cfa_offset 24
+ 1192              		.cfi_offset 4, -24
+ 1193              		.cfi_offset 5, -20
+ 1194              		.cfi_offset 6, -16
+ 1195              		.cfi_offset 7, -12
+ 1196              		.cfi_offset 8, -8
+ 1197              		.cfi_offset 14, -4
+ 1198 0004 9DF81880 		ldrb	r8, [sp, #24]	@ zero_extendqisi2
+ 271:Modules/oled_ssd1306.c ****     if (w <= 0 || h <= 0) return;
+ 1199              		.loc 1 271 5 is_stmt 1 view .LVU283
+ 1200              		.loc 1 271 8 is_stmt 0 view .LVU284
+ 1201 0008 151E     		subs	r5, r2, #0
+ 1202 000a 20DD     		ble	.L71
+ 1203 000c 0446     		mov	r4, r0
+ 1204 000e 0F46     		mov	r7, r1
+ 1205 0010 1E46     		mov	r6, r3
+ 1206              		.loc 1 271 16 discriminator 2 view .LVU285
+ 1207 0012 002B     		cmp	r3, #0
+ 1208 0014 1BDD     		ble	.L71
+ 272:Modules/oled_ssd1306.c ****     OLED_DrawHLine(x, y, w, on);
+ 1209              		.loc 1 272 5 is_stmt 1 view .LVU286
+ 1210 0016 4346     		mov	r3, r8
+ 1211              	.LVL108:
+ 1212              		.loc 1 272 5 is_stmt 0 view .LVU287
+ 1213 0018 2A46     		mov	r2, r5
+ 1214              		.loc 1 272 5 view .LVU288
+ 1215 001a FFF7FEFF 		bl	OLED_DrawHLine
+ 1216              	.LVL109:
+ 273:Modules/oled_ssd1306.c ****     OLED_DrawHLine(x, (int16_t)(y + h - 1), w, on);
+ 1217              		.loc 1 273 5 is_stmt 1 view .LVU289
+ 1218              		.loc 1 273 35 is_stmt 0 view .LVU290
+ 1219 001e B919     		adds	r1, r7, r6
+ 1220 0020 89B2     		uxth	r1, r1
+ 1221              		.loc 1 273 39 view .LVU291
+ 1222 0022 0139     		subs	r1, r1, #1
+ 1223              		.loc 1 273 5 view .LVU292
+ 1224 0024 4346     		mov	r3, r8
+ 1225 0026 2A46     		mov	r2, r5
+ 1226 0028 09B2     		sxth	r1, r1
+ 1227 002a 2046     		mov	r0, r4
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s 			page 30
+
+
+ 1228 002c FFF7FEFF 		bl	OLED_DrawHLine
+ 1229              	.LVL110:
+ 274:Modules/oled_ssd1306.c ****     OLED_DrawVLine(x, y, h, on);
+ 1230              		.loc 1 274 5 is_stmt 1 view .LVU293
+ 1231 0030 4346     		mov	r3, r8
+ 1232 0032 3246     		mov	r2, r6
+ 1233 0034 3946     		mov	r1, r7
+ 1234 0036 2046     		mov	r0, r4
+ 1235 0038 FFF7FEFF 		bl	OLED_DrawVLine
+ 1236              	.LVL111:
+ 275:Modules/oled_ssd1306.c ****     OLED_DrawVLine((int16_t)(x + w - 1), y, h, on);
+ 1237              		.loc 1 275 5 view .LVU294
+ 1238              		.loc 1 275 32 is_stmt 0 view .LVU295
+ 1239 003c 6019     		adds	r0, r4, r5
+ 1240 003e 80B2     		uxth	r0, r0
+ 1241              		.loc 1 275 36 view .LVU296
+ 1242 0040 0138     		subs	r0, r0, #1
+ 1243              		.loc 1 275 5 view .LVU297
+ 1244 0042 4346     		mov	r3, r8
+ 1245 0044 3246     		mov	r2, r6
+ 1246 0046 3946     		mov	r1, r7
+ 1247 0048 00B2     		sxth	r0, r0
+ 1248 004a FFF7FEFF 		bl	OLED_DrawVLine
+ 1249              	.LVL112:
+ 1250              	.L71:
+ 276:Modules/oled_ssd1306.c **** }
+ 1251              		.loc 1 276 1 view .LVU298
+ 1252 004e BDE8F081 		pop	{r4, r5, r6, r7, r8, pc}
+ 1253              		.loc 1 276 1 view .LVU299
+ 1254              		.cfi_endproc
+ 1255              	.LFE82:
+ 1257              		.section	.text.OLED_FillRect,"ax",%progbits
+ 1258              		.align	1
+ 1259              		.global	OLED_FillRect
+ 1260              		.syntax unified
+ 1261              		.thumb
+ 1262              		.thumb_func
+ 1264              	OLED_FillRect:
+ 1265              	.LVL113:
+ 1266              	.LFB83:
+ 277:Modules/oled_ssd1306.c **** 
+ 278:Modules/oled_ssd1306.c **** void OLED_FillRect(int16_t x, int16_t y, int16_t w, int16_t h, bool on)
+ 279:Modules/oled_ssd1306.c **** {
+ 1267              		.loc 1 279 1 is_stmt 1 view -0
+ 1268              		.cfi_startproc
+ 1269              		@ args = 4, pretend = 0, frame = 0
+ 1270              		@ frame_needed = 0, uses_anonymous_args = 0
+ 1271              		.loc 1 279 1 is_stmt 0 view .LVU301
+ 1272 0000 2DE9F843 		push	{r3, r4, r5, r6, r7, r8, r9, lr}
+ 1273              	.LCFI17:
+ 1274              		.cfi_def_cfa_offset 32
+ 1275              		.cfi_offset 3, -32
+ 1276              		.cfi_offset 4, -28
+ 1277              		.cfi_offset 5, -24
+ 1278              		.cfi_offset 6, -20
+ 1279              		.cfi_offset 7, -16
+ 1280              		.cfi_offset 8, -12
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s 			page 31
+
+
+ 1281              		.cfi_offset 9, -8
+ 1282              		.cfi_offset 14, -4
+ 1283 0004 8046     		mov	r8, r0
+ 1284 0006 0F46     		mov	r7, r1
+ 1285 0008 1646     		mov	r6, r2
+ 1286 000a 1D46     		mov	r5, r3
+ 1287 000c 9DF82090 		ldrb	r9, [sp, #32]	@ zero_extendqisi2
+ 280:Modules/oled_ssd1306.c ****     for (int16_t dy = 0; dy < h; dy++)
+ 1288              		.loc 1 280 5 is_stmt 1 view .LVU302
+ 1289              	.LBB105:
+ 1290              		.loc 1 280 10 view .LVU303
+ 1291              	.LVL114:
+ 1292              		.loc 1 280 18 is_stmt 0 view .LVU304
+ 1293 0010 4FF0000C 		mov	ip, #0
+ 1294              		.loc 1 280 5 view .LVU305
+ 1295 0014 0CE0     		b	.L75
+ 1296              	.LVL115:
+ 1297              	.L76:
+ 281:Modules/oled_ssd1306.c ****     {
+ 282:Modules/oled_ssd1306.c ****         OLED_DrawHLine(x, (int16_t)(y + dy), w, on);
+ 1298              		.loc 1 282 9 is_stmt 1 view .LVU306
+ 1299              		.loc 1 282 39 is_stmt 0 view .LVU307
+ 1300 0016 1FFA8CF4 		uxth	r4, ip
+ 1301 001a E119     		adds	r1, r4, r7
+ 1302              		.loc 1 282 9 view .LVU308
+ 1303 001c 4B46     		mov	r3, r9
+ 1304 001e 3246     		mov	r2, r6
+ 1305 0020 09B2     		sxth	r1, r1
+ 1306 0022 4046     		mov	r0, r8
+ 1307 0024 FFF7FEFF 		bl	OLED_DrawHLine
+ 1308              	.LVL116:
+ 280:Modules/oled_ssd1306.c ****     for (int16_t dy = 0; dy < h; dy++)
+ 1309              		.loc 1 280 36 is_stmt 1 discriminator 3 view .LVU309
+ 1310 0028 04F1010C 		add	ip, r4, #1
+ 1311 002c 0FFA8CFC 		sxth	ip, ip
+ 1312              	.LVL117:
+ 1313              	.L75:
+ 280:Modules/oled_ssd1306.c ****     for (int16_t dy = 0; dy < h; dy++)
+ 1314              		.loc 1 280 29 discriminator 1 view .LVU310
+ 1315 0030 AC45     		cmp	ip, r5
+ 1316 0032 F0DB     		blt	.L76
+ 1317              	.LBE105:
+ 283:Modules/oled_ssd1306.c ****     }
+ 284:Modules/oled_ssd1306.c **** }
+ 1318              		.loc 1 284 1 is_stmt 0 view .LVU311
+ 1319 0034 BDE8F883 		pop	{r3, r4, r5, r6, r7, r8, r9, pc}
+ 1320              		.loc 1 284 1 view .LVU312
+ 1321              		.cfi_endproc
+ 1322              	.LFE83:
+ 1324              		.section	.text.OLED_DrawChar,"ax",%progbits
+ 1325              		.align	1
+ 1326              		.global	OLED_DrawChar
+ 1327              		.syntax unified
+ 1328              		.thumb
+ 1329              		.thumb_func
+ 1331              	OLED_DrawChar:
+ 1332              	.LVL118:
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s 			page 32
+
+
+ 1333              	.LFB84:
+ 285:Modules/oled_ssd1306.c **** 
+ 286:Modules/oled_ssd1306.c **** void OLED_DrawChar(int16_t x, int16_t y, char ch, bool on)
+ 287:Modules/oled_ssd1306.c **** {
+ 1334              		.loc 1 287 1 is_stmt 1 view -0
+ 1335              		.cfi_startproc
+ 1336              		@ args = 0, pretend = 0, frame = 0
+ 1337              		@ frame_needed = 0, uses_anonymous_args = 0
+ 1338              		.loc 1 287 1 is_stmt 0 view .LVU314
+ 1339 0000 2DE9F047 		push	{r4, r5, r6, r7, r8, r9, r10, lr}
+ 1340              	.LCFI18:
+ 1341              		.cfi_def_cfa_offset 32
+ 1342              		.cfi_offset 4, -32
+ 1343              		.cfi_offset 5, -28
+ 1344              		.cfi_offset 6, -24
+ 1345              		.cfi_offset 7, -20
+ 1346              		.cfi_offset 8, -16
+ 1347              		.cfi_offset 9, -12
+ 1348              		.cfi_offset 10, -8
+ 1349              		.cfi_offset 14, -4
+ 1350 0004 8046     		mov	r8, r0
+ 1351 0006 8946     		mov	r9, r1
+ 1352 0008 1F46     		mov	r7, r3
+ 288:Modules/oled_ssd1306.c ****     if (ch < 0x20 || ch > 0x7E)
+ 1353              		.loc 1 288 5 is_stmt 1 view .LVU315
+ 1354              		.loc 1 288 19 is_stmt 0 view .LVU316
+ 1355 000a A2F12003 		sub	r3, r2, #32
+ 1356              	.LVL119:
+ 1357              		.loc 1 288 19 view .LVU317
+ 1358 000e DBB2     		uxtb	r3, r3
+ 1359              		.loc 1 288 8 view .LVU318
+ 1360 0010 5E2B     		cmp	r3, #94
+ 1361 0012 00D9     		bls	.L79
+ 289:Modules/oled_ssd1306.c ****     {
+ 290:Modules/oled_ssd1306.c ****         ch = '?';
+ 1362              		.loc 1 290 12 view .LVU319
+ 1363 0014 3F22     		movs	r2, #63
+ 1364              	.LVL120:
+ 1365              	.L79:
+ 291:Modules/oled_ssd1306.c ****     }
+ 292:Modules/oled_ssd1306.c ****     const uint8_t *glyph = s_font5x7[(uint8_t)ch - 0x20U];
+ 1366              		.loc 1 292 5 is_stmt 1 view .LVU320
+ 1367              		.loc 1 292 50 is_stmt 0 view .LVU321
+ 1368 0016 203A     		subs	r2, r2, #32
+ 1369              	.LVL121:
+ 1370              		.loc 1 292 20 view .LVU322
+ 1371 0018 02EB8202 		add	r2, r2, r2, lsl #2
+ 1372              	.LVL122:
+ 1373              		.loc 1 292 20 view .LVU323
+ 1374 001c 1A4B     		ldr	r3, .L91
+ 1375 001e 02EB030A 		add	r10, r2, r3
+ 1376              	.LVL123:
+ 293:Modules/oled_ssd1306.c **** 
+ 294:Modules/oled_ssd1306.c ****     for (int16_t col = 0; col < 5; col++)
+ 1377              		.loc 1 294 5 is_stmt 1 view .LVU324
+ 1378              	.LBB106:
+ 1379              		.loc 1 294 10 view .LVU325
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s 			page 33
+
+
+ 1380              		.loc 1 294 18 is_stmt 0 view .LVU326
+ 1381 0022 0025     		movs	r5, #0
+ 1382              		.loc 1 294 5 view .LVU327
+ 1383 0024 1CE0     		b	.L80
+ 1384              	.LVL124:
+ 1385              	.L82:
+ 1386              	.LBB107:
+ 1387              	.LBB108:
+ 1388              	.LBB109:
+ 295:Modules/oled_ssd1306.c ****     {
+ 296:Modules/oled_ssd1306.c ****         uint8_t bits = glyph[col];
+ 297:Modules/oled_ssd1306.c ****         for (int16_t row = 0; row < 7; row++)
+ 298:Modules/oled_ssd1306.c ****         {
+ 299:Modules/oled_ssd1306.c ****             bool pix = ((bits & (1U << row)) != 0U);
+ 300:Modules/oled_ssd1306.c ****             OLED_DrawPixel((int16_t)(x + col), (int16_t)(y + row), on ? pix : !pix);
+ 1389              		.loc 1 300 13 discriminator 4 view .LVU328
+ 1390 0026 FFF7FEFF 		bl	OLED_DrawPixel
+ 1391              	.LVL125:
+ 1392              		.loc 1 300 13 discriminator 4 view .LVU329
+ 1393              	.LBE109:
+ 297:Modules/oled_ssd1306.c ****         {
+ 1394              		.loc 1 297 43 is_stmt 1 discriminator 2 view .LVU330
+ 1395 002a 04F1010C 		add	ip, r4, #1
+ 1396 002e 0FFA8CFC 		sxth	ip, ip
+ 1397              	.LVL126:
+ 1398              	.L81:
+ 297:Modules/oled_ssd1306.c ****         {
+ 1399              		.loc 1 297 35 discriminator 1 view .LVU331
+ 1400 0032 BCF1060F 		cmp	ip, #6
+ 1401 0036 11DC     		bgt	.L88
+ 1402              	.LBB110:
+ 299:Modules/oled_ssd1306.c ****             OLED_DrawPixel((int16_t)(x + col), (int16_t)(y + row), on ? pix : !pix);
+ 1403              		.loc 1 299 13 view .LVU332
+ 299:Modules/oled_ssd1306.c ****             OLED_DrawPixel((int16_t)(x + col), (int16_t)(y + row), on ? pix : !pix);
+ 1404              		.loc 1 299 46 is_stmt 0 view .LVU333
+ 1405 0038 26FA0CF2 		lsr	r2, r6, ip
+ 1406 003c 02F00103 		and	r3, r2, #1
+ 299:Modules/oled_ssd1306.c ****             OLED_DrawPixel((int16_t)(x + col), (int16_t)(y + row), on ? pix : !pix);
+ 1407              		.loc 1 299 18 view .LVU334
+ 1408 0040 1A46     		mov	r2, r3
+ 1409              	.LVL127:
+ 1410              		.loc 1 300 13 is_stmt 1 view .LVU335
+ 1411              		.loc 1 300 40 is_stmt 0 view .LVU336
+ 1412 0042 08EB0500 		add	r0, r8, r5
+ 1413              		.loc 1 300 13 view .LVU337
+ 1414 0046 00B2     		sxth	r0, r0
+ 1415              		.loc 1 300 60 view .LVU338
+ 1416 0048 1FFA8CF4 		uxth	r4, ip
+ 1417 004c 04EB0901 		add	r1, r4, r9
+ 1418              		.loc 1 300 13 view .LVU339
+ 1419 0050 09B2     		sxth	r1, r1
+ 1420 0052 002F     		cmp	r7, #0
+ 1421 0054 E7D1     		bne	.L82
+ 1422              		.loc 1 300 13 discriminator 2 view .LVU340
+ 1423 0056 83F00102 		eor	r2, r3, #1
+ 1424 005a E4E7     		b	.L82
+ 1425              	.LVL128:
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s 			page 34
+
+
+ 1426              	.L88:
+ 1427              		.loc 1 300 13 discriminator 2 view .LVU341
+ 1428              	.LBE110:
+ 1429              	.LBE108:
+ 1430              	.LBE107:
+ 294:Modules/oled_ssd1306.c ****     {
+ 1431              		.loc 1 294 39 is_stmt 1 discriminator 2 view .LVU342
+ 1432 005c 0135     		adds	r5, r5, #1
+ 1433              	.LVL129:
+ 294:Modules/oled_ssd1306.c ****     {
+ 1434              		.loc 1 294 39 is_stmt 0 discriminator 2 view .LVU343
+ 1435 005e 2DB2     		sxth	r5, r5
+ 1436              	.LVL130:
+ 1437              	.L80:
+ 294:Modules/oled_ssd1306.c ****     {
+ 1438              		.loc 1 294 31 is_stmt 1 discriminator 1 view .LVU344
+ 1439 0060 042D     		cmp	r5, #4
+ 1440 0062 04DC     		bgt	.L89
+ 1441              	.LBB112:
+ 296:Modules/oled_ssd1306.c ****         for (int16_t row = 0; row < 7; row++)
+ 1442              		.loc 1 296 9 view .LVU345
+ 296:Modules/oled_ssd1306.c ****         for (int16_t row = 0; row < 7; row++)
+ 1443              		.loc 1 296 17 is_stmt 0 view .LVU346
+ 1444 0064 1AF80560 		ldrb	r6, [r10, r5]	@ zero_extendqisi2
+ 1445              	.LVL131:
+ 297:Modules/oled_ssd1306.c ****         {
+ 1446              		.loc 1 297 9 is_stmt 1 view .LVU347
+ 1447              	.LBB111:
+ 297:Modules/oled_ssd1306.c ****         {
+ 1448              		.loc 1 297 14 view .LVU348
+ 297:Modules/oled_ssd1306.c ****         {
+ 1449              		.loc 1 297 22 is_stmt 0 view .LVU349
+ 1450 0068 4FF0000C 		mov	ip, #0
+ 297:Modules/oled_ssd1306.c ****         {
+ 1451              		.loc 1 297 9 view .LVU350
+ 1452 006c E1E7     		b	.L81
+ 1453              	.LVL132:
+ 1454              	.L89:
+ 297:Modules/oled_ssd1306.c ****         {
+ 1455              		.loc 1 297 9 view .LVU351
+ 1456              	.LBE111:
+ 1457              	.LBE112:
+ 1458              	.LBE106:
+ 301:Modules/oled_ssd1306.c ****         }
+ 302:Modules/oled_ssd1306.c ****     }
+ 303:Modules/oled_ssd1306.c ****     /* 字符右侧 1 列间距 */
+ 304:Modules/oled_ssd1306.c ****     if (!on)
+ 1459              		.loc 1 304 5 is_stmt 1 view .LVU352
+ 1460              		.loc 1 304 8 is_stmt 0 view .LVU353
+ 1461 006e 0FB1     		cbz	r7, .L90
+ 1462              	.L78:
+ 305:Modules/oled_ssd1306.c ****     {
+ 306:Modules/oled_ssd1306.c ****         OLED_DrawVLine((int16_t)(x + 5), y, 7, true);
+ 307:Modules/oled_ssd1306.c ****     }
+ 308:Modules/oled_ssd1306.c **** }
+ 1463              		.loc 1 308 1 view .LVU354
+ 1464 0070 BDE8F087 		pop	{r4, r5, r6, r7, r8, r9, r10, pc}
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s 			page 35
+
+
+ 1465              	.LVL133:
+ 1466              	.L90:
+ 306:Modules/oled_ssd1306.c ****     }
+ 1467              		.loc 1 306 9 is_stmt 1 view .LVU355
+ 306:Modules/oled_ssd1306.c ****     }
+ 1468              		.loc 1 306 36 is_stmt 0 view .LVU356
+ 1469 0074 08F10500 		add	r0, r8, #5
+ 306:Modules/oled_ssd1306.c ****     }
+ 1470              		.loc 1 306 9 view .LVU357
+ 1471 0078 0123     		movs	r3, #1
+ 1472 007a 0722     		movs	r2, #7
+ 1473 007c 4946     		mov	r1, r9
+ 1474 007e 00B2     		sxth	r0, r0
+ 1475 0080 FFF7FEFF 		bl	OLED_DrawVLine
+ 1476              	.LVL134:
+ 1477              		.loc 1 308 1 view .LVU358
+ 1478 0084 F4E7     		b	.L78
+ 1479              	.L92:
+ 1480 0086 00BF     		.align	2
+ 1481              	.L91:
+ 1482 0088 00000000 		.word	s_font5x7
+ 1483              		.cfi_endproc
+ 1484              	.LFE84:
+ 1486              		.section	.text.OLED_DrawString,"ax",%progbits
+ 1487              		.align	1
+ 1488              		.global	OLED_DrawString
+ 1489              		.syntax unified
+ 1490              		.thumb
+ 1491              		.thumb_func
+ 1493              	OLED_DrawString:
+ 1494              	.LVL135:
+ 1495              	.LFB85:
+ 309:Modules/oled_ssd1306.c **** 
+ 310:Modules/oled_ssd1306.c **** void OLED_DrawString(int16_t x, int16_t y, const char *str, bool on)
+ 311:Modules/oled_ssd1306.c **** {
+ 1496              		.loc 1 311 1 is_stmt 1 view -0
+ 1497              		.cfi_startproc
+ 1498              		@ args = 0, pretend = 0, frame = 0
+ 1499              		@ frame_needed = 0, uses_anonymous_args = 0
+ 1500              		.loc 1 311 1 is_stmt 0 view .LVU360
+ 1501 0000 F8B5     		push	{r3, r4, r5, r6, r7, lr}
+ 1502              	.LCFI19:
+ 1503              		.cfi_def_cfa_offset 24
+ 1504              		.cfi_offset 3, -24
+ 1505              		.cfi_offset 4, -20
+ 1506              		.cfi_offset 5, -16
+ 1507              		.cfi_offset 6, -12
+ 1508              		.cfi_offset 7, -8
+ 1509              		.cfi_offset 14, -4
+ 1510 0002 0446     		mov	r4, r0
+ 1511 0004 0F46     		mov	r7, r1
+ 1512 0006 1E46     		mov	r6, r3
+ 312:Modules/oled_ssd1306.c ****     if (str == NULL) return;
+ 1513              		.loc 1 312 5 is_stmt 1 view .LVU361
+ 1514              		.loc 1 312 8 is_stmt 0 view .LVU362
+ 1515 0008 1546     		mov	r5, r2
+ 1516 000a 42B9     		cbnz	r2, .L95
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s 			page 36
+
+
+ 1517 000c 0AE0     		b	.L93
+ 1518              	.LVL136:
+ 1519              	.L96:
+ 313:Modules/oled_ssd1306.c ****     int16_t cur_x = x;
+ 314:Modules/oled_ssd1306.c ****     while (*str != '\0')
+ 315:Modules/oled_ssd1306.c ****     {
+ 316:Modules/oled_ssd1306.c ****         OLED_DrawChar(cur_x, y, *str, on);
+ 1520              		.loc 1 316 9 is_stmt 1 view .LVU363
+ 1521 000e 3346     		mov	r3, r6
+ 1522 0010 3946     		mov	r1, r7
+ 1523 0012 2046     		mov	r0, r4
+ 1524 0014 FFF7FEFF 		bl	OLED_DrawChar
+ 1525              	.LVL137:
+ 317:Modules/oled_ssd1306.c ****         cur_x = (int16_t)(cur_x + 6);
+ 1526              		.loc 1 317 9 view .LVU364
+ 1527              		.loc 1 317 33 is_stmt 0 view .LVU365
+ 1528 0018 0634     		adds	r4, r4, #6
+ 1529              	.LVL138:
+ 1530              		.loc 1 317 15 view .LVU366
+ 1531 001a 24B2     		sxth	r4, r4
+ 1532              	.LVL139:
+ 318:Modules/oled_ssd1306.c ****         str++;
+ 1533              		.loc 1 318 9 is_stmt 1 view .LVU367
+ 1534              		.loc 1 318 12 is_stmt 0 view .LVU368
+ 1535 001c 0135     		adds	r5, r5, #1
+ 1536              	.LVL140:
+ 1537              	.L95:
+ 314:Modules/oled_ssd1306.c ****     {
+ 1538              		.loc 1 314 17 is_stmt 1 view .LVU369
+ 314:Modules/oled_ssd1306.c ****     {
+ 1539              		.loc 1 314 12 is_stmt 0 view .LVU370
+ 1540 001e 2A78     		ldrb	r2, [r5]	@ zero_extendqisi2
+ 314:Modules/oled_ssd1306.c ****     {
+ 1541              		.loc 1 314 17 view .LVU371
+ 1542 0020 002A     		cmp	r2, #0
+ 1543 0022 F4D1     		bne	.L96
+ 1544              	.LVL141:
+ 1545              	.L93:
+ 319:Modules/oled_ssd1306.c ****     }
+ 320:Modules/oled_ssd1306.c **** }
+ 1546              		.loc 1 320 1 view .LVU372
+ 1547 0024 F8BD     		pop	{r3, r4, r5, r6, r7, pc}
+ 1548              		.loc 1 320 1 view .LVU373
+ 1549              		.cfi_endproc
+ 1550              	.LFE85:
+ 1552              		.section	.text.OLED_DrawStringScaled,"ax",%progbits
+ 1553              		.align	1
+ 1554              		.global	OLED_DrawStringScaled
+ 1555              		.syntax unified
+ 1556              		.thumb
+ 1557              		.thumb_func
+ 1559              	OLED_DrawStringScaled:
+ 1560              	.LVL142:
+ 1561              	.LFB86:
+ 321:Modules/oled_ssd1306.c **** 
+ 322:Modules/oled_ssd1306.c **** void OLED_DrawStringScaled(int16_t x, int16_t y, const char *str, uint8_t scale, bool on)
+ 323:Modules/oled_ssd1306.c **** {
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s 			page 37
+
+
+ 1562              		.loc 1 323 1 is_stmt 1 view -0
+ 1563              		.cfi_startproc
+ 1564              		@ args = 4, pretend = 0, frame = 8
+ 1565              		@ frame_needed = 0, uses_anonymous_args = 0
+ 1566              		.loc 1 323 1 is_stmt 0 view .LVU375
+ 1567 0000 2DE9F04F 		push	{r4, r5, r6, r7, r8, r9, r10, fp, lr}
+ 1568              	.LCFI20:
+ 1569              		.cfi_def_cfa_offset 36
+ 1570              		.cfi_offset 4, -36
+ 1571              		.cfi_offset 5, -32
+ 1572              		.cfi_offset 6, -28
+ 1573              		.cfi_offset 7, -24
+ 1574              		.cfi_offset 8, -20
+ 1575              		.cfi_offset 9, -16
+ 1576              		.cfi_offset 10, -12
+ 1577              		.cfi_offset 11, -8
+ 1578              		.cfi_offset 14, -4
+ 1579 0004 85B0     		sub	sp, sp, #20
+ 1580              	.LCFI21:
+ 1581              		.cfi_def_cfa_offset 56
+ 1582 0006 9DF838B0 		ldrb	fp, [sp, #56]	@ zero_extendqisi2
+ 324:Modules/oled_ssd1306.c ****     if (str == NULL || scale == 0U) return;
+ 1583              		.loc 1 324 5 is_stmt 1 view .LVU376
+ 1584              		.loc 1 324 8 is_stmt 0 view .LVU377
+ 1585 000a 002A     		cmp	r2, #0
+ 1586 000c 42D0     		beq	.L98
+ 1587 000e 8146     		mov	r9, r0
+ 1588 0010 8846     		mov	r8, r1
+ 1589 0012 1E46     		mov	r6, r3
+ 1590              		.loc 1 324 21 discriminator 2 view .LVU378
+ 1591 0014 002B     		cmp	r3, #0
+ 1592 0016 3DD0     		beq	.L98
+ 1593 0018 1746     		mov	r7, r2
+ 1594 001a 5D46     		mov	r5, fp
+ 1595 001c 26E0     		b	.L100
+ 1596              	.LVL143:
+ 1597              	.L104:
+ 1598              	.LBB113:
+ 1599              	.LBB114:
+ 1600              	.LBB115:
+ 1601              	.LBB116:
+ 325:Modules/oled_ssd1306.c ****     int16_t cur_x = x;
+ 326:Modules/oled_ssd1306.c ****     while (*str != '\0')
+ 327:Modules/oled_ssd1306.c ****     {
+ 328:Modules/oled_ssd1306.c ****         char ch = *str;
+ 329:Modules/oled_ssd1306.c ****         if (ch < 0x20 || ch > 0x7E) ch = '?';
+ 330:Modules/oled_ssd1306.c ****         const uint8_t *glyph = s_font5x7[(uint8_t)ch - 0x20U];
+ 331:Modules/oled_ssd1306.c **** 
+ 332:Modules/oled_ssd1306.c ****         for (int16_t col = 0; col < 5; col++)
+ 333:Modules/oled_ssd1306.c ****         {
+ 334:Modules/oled_ssd1306.c ****             uint8_t bits = glyph[col];
+ 335:Modules/oled_ssd1306.c ****             for (int16_t row = 0; row < 7; row++)
+ 1602              		.loc 1 335 47 is_stmt 1 discriminator 2 view .LVU379
+ 1603 001e 0134     		adds	r4, r4, #1
+ 1604              	.LVL144:
+ 1605              		.loc 1 335 47 is_stmt 0 discriminator 2 view .LVU380
+ 1606 0020 24B2     		sxth	r4, r4
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s 			page 38
+
+
+ 1607              	.LVL145:
+ 1608              	.L103:
+ 1609              		.loc 1 335 39 is_stmt 1 discriminator 1 view .LVU381
+ 1610 0022 062C     		cmp	r4, #6
+ 1611 0024 10DC     		bgt	.L111
+ 336:Modules/oled_ssd1306.c ****             {
+ 337:Modules/oled_ssd1306.c ****                 if ((bits & (1U << row)) != 0U)
+ 1612              		.loc 1 337 17 view .LVU382
+ 1613              		.loc 1 337 42 is_stmt 0 view .LVU383
+ 1614 0026 2AFA04F3 		lsr	r3, r10, r4
+ 1615              		.loc 1 337 20 view .LVU384
+ 1616 002a 13F0010F 		tst	r3, #1
+ 1617 002e F6D0     		beq	.L104
+ 338:Modules/oled_ssd1306.c ****                 {
+ 339:Modules/oled_ssd1306.c ****                     OLED_FillRect((int16_t)(cur_x + col * (int16_t)scale),
+ 1618              		.loc 1 339 21 is_stmt 1 view .LVU385
+ 1619              		.loc 1 339 51 is_stmt 0 view .LVU386
+ 1620 0030 07FB0690 		mla	r0, r7, r6, r9
+ 340:Modules/oled_ssd1306.c ****                                   (int16_t)(y + row * (int16_t)scale),
+ 1621              		.loc 1 340 47 view .LVU387
+ 1622 0034 04FB0681 		mla	r1, r4, r6, r8
+ 339:Modules/oled_ssd1306.c ****                                   (int16_t)(y + row * (int16_t)scale),
+ 1623              		.loc 1 339 21 view .LVU388
+ 1624 0038 32B2     		sxth	r2, r6
+ 1625 003a 0095     		str	r5, [sp]
+ 1626 003c 1346     		mov	r3, r2
+ 1627 003e 09B2     		sxth	r1, r1
+ 1628 0040 00B2     		sxth	r0, r0
+ 1629 0042 FFF7FEFF 		bl	OLED_FillRect
+ 1630              	.LVL146:
+ 1631 0046 EAE7     		b	.L104
+ 1632              	.L111:
+ 339:Modules/oled_ssd1306.c ****                                   (int16_t)(y + row * (int16_t)scale),
+ 1633              		.loc 1 339 21 view .LVU389
+ 1634              	.LBE116:
+ 1635              	.LBE115:
+ 332:Modules/oled_ssd1306.c ****         {
+ 1636              		.loc 1 332 43 is_stmt 1 discriminator 2 view .LVU390
+ 1637 0048 07F1010C 		add	ip, r7, #1
+ 1638 004c 0FFA8CF7 		sxth	r7, ip
+ 1639              	.LVL147:
+ 1640              	.L102:
+ 332:Modules/oled_ssd1306.c ****         {
+ 1641              		.loc 1 332 35 discriminator 1 view .LVU391
+ 1642 0050 042F     		cmp	r7, #4
+ 1643 0052 03DC     		bgt	.L112
+ 1644              	.LBB118:
+ 334:Modules/oled_ssd1306.c ****             for (int16_t row = 0; row < 7; row++)
+ 1645              		.loc 1 334 13 view .LVU392
+ 334:Modules/oled_ssd1306.c ****             for (int16_t row = 0; row < 7; row++)
+ 1646              		.loc 1 334 21 is_stmt 0 view .LVU393
+ 1647 0054 1BF807A0 		ldrb	r10, [fp, r7]	@ zero_extendqisi2
+ 1648              	.LVL148:
+ 335:Modules/oled_ssd1306.c ****             {
+ 1649              		.loc 1 335 13 is_stmt 1 view .LVU394
+ 1650              	.LBB117:
+ 335:Modules/oled_ssd1306.c ****             {
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s 			page 39
+
+
+ 1651              		.loc 1 335 18 view .LVU395
+ 335:Modules/oled_ssd1306.c ****             {
+ 1652              		.loc 1 335 26 is_stmt 0 view .LVU396
+ 1653 0058 0024     		movs	r4, #0
+ 335:Modules/oled_ssd1306.c ****             {
+ 1654              		.loc 1 335 13 view .LVU397
+ 1655 005a E2E7     		b	.L103
+ 1656              	.LVL149:
+ 1657              	.L112:
+ 335:Modules/oled_ssd1306.c ****             {
+ 1658              		.loc 1 335 13 view .LVU398
+ 1659              	.LBE117:
+ 1660              	.LBE118:
+ 1661              	.LBE114:
+ 341:Modules/oled_ssd1306.c ****                                   (int16_t)scale, (int16_t)scale, on);
+ 342:Modules/oled_ssd1306.c ****                 }
+ 343:Modules/oled_ssd1306.c ****             }
+ 344:Modules/oled_ssd1306.c ****         }
+ 345:Modules/oled_ssd1306.c ****         cur_x = (int16_t)(cur_x + 6 * (int16_t)scale);
+ 1662              		.loc 1 345 33 view .LVU399
+ 1663 005c 039F     		ldr	r7, [sp, #12]
+ 1664              	.LVL150:
+ 1665              		.loc 1 345 9 is_stmt 1 view .LVU400
+ 1666              		.loc 1 345 33 is_stmt 0 view .LVU401
+ 1667 005e 06EB4603 		add	r3, r6, r6, lsl #1
+ 1668 0062 09EB4303 		add	r3, r9, r3, lsl #1
+ 1669              		.loc 1 345 15 view .LVU402
+ 1670 0066 0FFA83F9 		sxth	r9, r3
+ 1671              	.LVL151:
+ 346:Modules/oled_ssd1306.c ****         str++;
+ 1672              		.loc 1 346 9 is_stmt 1 view .LVU403
+ 1673              		.loc 1 346 12 is_stmt 0 view .LVU404
+ 1674 006a 0137     		adds	r7, r7, #1
+ 1675              	.LVL152:
+ 1676              	.L100:
+ 1677              		.loc 1 346 12 view .LVU405
+ 1678              	.LBE113:
+ 326:Modules/oled_ssd1306.c ****     {
+ 1679              		.loc 1 326 17 is_stmt 1 view .LVU406
+ 326:Modules/oled_ssd1306.c ****     {
+ 1680              		.loc 1 326 12 is_stmt 0 view .LVU407
+ 1681 006c 3B78     		ldrb	r3, [r7]	@ zero_extendqisi2
+ 326:Modules/oled_ssd1306.c ****     {
+ 1682              		.loc 1 326 17 view .LVU408
+ 1683 006e 8BB1     		cbz	r3, .L98
+ 1684              	.LBB120:
+ 328:Modules/oled_ssd1306.c ****         if (ch < 0x20 || ch > 0x7E) ch = '?';
+ 1685              		.loc 1 328 9 is_stmt 1 view .LVU409
+ 1686              	.LVL153:
+ 329:Modules/oled_ssd1306.c ****         const uint8_t *glyph = s_font5x7[(uint8_t)ch - 0x20U];
+ 1687              		.loc 1 329 9 view .LVU410
+ 329:Modules/oled_ssd1306.c ****         const uint8_t *glyph = s_font5x7[(uint8_t)ch - 0x20U];
+ 1688              		.loc 1 329 23 is_stmt 0 view .LVU411
+ 1689 0070 A3F12002 		sub	r2, r3, #32
+ 1690 0074 D2B2     		uxtb	r2, r2
+ 329:Modules/oled_ssd1306.c ****         const uint8_t *glyph = s_font5x7[(uint8_t)ch - 0x20U];
+ 1691              		.loc 1 329 12 view .LVU412
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s 			page 40
+
+
+ 1692 0076 5E2A     		cmp	r2, #94
+ 1693 0078 00D9     		bls	.L101
+ 329:Modules/oled_ssd1306.c ****         const uint8_t *glyph = s_font5x7[(uint8_t)ch - 0x20U];
+ 1694              		.loc 1 329 40 discriminator 1 view .LVU413
+ 1695 007a 3F23     		movs	r3, #63
+ 1696              	.LVL154:
+ 1697              	.L101:
+ 330:Modules/oled_ssd1306.c **** 
+ 1698              		.loc 1 330 9 is_stmt 1 view .LVU414
+ 330:Modules/oled_ssd1306.c **** 
+ 1699              		.loc 1 330 54 is_stmt 0 view .LVU415
+ 1700 007c 203B     		subs	r3, r3, #32
+ 1701              	.LVL155:
+ 330:Modules/oled_ssd1306.c **** 
+ 1702              		.loc 1 330 24 view .LVU416
+ 1703 007e 03EB8303 		add	r3, r3, r3, lsl #2
+ 1704              	.LVL156:
+ 330:Modules/oled_ssd1306.c **** 
+ 1705              		.loc 1 330 24 view .LVU417
+ 1706 0082 064A     		ldr	r2, .L113
+ 1707 0084 03EB020A 		add	r10, r3, r2
+ 1708              	.LVL157:
+ 332:Modules/oled_ssd1306.c ****         {
+ 1709              		.loc 1 332 9 is_stmt 1 view .LVU418
+ 1710              	.LBB119:
+ 332:Modules/oled_ssd1306.c ****         {
+ 1711              		.loc 1 332 14 view .LVU419
+ 332:Modules/oled_ssd1306.c ****         {
+ 1712              		.loc 1 332 22 is_stmt 0 view .LVU420
+ 1713 0088 4FF0000B 		mov	fp, #0
+ 1714 008c 0397     		str	r7, [sp, #12]
+ 1715 008e 5F46     		mov	r7, fp
+ 1716              	.LVL158:
+ 332:Modules/oled_ssd1306.c ****         {
+ 1717              		.loc 1 332 22 view .LVU421
+ 1718 0090 D346     		mov	fp, r10
+ 332:Modules/oled_ssd1306.c ****         {
+ 1719              		.loc 1 332 9 view .LVU422
+ 1720 0092 DDE7     		b	.L102
+ 1721              	.LVL159:
+ 1722              	.L98:
+ 332:Modules/oled_ssd1306.c ****         {
+ 1723              		.loc 1 332 9 view .LVU423
+ 1724              	.LBE119:
+ 1725              	.LBE120:
+ 347:Modules/oled_ssd1306.c ****     }
+ 348:Modules/oled_ssd1306.c **** }
+ 1726              		.loc 1 348 1 view .LVU424
+ 1727 0094 05B0     		add	sp, sp, #20
+ 1728              	.LCFI22:
+ 1729              		.cfi_def_cfa_offset 36
+ 1730              		@ sp needed
+ 1731 0096 BDE8F08F 		pop	{r4, r5, r6, r7, r8, r9, r10, fp, pc}
+ 1732              	.LVL160:
+ 1733              	.L114:
+ 1734              		.loc 1 348 1 view .LVU425
+ 1735 009a 00BF     		.align	2
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s 			page 41
+
+
+ 1736              	.L113:
+ 1737 009c 00000000 		.word	s_font5x7
+ 1738              		.cfi_endproc
+ 1739              	.LFE86:
+ 1741              		.section	.rodata.s_font5x7,"a"
+ 1742              		.align	2
+ 1745              	s_font5x7:
+ 1746 0000 00000000 		.ascii	"\000\000\000\000\000"
+ 1746      00
+ 1747 0005 00005F00 		.ascii	"\000\000_\000\000"
+ 1747      00
+ 1748 000a 00070007 		.ascii	"\000\007\000\007\000"
+ 1748      00
+ 1749 000f 147F147F 		.ascii	"\024\177\024\177\024"
+ 1749      14
+ 1750 0014 242A7F2A 		.ascii	"$*\177*\022"
+ 1750      12
+ 1751 0019 23130864 		.ascii	"#\023\010db"
+ 1751      62
+ 1752 001e 36495522 		.ascii	"6IU\"P"
+ 1752      50
+ 1753 0023 00050300 		.ascii	"\000\005\003\000\000"
+ 1753      00
+ 1754 0028 001C2241 		.ascii	"\000\034\"A\000"
+ 1754      00
+ 1755 002d 0041221C 		.ascii	"\000A\"\034\000"
+ 1755      00
+ 1756 0032 14083E08 		.ascii	"\024\010>\010\024"
+ 1756      14
+ 1757 0037 08083E08 		.ascii	"\010\010>\010\010"
+ 1757      08
+ 1758 003c 00503000 		.ascii	"\000P0\000\000"
+ 1758      00
+ 1759 0041 08080808 		.ascii	"\010\010\010\010\010"
+ 1759      08
+ 1760 0046 00606000 		.ascii	"\000``\000\000"
+ 1760      00
+ 1761 004b 20100804 		.ascii	" \020\010\004\002"
+ 1761      02
+ 1762 0050 3E514945 		.ascii	">QIE>"
+ 1762      3E
+ 1763 0055 00427F40 		.ascii	"\000B\177@\000"
+ 1763      00
+ 1764 005a 42615149 		.ascii	"BaQIF"
+ 1764      46
+ 1765 005f 2141454B 		.ascii	"!AEK1"
+ 1765      31
+ 1766 0064 1814127F 		.ascii	"\030\024\022\177\020"
+ 1766      10
+ 1767 0069 27454545 		.ascii	"'EEE9"
+ 1767      39
+ 1768 006e 3C4A4949 		.ascii	"<JII0"
+ 1768      30
+ 1769 0073 01710905 		.ascii	"\001q\011\005\003"
+ 1769      03
+ 1770 0078 36494949 		.ascii	"6III6"
+ 1770      36
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s 			page 42
+
+
+ 1771 007d 06494929 		.ascii	"\006II)\036"
+ 1771      1E
+ 1772 0082 00363600 		.ascii	"\00066\000\000"
+ 1772      00
+ 1773 0087 00563600 		.ascii	"\000V6\000\000"
+ 1773      00
+ 1774 008c 08142241 		.ascii	"\010\024\"A\000"
+ 1774      00
+ 1775 0091 14141414 		.ascii	"\024\024\024\024\024"
+ 1775      14
+ 1776 0096 00412214 		.ascii	"\000A\"\024\010"
+ 1776      08
+ 1777 009b 02015109 		.ascii	"\002\001Q\011\006"
+ 1777      06
+ 1778 00a0 32497941 		.ascii	"2IyA>"
+ 1778      3E
+ 1779 00a5 7E111111 		.ascii	"~\021\021\021~"
+ 1779      7E
+ 1780 00aa 7F494949 		.ascii	"\177III6"
+ 1780      36
+ 1781 00af 3E414141 		.ascii	">AAA\""
+ 1781      22
+ 1782 00b4 7F414122 		.ascii	"\177AA\"\034"
+ 1782      1C
+ 1783 00b9 7F494949 		.ascii	"\177IIIA"
+ 1783      41
+ 1784 00be 7F090909 		.ascii	"\177\011\011\011\001"
+ 1784      01
+ 1785 00c3 3E414949 		.ascii	">AIIz"
+ 1785      7A
+ 1786 00c8 7F080808 		.ascii	"\177\010\010\010\177"
+ 1786      7F
+ 1787 00cd 00417F41 		.ascii	"\000A\177A\000"
+ 1787      00
+ 1788 00d2 2040413F 		.ascii	" @A?\001"
+ 1788      01
+ 1789 00d7 7F081422 		.ascii	"\177\010\024\"A"
+ 1789      41
+ 1790 00dc 7F404040 		.ascii	"\177@@@@"
+ 1790      40
+ 1791 00e1 7F020C02 		.ascii	"\177\002\014\002\177"
+ 1791      7F
+ 1792 00e6 7F040810 		.ascii	"\177\004\010\020\177"
+ 1792      7F
+ 1793 00eb 3E414141 		.ascii	">AAA>"
+ 1793      3E
+ 1794 00f0 7F090909 		.ascii	"\177\011\011\011\006"
+ 1794      06
+ 1795 00f5 3E415121 		.ascii	">AQ!^"
+ 1795      5E
+ 1796 00fa 7F091929 		.ascii	"\177\011\031)F"
+ 1796      46
+ 1797 00ff 46494949 		.ascii	"FIII1"
+ 1797      31
+ 1798 0104 01017F01 		.ascii	"\001\001\177\001\001"
+ 1798      01
+ 1799 0109 3F404040 		.ascii	"?@@@?"
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s 			page 43
+
+
+ 1799      3F
+ 1800 010e 1F204020 		.ascii	"\037 @ \037"
+ 1800      1F
+ 1801 0113 3F403840 		.ascii	"?@8@?"
+ 1801      3F
+ 1802 0118 63140814 		.ascii	"c\024\010\024c"
+ 1802      63
+ 1803 011d 07087008 		.ascii	"\007\010p\010\007"
+ 1803      07
+ 1804 0122 61514945 		.ascii	"aQIEC"
+ 1804      43
+ 1805 0127 007F4141 		.ascii	"\000\177AA\000"
+ 1805      00
+ 1806 012c 02040810 		.ascii	"\002\004\010\020 "
+ 1806      20
+ 1807 0131 0041417F 		.ascii	"\000AA\177\000"
+ 1807      00
+ 1808 0136 04020102 		.ascii	"\004\002\001\002\004"
+ 1808      04
+ 1809 013b 40404040 		.ascii	"@@@@@"
+ 1809      40
+ 1810 0140 00010204 		.ascii	"\000\001\002\004\000"
+ 1810      00
+ 1811 0145 20545454 		.ascii	" TTTx"
+ 1811      78
+ 1812 014a 7F484444 		.ascii	"\177HDD8"
+ 1812      38
+ 1813 014f 38444444 		.ascii	"8DDD "
+ 1813      20
+ 1814 0154 38444448 		.ascii	"8DDH\177"
+ 1814      7F
+ 1815 0159 38545454 		.ascii	"8TTT\030"
+ 1815      18
+ 1816 015e 087E0901 		.ascii	"\010~\011\001\002"
+ 1816      02
+ 1817 0163 0C525252 		.ascii	"\014RRR>"
+ 1817      3E
+ 1818 0168 7F080404 		.ascii	"\177\010\004\004x"
+ 1818      78
+ 1819 016d 00447D40 		.ascii	"\000D}@\000"
+ 1819      00
+ 1820 0172 2040443D 		.ascii	" @D=\000"
+ 1820      00
+ 1821 0177 7F102844 		.ascii	"\177\020(D\000"
+ 1821      00
+ 1822 017c 00417F40 		.ascii	"\000A\177@\000"
+ 1822      00
+ 1823 0181 7C041804 		.ascii	"|\004\030\004x"
+ 1823      78
+ 1824 0186 7C080404 		.ascii	"|\010\004\004x"
+ 1824      78
+ 1825 018b 38444444 		.ascii	"8DDD8"
+ 1825      38
+ 1826 0190 7C141414 		.ascii	"|\024\024\024\010"
+ 1826      08
+ 1827 0195 08141418 		.ascii	"\010\024\024\030|"
+ 1827      7C
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s 			page 44
+
+
+ 1828 019a 7C080404 		.ascii	"|\010\004\004\010"
+ 1828      08
+ 1829 019f 48545454 		.ascii	"HTTT "
+ 1829      20
+ 1830 01a4 043F4440 		.ascii	"\004?D@ "
+ 1830      20
+ 1831 01a9 3C404020 		.ascii	"<@@ |"
+ 1831      7C
+ 1832 01ae 1C204020 		.ascii	"\034 @ \034"
+ 1832      1C
+ 1833 01b3 3C403040 		.ascii	"<@0@<"
+ 1833      3C
+ 1834 01b8 44281028 		.ascii	"D(\020(D"
+ 1834      44
+ 1835 01bd 0C505050 		.ascii	"\014PPP<"
+ 1835      3C
+ 1836 01c2 4464544C 		.ascii	"DdTLD"
+ 1836      44
+ 1837 01c7 00083641 		.ascii	"\000\0106A\000"
+ 1837      00
+ 1838 01cc 00007F00 		.ascii	"\000\000\177\000\000"
+ 1838      00
+ 1839 01d1 00413608 		.ascii	"\000A6\010\000"
+ 1839      00
+ 1840 01d6 08082A1C 		.ascii	"\010\010*\034\010"
+ 1840      08
+ 1841              		.section	.bss.s_framebuffer,"aw",%nobits
+ 1842              		.align	2
+ 1845              	s_framebuffer:
+ 1846 0000 00000000 		.space	1024
+ 1846      00000000 
+ 1846      00000000 
+ 1846      00000000 
+ 1846      00000000 
+ 1847              		.text
+ 1848              	.Letext0:
+ 1849              		.file 2 "E:\\STM32\\STM32CubeIDE_1.19.0\\STM32CubeIDE\\plugins\\com.st.stm32cube.ide.mcu.externalt
+ 1850              		.file 3 "E:\\STM32\\STM32CubeIDE_1.19.0\\STM32CubeIDE\\plugins\\com.st.stm32cube.ide.mcu.externalt
+ 1851              		.file 4 "Drivers/CMSIS/Device/ST/STM32F1xx/Include/stm32f103xe.h"
+ 1852              		.file 5 "E:\\STM32\\STM32CubeIDE_1.19.0\\STM32CubeIDE\\plugins\\com.st.stm32cube.ide.mcu.externalt
+ 1853              		.file 6 "Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_gpio.h"
+ 1854              		.file 7 "E:\\STM32\\STM32CubeIDE_1.19.0\\STM32CubeIDE\\plugins\\com.st.stm32cube.ide.mcu.externalt
+ 1855              		.file 8 "Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal.h"
+ 1856              		.file 9 "<built-in>"
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s 			page 45
+
+
+DEFINED SYMBOLS
+                            *ABS*:00000000 oled_ssd1306.c
+C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s:19     .text.i2c_stop:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s:24     .text.i2c_stop:00000000 i2c_stop
+C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s:137    .text.i2c_stop:00000054 $d
+C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s:142    .text.i2c_start:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s:147    .text.i2c_start:00000000 i2c_start
+C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s:273    .text.i2c_start:00000060 $d
+C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s:278    .text.i2c_write_byte:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s:283    .text.i2c_write_byte:00000000 i2c_write_byte
+C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s:570    .text.i2c_write_byte:000000d4 $d
+C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s:575    .text.oled_write_cmd:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s:580    .text.oled_write_cmd:00000000 oled_write_cmd
+C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s:627    .text.OLED_Clear:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s:633    .text.OLED_Clear:00000000 OLED_Clear
+C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s:655    .text.OLED_Clear:00000010 $d
+C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s:1845   .bss.s_framebuffer:00000000 s_framebuffer
+C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s:660    .text.OLED_Refresh:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s:666    .text.OLED_Refresh:00000000 OLED_Refresh
+C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s:770    .text.OLED_Refresh:00000054 $d
+C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s:775    .text.OLED_Init:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s:781    .text.OLED_Init:00000000 OLED_Init
+C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s:914    .text.OLED_SetInverted:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s:920    .text.OLED_SetInverted:00000000 OLED_SetInverted
+C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s:955    .text.OLED_DrawPixel:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s:961    .text.OLED_DrawPixel:00000000 OLED_DrawPixel
+C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s:1044   .text.OLED_DrawPixel:00000044 $d
+C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s:1049   .text.OLED_DrawHLine:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s:1055   .text.OLED_DrawHLine:00000000 OLED_DrawHLine
+C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s:1112   .text.OLED_DrawVLine:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s:1118   .text.OLED_DrawVLine:00000000 OLED_DrawVLine
+C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s:1175   .text.OLED_DrawRect:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s:1181   .text.OLED_DrawRect:00000000 OLED_DrawRect
+C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s:1258   .text.OLED_FillRect:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s:1264   .text.OLED_FillRect:00000000 OLED_FillRect
+C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s:1325   .text.OLED_DrawChar:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s:1331   .text.OLED_DrawChar:00000000 OLED_DrawChar
+C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s:1482   .text.OLED_DrawChar:00000088 $d
+C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s:1745   .rodata.s_font5x7:00000000 s_font5x7
+C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s:1487   .text.OLED_DrawString:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s:1493   .text.OLED_DrawString:00000000 OLED_DrawString
+C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s:1553   .text.OLED_DrawStringScaled:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s:1559   .text.OLED_DrawStringScaled:00000000 OLED_DrawStringScaled
+C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s:1737   .text.OLED_DrawStringScaled:0000009c $d
+C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s:1742   .rodata.s_font5x7:00000000 $d
+C:\Users\Rephon\AppData\Local\Temp\ccFpwOEL.s:1842   .bss.s_framebuffer:00000000 $d
+
+UNDEFINED SYMBOLS
+HAL_GPIO_WritePin
+HAL_GPIO_ReadPin
+memset
+HAL_Delay

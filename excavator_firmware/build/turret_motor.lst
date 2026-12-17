@@ -1,0 +1,391 @@
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\cczEDVov.s 			page 1
+
+
+   1              		.cpu cortex-m3
+   2              		.arch armv7-m
+   3              		.fpu softvfp
+   4              		.eabi_attribute 20, 1
+   5              		.eabi_attribute 21, 1
+   6              		.eabi_attribute 23, 3
+   7              		.eabi_attribute 24, 1
+   8              		.eabi_attribute 25, 1
+   9              		.eabi_attribute 26, 1
+  10              		.eabi_attribute 30, 1
+  11              		.eabi_attribute 34, 1
+  12              		.eabi_attribute 18, 4
+  13              		.file	"turret_motor.c"
+  14              		.text
+  15              	.Ltext0:
+  16              		.cfi_sections	.debug_frame
+  17              		.file 1 "Modules/turret_motor.c"
+  18              		.section	.text.TurretMotor_Init,"ax",%progbits
+  19              		.align	1
+  20              		.global	TurretMotor_Init
+  21              		.syntax unified
+  22              		.thumb
+  23              		.thumb_func
+  25              	TurretMotor_Init:
+  26              	.LFB65:
+   1:Modules/turret_motor.c **** /**
+   2:Modules/turret_motor.c ****  ******************************************************************************
+   3:Modules/turret_motor.c ****  * @file    turret_motor.c
+   4:Modules/turret_motor.c ****  * @brief   挖掘机云台旋转电机驱动实现（12V N20 + 双齿轮反向补偿）
+   5:Modules/turret_motor.c ****  ******************************************************************************
+   6:Modules/turret_motor.c ****  */
+   7:Modules/turret_motor.c **** 
+   8:Modules/turret_motor.c **** #include "turret_motor.h"
+   9:Modules/turret_motor.c **** #include "tb6612_channel.h"
+  10:Modules/turret_motor.c **** #include "tim.h"
+  11:Modules/turret_motor.c **** #include "main.h"
+  12:Modules/turret_motor.c **** 
+  13:Modules/turret_motor.c **** /* 云台 N20 电机对应的底层 TB6612 通道实例 */
+  14:Modules/turret_motor.c **** static TB6612_Channel_t s_turret_motor = {
+  15:Modules/turret_motor.c ****     .htim          = &htim3,
+  16:Modules/turret_motor.c ****     .tim_channel   = TIM_CHANNEL_3,     /* PB0 -> TIM3_CH3 */
+  17:Modules/turret_motor.c ****     .in1_port      = TURRET_IN1_GPIO_Port,
+  18:Modules/turret_motor.c ****     .in1_pin       = TURRET_IN1_Pin,    /* PC4 */
+  19:Modules/turret_motor.c ****     .in2_port      = TURRET_IN2_GPIO_Port,
+  20:Modules/turret_motor.c ****     .in2_pin       = TURRET_IN2_Pin,    /* PC5 */
+  21:Modules/turret_motor.c ****     /* 双齿轮啮合导致电机转向与云台转向相反，因此 invert_dir 默认为 true */
+  22:Modules/turret_motor.c ****     .invert_dir    = (TURRET_GEAR_INVERT != 0),
+  23:Modules/turret_motor.c ****     .current_speed = 0
+  24:Modules/turret_motor.c **** };
+  25:Modules/turret_motor.c **** 
+  26:Modules/turret_motor.c **** void TurretMotor_Init(void)
+  27:Modules/turret_motor.c **** {
+  27              		.loc 1 27 1 view -0
+  28              		.cfi_startproc
+  29              		@ args = 0, pretend = 0, frame = 0
+  30              		@ frame_needed = 0, uses_anonymous_args = 0
+  31 0000 08B5     		push	{r3, lr}
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\cczEDVov.s 			page 2
+
+
+  32              	.LCFI0:
+  33              		.cfi_def_cfa_offset 8
+  34              		.cfi_offset 3, -8
+  35              		.cfi_offset 14, -4
+  28:Modules/turret_motor.c ****     TB6612_Init(&s_turret_motor);
+  36              		.loc 1 28 5 view .LVU1
+  37 0002 0248     		ldr	r0, .L3
+  38 0004 FFF7FEFF 		bl	TB6612_Init
+  39              	.LVL0:
+  29:Modules/turret_motor.c **** }
+  40              		.loc 1 29 1 is_stmt 0 view .LVU2
+  41 0008 08BD     		pop	{r3, pc}
+  42              	.L4:
+  43 000a 00BF     		.align	2
+  44              	.L3:
+  45 000c 00000000 		.word	s_turret_motor
+  46              		.cfi_endproc
+  47              	.LFE65:
+  49              		.section	.text.TurretMotor_SetSpeed,"ax",%progbits
+  50              		.align	1
+  51              		.global	TurretMotor_SetSpeed
+  52              		.syntax unified
+  53              		.thumb
+  54              		.thumb_func
+  56              	TurretMotor_SetSpeed:
+  57              	.LVL1:
+  58              	.LFB66:
+  30:Modules/turret_motor.c **** 
+  31:Modules/turret_motor.c **** void TurretMotor_SetSpeed(int16_t turret_speed)
+  32:Modules/turret_motor.c **** {
+  59              		.loc 1 32 1 is_stmt 1 view -0
+  60              		.cfi_startproc
+  61              		@ args = 0, pretend = 0, frame = 0
+  62              		@ frame_needed = 0, uses_anonymous_args = 0
+  63              		.loc 1 32 1 is_stmt 0 view .LVU4
+  64 0000 08B5     		push	{r3, lr}
+  65              	.LCFI1:
+  66              		.cfi_def_cfa_offset 8
+  67              		.cfi_offset 3, -8
+  68              		.cfi_offset 14, -4
+  69 0002 0146     		mov	r1, r0
+  33:Modules/turret_motor.c ****     /*
+  34:Modules/turret_motor.c ****      * TB6612_SetSpeed 内部会自动根据 invert_dir 取反电机输出方向，
+  35:Modules/turret_motor.c ****      * 所以这里直接传入“云台视角”的速度值即可。
+  36:Modules/turret_motor.c ****      */
+  37:Modules/turret_motor.c ****     TB6612_SetSpeed(&s_turret_motor, turret_speed);
+  70              		.loc 1 37 5 is_stmt 1 view .LVU5
+  71 0004 0148     		ldr	r0, .L7
+  72              	.LVL2:
+  73              		.loc 1 37 5 is_stmt 0 view .LVU6
+  74 0006 FFF7FEFF 		bl	TB6612_SetSpeed
+  75              	.LVL3:
+  38:Modules/turret_motor.c **** }
+  76              		.loc 1 38 1 view .LVU7
+  77 000a 08BD     		pop	{r3, pc}
+  78              	.L8:
+  79              		.align	2
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\cczEDVov.s 			page 3
+
+
+  80              	.L7:
+  81 000c 00000000 		.word	s_turret_motor
+  82              		.cfi_endproc
+  83              	.LFE66:
+  85              		.section	.text.TurretMotor_RotateCW,"ax",%progbits
+  86              		.align	1
+  87              		.global	TurretMotor_RotateCW
+  88              		.syntax unified
+  89              		.thumb
+  90              		.thumb_func
+  92              	TurretMotor_RotateCW:
+  93              	.LVL4:
+  94              	.LFB67:
+  39:Modules/turret_motor.c **** 
+  40:Modules/turret_motor.c **** void TurretMotor_RotateCW(uint16_t speed)
+  41:Modules/turret_motor.c **** {
+  95              		.loc 1 41 1 is_stmt 1 view -0
+  96              		.cfi_startproc
+  97              		@ args = 0, pretend = 0, frame = 0
+  98              		@ frame_needed = 0, uses_anonymous_args = 0
+  99              		.loc 1 41 1 is_stmt 0 view .LVU9
+ 100 0000 08B5     		push	{r3, lr}
+ 101              	.LCFI2:
+ 102              		.cfi_def_cfa_offset 8
+ 103              		.cfi_offset 3, -8
+ 104              		.cfi_offset 14, -4
+  42:Modules/turret_motor.c ****     if (speed > TB6612_SPEED_MAX)
+ 105              		.loc 1 42 5 is_stmt 1 view .LVU10
+ 106              		.loc 1 42 8 is_stmt 0 view .LVU11
+ 107 0002 B0F57A7F 		cmp	r0, #1000
+ 108 0006 01D9     		bls	.L10
+  43:Modules/turret_motor.c ****     {
+  44:Modules/turret_motor.c ****         speed = TB6612_SPEED_MAX;
+ 109              		.loc 1 44 15 view .LVU12
+ 110 0008 4FF47A70 		mov	r0, #1000
+ 111              	.LVL5:
+ 112              	.L10:
+  45:Modules/turret_motor.c ****     }
+  46:Modules/turret_motor.c ****     TurretMotor_SetSpeed((int16_t)speed);
+ 113              		.loc 1 46 5 is_stmt 1 view .LVU13
+ 114 000c 00B2     		sxth	r0, r0
+ 115              		.loc 1 46 5 is_stmt 0 view .LVU14
+ 116 000e FFF7FEFF 		bl	TurretMotor_SetSpeed
+ 117              	.LVL6:
+  47:Modules/turret_motor.c **** }
+ 118              		.loc 1 47 1 view .LVU15
+ 119 0012 08BD     		pop	{r3, pc}
+ 120              		.cfi_endproc
+ 121              	.LFE67:
+ 123              		.section	.text.TurretMotor_RotateCCW,"ax",%progbits
+ 124              		.align	1
+ 125              		.global	TurretMotor_RotateCCW
+ 126              		.syntax unified
+ 127              		.thumb
+ 128              		.thumb_func
+ 130              	TurretMotor_RotateCCW:
+ 131              	.LVL7:
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\cczEDVov.s 			page 4
+
+
+ 132              	.LFB68:
+  48:Modules/turret_motor.c **** 
+  49:Modules/turret_motor.c **** void TurretMotor_RotateCCW(uint16_t speed)
+  50:Modules/turret_motor.c **** {
+ 133              		.loc 1 50 1 is_stmt 1 view -0
+ 134              		.cfi_startproc
+ 135              		@ args = 0, pretend = 0, frame = 0
+ 136              		@ frame_needed = 0, uses_anonymous_args = 0
+ 137              		.loc 1 50 1 is_stmt 0 view .LVU17
+ 138 0000 08B5     		push	{r3, lr}
+ 139              	.LCFI3:
+ 140              		.cfi_def_cfa_offset 8
+ 141              		.cfi_offset 3, -8
+ 142              		.cfi_offset 14, -4
+  51:Modules/turret_motor.c ****     if (speed > TB6612_SPEED_MAX)
+ 143              		.loc 1 51 5 is_stmt 1 view .LVU18
+ 144              		.loc 1 51 8 is_stmt 0 view .LVU19
+ 145 0002 B0F57A7F 		cmp	r0, #1000
+ 146 0006 01D9     		bls	.L14
+  52:Modules/turret_motor.c ****     {
+  53:Modules/turret_motor.c ****         speed = TB6612_SPEED_MAX;
+ 147              		.loc 1 53 15 view .LVU20
+ 148 0008 4FF47A70 		mov	r0, #1000
+ 149              	.LVL8:
+ 150              	.L14:
+  54:Modules/turret_motor.c ****     }
+  55:Modules/turret_motor.c ****     TurretMotor_SetSpeed((int16_t)(-(int16_t)speed));
+ 151              		.loc 1 55 5 is_stmt 1 view .LVU21
+ 152 000c 4042     		rsbs	r0, r0, #0
+ 153              	.LVL9:
+ 154              		.loc 1 55 5 is_stmt 0 view .LVU22
+ 155 000e 00B2     		sxth	r0, r0
+ 156              	.LVL10:
+ 157              		.loc 1 55 5 view .LVU23
+ 158 0010 FFF7FEFF 		bl	TurretMotor_SetSpeed
+ 159              	.LVL11:
+  56:Modules/turret_motor.c **** }
+ 160              		.loc 1 56 1 view .LVU24
+ 161 0014 08BD     		pop	{r3, pc}
+ 162              		.cfi_endproc
+ 163              	.LFE68:
+ 165              		.section	.text.TurretMotor_Stop,"ax",%progbits
+ 166              		.align	1
+ 167              		.global	TurretMotor_Stop
+ 168              		.syntax unified
+ 169              		.thumb
+ 170              		.thumb_func
+ 172              	TurretMotor_Stop:
+ 173              	.LFB69:
+  57:Modules/turret_motor.c **** 
+  58:Modules/turret_motor.c **** void TurretMotor_Stop(void)
+  59:Modules/turret_motor.c **** {
+ 174              		.loc 1 59 1 is_stmt 1 view -0
+ 175              		.cfi_startproc
+ 176              		@ args = 0, pretend = 0, frame = 0
+ 177              		@ frame_needed = 0, uses_anonymous_args = 0
+ 178 0000 08B5     		push	{r3, lr}
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\cczEDVov.s 			page 5
+
+
+ 179              	.LCFI4:
+ 180              		.cfi_def_cfa_offset 8
+ 181              		.cfi_offset 3, -8
+ 182              		.cfi_offset 14, -4
+  60:Modules/turret_motor.c ****     TB6612_Stop(&s_turret_motor);
+ 183              		.loc 1 60 5 view .LVU26
+ 184 0002 0248     		ldr	r0, .L19
+ 185 0004 FFF7FEFF 		bl	TB6612_Stop
+ 186              	.LVL12:
+  61:Modules/turret_motor.c **** }
+ 187              		.loc 1 61 1 is_stmt 0 view .LVU27
+ 188 0008 08BD     		pop	{r3, pc}
+ 189              	.L20:
+ 190 000a 00BF     		.align	2
+ 191              	.L19:
+ 192 000c 00000000 		.word	s_turret_motor
+ 193              		.cfi_endproc
+ 194              	.LFE69:
+ 196              		.section	.text.TurretMotor_Brake,"ax",%progbits
+ 197              		.align	1
+ 198              		.global	TurretMotor_Brake
+ 199              		.syntax unified
+ 200              		.thumb
+ 201              		.thumb_func
+ 203              	TurretMotor_Brake:
+ 204              	.LFB70:
+  62:Modules/turret_motor.c **** 
+  63:Modules/turret_motor.c **** void TurretMotor_Brake(void)
+  64:Modules/turret_motor.c **** {
+ 205              		.loc 1 64 1 is_stmt 1 view -0
+ 206              		.cfi_startproc
+ 207              		@ args = 0, pretend = 0, frame = 0
+ 208              		@ frame_needed = 0, uses_anonymous_args = 0
+ 209 0000 08B5     		push	{r3, lr}
+ 210              	.LCFI5:
+ 211              		.cfi_def_cfa_offset 8
+ 212              		.cfi_offset 3, -8
+ 213              		.cfi_offset 14, -4
+  65:Modules/turret_motor.c ****     TB6612_Brake(&s_turret_motor);
+ 214              		.loc 1 65 5 view .LVU29
+ 215 0002 0248     		ldr	r0, .L23
+ 216 0004 FFF7FEFF 		bl	TB6612_Brake
+ 217              	.LVL13:
+  66:Modules/turret_motor.c **** }
+ 218              		.loc 1 66 1 is_stmt 0 view .LVU30
+ 219 0008 08BD     		pop	{r3, pc}
+ 220              	.L24:
+ 221 000a 00BF     		.align	2
+ 222              	.L23:
+ 223 000c 00000000 		.word	s_turret_motor
+ 224              		.cfi_endproc
+ 225              	.LFE70:
+ 227              		.section	.text.TurretMotor_GetSpeed,"ax",%progbits
+ 228              		.align	1
+ 229              		.global	TurretMotor_GetSpeed
+ 230              		.syntax unified
+ 231              		.thumb
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\cczEDVov.s 			page 6
+
+
+ 232              		.thumb_func
+ 234              	TurretMotor_GetSpeed:
+ 235              	.LFB71:
+  67:Modules/turret_motor.c **** 
+  68:Modules/turret_motor.c **** int16_t TurretMotor_GetSpeed(void)
+  69:Modules/turret_motor.c **** {
+ 236              		.loc 1 69 1 is_stmt 1 view -0
+ 237              		.cfi_startproc
+ 238              		@ args = 0, pretend = 0, frame = 0
+ 239              		@ frame_needed = 0, uses_anonymous_args = 0
+ 240 0000 08B5     		push	{r3, lr}
+ 241              	.LCFI6:
+ 242              		.cfi_def_cfa_offset 8
+ 243              		.cfi_offset 3, -8
+ 244              		.cfi_offset 14, -4
+  70:Modules/turret_motor.c ****     return TB6612_GetSpeed(&s_turret_motor);
+ 245              		.loc 1 70 5 view .LVU32
+ 246              		.loc 1 70 12 is_stmt 0 view .LVU33
+ 247 0002 0248     		ldr	r0, .L27
+ 248 0004 FFF7FEFF 		bl	TB6612_GetSpeed
+ 249              	.LVL14:
+  71:Modules/turret_motor.c **** }
+ 250              		.loc 1 71 1 view .LVU34
+ 251 0008 08BD     		pop	{r3, pc}
+ 252              	.L28:
+ 253 000a 00BF     		.align	2
+ 254              	.L27:
+ 255 000c 00000000 		.word	s_turret_motor
+ 256              		.cfi_endproc
+ 257              	.LFE71:
+ 259              		.section	.data.s_turret_motor,"aw"
+ 260              		.align	2
+ 263              	s_turret_motor:
+ 264 0000 00000000 		.word	htim3
+ 265 0004 08000000 		.word	8
+ 266 0008 00100140 		.word	1073811456
+ 267 000c 1000     		.short	16
+ 268 000e 0000     		.space	2
+ 269 0010 00100140 		.word	1073811456
+ 270 0014 2000     		.short	32
+ 271 0016 01       		.byte	1
+ 272 0017 00       		.space	1
+ 273 0018 0000     		.short	0
+ 274 001a 0000     		.space	2
+ 275              		.text
+ 276              	.Letext0:
+ 277              		.file 2 "E:\\STM32\\STM32CubeIDE_1.19.0\\STM32CubeIDE\\plugins\\com.st.stm32cube.ide.mcu.externalt
+ 278              		.file 3 "E:\\STM32\\STM32CubeIDE_1.19.0\\STM32CubeIDE\\plugins\\com.st.stm32cube.ide.mcu.externalt
+ 279              		.file 4 "Drivers/CMSIS/Device/ST/STM32F1xx/Include/stm32f103xe.h"
+ 280              		.file 5 "Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_def.h"
+ 281              		.file 6 "Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_dma.h"
+ 282              		.file 7 "Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_tim.h"
+ 283              		.file 8 "Modules/tb6612_channel.h"
+ 284              		.file 9 "Inc/tim.h"
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\cczEDVov.s 			page 7
+
+
+DEFINED SYMBOLS
+                            *ABS*:00000000 turret_motor.c
+C:\Users\Rephon\AppData\Local\Temp\cczEDVov.s:19     .text.TurretMotor_Init:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\cczEDVov.s:25     .text.TurretMotor_Init:00000000 TurretMotor_Init
+C:\Users\Rephon\AppData\Local\Temp\cczEDVov.s:45     .text.TurretMotor_Init:0000000c $d
+C:\Users\Rephon\AppData\Local\Temp\cczEDVov.s:263    .data.s_turret_motor:00000000 s_turret_motor
+C:\Users\Rephon\AppData\Local\Temp\cczEDVov.s:50     .text.TurretMotor_SetSpeed:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\cczEDVov.s:56     .text.TurretMotor_SetSpeed:00000000 TurretMotor_SetSpeed
+C:\Users\Rephon\AppData\Local\Temp\cczEDVov.s:81     .text.TurretMotor_SetSpeed:0000000c $d
+C:\Users\Rephon\AppData\Local\Temp\cczEDVov.s:86     .text.TurretMotor_RotateCW:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\cczEDVov.s:92     .text.TurretMotor_RotateCW:00000000 TurretMotor_RotateCW
+C:\Users\Rephon\AppData\Local\Temp\cczEDVov.s:124    .text.TurretMotor_RotateCCW:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\cczEDVov.s:130    .text.TurretMotor_RotateCCW:00000000 TurretMotor_RotateCCW
+C:\Users\Rephon\AppData\Local\Temp\cczEDVov.s:166    .text.TurretMotor_Stop:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\cczEDVov.s:172    .text.TurretMotor_Stop:00000000 TurretMotor_Stop
+C:\Users\Rephon\AppData\Local\Temp\cczEDVov.s:192    .text.TurretMotor_Stop:0000000c $d
+C:\Users\Rephon\AppData\Local\Temp\cczEDVov.s:197    .text.TurretMotor_Brake:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\cczEDVov.s:203    .text.TurretMotor_Brake:00000000 TurretMotor_Brake
+C:\Users\Rephon\AppData\Local\Temp\cczEDVov.s:223    .text.TurretMotor_Brake:0000000c $d
+C:\Users\Rephon\AppData\Local\Temp\cczEDVov.s:228    .text.TurretMotor_GetSpeed:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\cczEDVov.s:234    .text.TurretMotor_GetSpeed:00000000 TurretMotor_GetSpeed
+C:\Users\Rephon\AppData\Local\Temp\cczEDVov.s:255    .text.TurretMotor_GetSpeed:0000000c $d
+C:\Users\Rephon\AppData\Local\Temp\cczEDVov.s:260    .data.s_turret_motor:00000000 $d
+
+UNDEFINED SYMBOLS
+TB6612_Init
+TB6612_SetSpeed
+TB6612_Stop
+TB6612_Brake
+TB6612_GetSpeed
+htim3

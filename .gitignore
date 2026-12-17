@@ -1,0 +1,7 @@
+﻿# 固件构建产物与工作区
+firmware/.workspace/
+firmware/.ws_*/
+firmware/*/Debug/
+firmware/*/Release/
+firmware/ExcavatorCtrl_C8T6/Common/
+firmware/ExcavatorCtrl_VET6/Common/

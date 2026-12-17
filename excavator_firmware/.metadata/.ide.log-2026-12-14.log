@@ -1,0 +1,401 @@
+2026-12-14 20:48:04,499 [INFO] Activator:176 - 
+
+
+2026-12-14 20:48:04,501 [INFO] Activator:177 - !SESSION log4j initialized
+2026-12-14 20:48:06,189 [INFO] LogOutputStream:77 - [STDOUT_REDIRECT] 
+2026-12-14 20:48:07,521 [INFO] ApplicationProperties:184 - Using Application install path: E:\STM32\STM32CubeIDE_1.19.0\STM32CubeIDE\plugins\com.st.stm32cube.common.mx_6.15.0.202507011659
+2026-12-14 20:48:07,535 [INFO] DbMcusXml:78 - Set database path to: E:\STM32\STM32CubeIDE_1.19.0\STM32CubeIDE\plugins\com.st.stm32cube.common.mx_6.15.0.202507011659\\db\/mcu/
+2026-12-14 20:48:07,535 [INFO] ApiDb:274 - Set plugin database path to: E:\STM32\STM32CubeIDE_1.19.0\STM32CubeIDE\plugins\com.st.stm32cube.common.mx_6.15.0.202507011659\\db\/plugins/boardmanager/
+2026-12-14 20:48:07,535 [WARN] ApiDb:259 - Overriding images path with different value:  => E:\STM32\STM32CubeIDE_1.19.0\STM32CubeIDE\plugins\com.st.stm32cube.common.mx_6.15.0.202507011659\\db\/plugins/mcufinder/images/
+2026-12-14 20:48:07,539 [INFO] ApiDb:250 - Set database path to: C:\Users\Rephon\.stmcufinder\plugins\mcufinder//mcu/
+2026-12-14 20:48:07,541 [INFO] DbMcusAds:125 - Set database path to: C:\Users\Rephon\.stmcufinder\plugins\mcufinder//mcu/
+2026-12-14 20:48:07,542 [INFO] CrossReferenceDbSqlite:203 - Set database path to: C:\Users\Rephon\.stmcufinder\plugins\mcufinder//mcu/cs/
+2026-12-14 20:48:07,636 [INFO] RulesReader:64 - Compatibility file has been processed (317 Rules)
+2026-12-14 20:48:07,693 [INFO] DbMcusXml:78 - Set database path to: E:\STM32\STM32CubeIDE_1.19.0\STM32CubeIDE\plugins\com.st.stm32cube.common.mx_6.15.0.202507011659\\db\/mcu/
+2026-12-14 20:48:07,693 [INFO] ApiDb:274 - Set plugin database path to: E:\STM32\STM32CubeIDE_1.19.0\STM32CubeIDE\plugins\com.st.stm32cube.common.mx_6.15.0.202507011659\\db\/plugins/boardmanager/
+2026-12-14 20:48:07,693 [INFO] ApiDb:261 - Set plugin images path to: E:\STM32\STM32CubeIDE_1.19.0\STM32CubeIDE\plugins\com.st.stm32cube.common.mx_6.15.0.202507011659\\db\/plugins/mcufinder/images/
+2026-12-14 20:48:07,693 [WARN] DbFile:41 - Overriding database path with different value: C:\Users\Rephon\.stmcufinder\plugins\mcufinder/ => C:\Users\Rephon\.stmcufinder\plugins\mcufinder
+2026-12-14 20:48:07,693 [INFO] ApiDb:250 - Set database path to: C:\Users\Rephon\.stmcufinder\plugins\mcufinder//mcu/
+2026-12-14 20:48:07,693 [WARN] DbFile:41 - Overriding database path with different value: C:\Users\Rephon\.stmcufinder\plugins\mcufinder/ => C:\Users\Rephon\.stmcufinder\plugins\mcufinder
+2026-12-14 20:48:07,693 [INFO] DbMcusAds:125 - Set database path to: C:\Users\Rephon\.stmcufinder\plugins\mcufinder//mcu/
+2026-12-14 20:48:07,693 [WARN] DbFile:41 - Overriding database path with different value: C:\Users\Rephon\.stmcufinder\plugins\mcufinder/ => C:\Users\Rephon\.stmcufinder\plugins\mcufinder
+2026-12-14 20:48:07,693 [WARN] DbFile:41 - Overriding database path with different value: C:\Users\Rephon\.stmcufinder\plugins\mcufinder/ => C:\Users\Rephon\.stmcufinder\plugins\mcufinder
+2026-12-14 20:48:07,693 [INFO] CrossReferenceDbSqlite:203 - Set database path to: C:\Users\Rephon\.stmcufinder\plugins\mcufinder//mcu/cs/
+2026-12-14 20:48:07,745 [INFO] MainPanel:274 - HeapMemory: 268435456
+2026-12-14 20:48:07,807 [INFO] DbMcusXml:78 - Set database path to: E:\STM32\STM32CubeIDE_1.19.0\STM32CubeIDE\plugins\com.st.stm32cube.common.mx_6.15.0.202507011659\\db\/mcu/
+2026-12-14 20:48:07,807 [INFO] ApiDb:274 - Set plugin database path to: E:\STM32\STM32CubeIDE_1.19.0\STM32CubeIDE\plugins\com.st.stm32cube.common.mx_6.15.0.202507011659\\db\/plugins/boardmanager/
+2026-12-14 20:48:07,807 [INFO] ApiDb:261 - Set plugin images path to: E:\STM32\STM32CubeIDE_1.19.0\STM32CubeIDE\plugins\com.st.stm32cube.common.mx_6.15.0.202507011659\\db\/plugins/mcufinder/images/
+2026-12-14 20:48:07,807 [WARN] DbFile:41 - Overriding database path with different value: C:\Users\Rephon\.stmcufinder\plugins\mcufinder/ => C:\Users\Rephon\.stmcufinder\plugins\mcufinder
+2026-12-14 20:48:07,807 [INFO] ApiDb:250 - Set database path to: C:\Users\Rephon\.stmcufinder\plugins\mcufinder//mcu/
+2026-12-14 20:48:07,807 [WARN] DbFile:41 - Overriding database path with different value: C:\Users\Rephon\.stmcufinder\plugins\mcufinder/ => C:\Users\Rephon\.stmcufinder\plugins\mcufinder
+2026-12-14 20:48:07,807 [INFO] DbMcusAds:125 - Set database path to: C:\Users\Rephon\.stmcufinder\plugins\mcufinder//mcu/
+2026-12-14 20:48:07,807 [WARN] DbFile:41 - Overriding database path with different value: C:\Users\Rephon\.stmcufinder\plugins\mcufinder/ => C:\Users\Rephon\.stmcufinder\plugins\mcufinder
+2026-12-14 20:48:07,807 [WARN] DbFile:41 - Overriding database path with different value: C:\Users\Rephon\.stmcufinder\plugins\mcufinder/ => C:\Users\Rephon\.stmcufinder\plugins\mcufinder
+2026-12-14 20:48:07,807 [INFO] CrossReferenceDbSqlite:203 - Set database path to: C:\Users\Rephon\.stmcufinder\plugins\mcufinder//mcu/cs/
+2026-12-14 20:48:07,821 [INFO] ApplicationProperties:184 - Using Application install path: E:\STM32\STM32CubeIDE_1.19.0\STM32CubeIDE\plugins\com.st.stm32cube.common.mx_6.15.0.202507011659
+2026-12-14 20:48:07,821 [INFO] PluginManage:196 - Search for loadable plugins [exclusion list=, ]
+2026-12-14 20:48:07,823 [INFO] PluginManage:310 - Check plugin analytics
+2026-12-14 20:48:07,975 [INFO] AnalyticsPlugin:253 - Accepted Software Licenses: 
+2026-12-14 20:48:07,977 [INFO] AnalyticsPlugin:255 - Accepted CMSIS Pack Licenses: 
+2026-12-14 20:48:07,977 [INFO] AnalyticsPlugin:257 - Accepted Firmware Licenses: 
+2026-12-14 20:48:07,978 [INFO] PluginManage:359 - Loaded plugin analytics (category:tool,tabindex:-1)
+2026-12-14 20:48:07,978 [INFO] PluginManage:310 - Check plugin cadmodel
+2026-12-14 20:48:07,982 [INFO] CADModel:105 - Init CAD model plugin
+2026-12-14 20:48:07,982 [INFO] PluginManage:359 - Loaded plugin cadmodel (category:power,tabindex:5)
+2026-12-14 20:48:07,982 [INFO] PluginManage:310 - Check plugin clock
+2026-12-14 20:48:07,999 [INFO] PluginManage:359 - Loaded plugin clock (category:base,tabindex:2)
+2026-12-14 20:48:07,999 [INFO] PluginManage:310 - Check plugin ddr
+2026-12-14 20:48:08,002 [INFO] PluginManage:359 - Loaded plugin ddr (category:tool,tabindex:6)
+2026-12-14 20:48:08,002 [INFO] PluginManage:310 - Check plugin filemanager
+2026-12-14 20:48:08,144 [INFO] PluginManage:359 - Loaded plugin filemanager (category:base,tabindex:10)
+2026-12-14 20:48:08,144 [INFO] PluginManage:310 - Check plugin ipmanager
+2026-12-14 20:48:08,150 [INFO] PluginManage:359 - Loaded plugin ipmanager (category:base,tabindex:5)
+2026-12-14 20:48:08,150 [INFO] PluginManage:310 - Check plugin lpbam
+2026-12-14 20:48:08,155 [INFO] PluginManage:359 - Loaded plugin lpbam (category:base,tabindex:0)
+2026-12-14 20:48:08,157 [INFO] PluginManage:310 - Check plugin memorymap
+2026-12-14 20:48:08,166 [INFO] PluginManage:359 - Loaded plugin memorymap (category:base,tabindex:4)
+2026-12-14 20:48:08,166 [INFO] PluginManage:310 - Check plugin pinoutandconfiguration
+2026-12-14 20:48:08,170 [INFO] PluginManage:359 - Loaded plugin pinoutandconfiguration (category:base,tabindex:1)
+2026-12-14 20:48:08,170 [INFO] PluginManage:310 - Check plugin pinoutconfig
+2026-12-14 20:48:08,228 [WARN] SupportedApi:132 - Cannot load RTOS API schema: s4s-elt-must-match.1: The content of 'definitions' must match (annotation?, (simpleType | complexType)?, (unique | key | keyref)*)). A problem was found starting at: attribute.
+2026-12-14 20:48:08,322 [INFO] PluginManage:359 - Loaded plugin pinoutconfig (category:base,tabindex:0)
+2026-12-14 20:48:08,322 [INFO] PluginManage:310 - Check plugin power
+2026-12-14 20:48:08,327 [INFO] PluginManage:359 - Loaded plugin power (category:power,tabindex:4)
+2026-12-14 20:48:08,327 [INFO] PluginManage:310 - Check plugin projectmanager
+2026-12-14 20:48:08,339 [INFO] PluginManage:359 - Loaded plugin projectmanager (category:projectmanager,tabindex:4)
+2026-12-14 20:48:08,339 [INFO] PluginManage:310 - Check plugin rif
+2026-12-14 20:48:08,345 [INFO] PluginManage:359 - Loaded plugin rif (category:base,tabindex:3)
+2026-12-14 20:48:08,345 [INFO] PluginManage:310 - Check plugin thirdparty
+2026-12-14 20:48:08,428 [INFO] PluginManage:359 - Loaded plugin thirdparty (category:base,tabindex:-1)
+2026-12-14 20:48:08,428 [INFO] PluginManage:310 - Check plugin tools
+2026-12-14 20:48:08,428 [WARN] IntegrityCheckThread:84 - waiting for thirdparty lock release [integrity check]
+2026-12-14 20:48:08,428 [INFO] IntegrityCheckThread:86 - entering critical section [integrity check]
+2026-12-14 20:48:08,428 [INFO] ThirdPartyUpdaterWithRetryManager:70 - Updater plugin not ready yet. [1/15]
+2026-12-14 20:48:08,429 [INFO] PluginManage:359 - Loaded plugin tools (category:base,tabindex:7)
+2026-12-14 20:48:08,429 [INFO] PluginManage:310 - Check plugin tutovideos
+2026-12-14 20:48:08,564 [INFO] PluginManage:359 - Loaded plugin tutovideos (category:base,tabindex:-1)
+2026-12-14 20:48:08,564 [INFO] PluginManage:310 - Check plugin updater
+2026-12-14 20:48:08,579 [INFO] PluginManage:359 - Loaded plugin updater (category:base,tabindex:12)
+2026-12-14 20:48:08,579 [INFO] PluginManage:310 - Check plugin userauth
+2026-12-14 20:48:08,582 [INFO] UserAuth:118 - Init User Auth plugin
+2026-12-14 20:48:08,582 [INFO] PluginManage:359 - Loaded plugin userauth (category:base,tabindex:14)
+2026-12-14 20:48:08,582 [INFO] PluginManage:283 - PluginManage : Loaded plugins [18]
+2026-12-14 20:48:08,731 [INFO] PinOutPanel:1589 - setPackage(No Configuration,No Configuration)
+2026-12-14 20:48:08,793 [INFO] CADModel:165 - CPN selected for project level
+2026-12-14 20:48:08,793 [INFO] CADModel:114 - Register for checkConnection events
+2026-12-14 20:48:08,801 [INFO] IPUIPlugin:80 - create IPUIPlugin
+2026-12-14 20:48:08,803 [INFO] PluginManager:220 - loadIPPluginJar : add adc
+2026-12-14 20:48:08,803 [INFO] IPUIPlugin:80 - create IPUIPlugin
+2026-12-14 20:48:08,803 [INFO] PluginManager:220 - loadIPPluginJar : add aes
+2026-12-14 20:48:08,804 [INFO] IPUIPlugin:80 - create IPUIPlugin
+2026-12-14 20:48:08,804 [INFO] PluginManager:220 - loadIPPluginJar : add can
+2026-12-14 20:48:08,806 [INFO] IPUIPlugin:80 - create IPUIPlugin
+2026-12-14 20:48:08,806 [INFO] PluginManager:220 - loadIPPluginJar : add comp
+2026-12-14 20:48:08,807 [INFO] IPUIPlugin:80 - create IPUIPlugin
+2026-12-14 20:48:08,807 [INFO] PluginManager:220 - loadIPPluginJar : add cryp
+2026-12-14 20:48:08,807 [INFO] IPUIPlugin:80 - create IPUIPlugin
+2026-12-14 20:48:08,809 [INFO] PluginManager:220 - loadIPPluginJar : add ddr_ctrl_phy
+2026-12-14 20:48:08,809 [INFO] IPUIPlugin:80 - create IPUIPlugin
+2026-12-14 20:48:08,809 [INFO] PluginManager:220 - loadIPPluginJar : add dfsdm
+2026-12-14 20:48:08,812 [INFO] IPUIPlugin:80 - create IPUIPlugin
+2026-12-14 20:48:08,813 [INFO] PluginManager:220 - loadIPPluginJar : add dma
+2026-12-14 20:48:08,815 [INFO] IPUIPlugin:80 - create IPUIPlugin
+2026-12-14 20:48:08,815 [INFO] PluginManager:220 - loadIPPluginJar : add dma3
+2026-12-14 20:48:08,816 [INFO] IPUIPlugin:80 - create IPUIPlugin
+2026-12-14 20:48:08,816 [INFO] PluginManager:220 - loadIPPluginJar : add extmemmanager
+2026-12-14 20:48:08,817 [INFO] IPUIPlugin:80 - create IPUIPlugin
+2026-12-14 20:48:08,817 [INFO] PluginManager:220 - loadIPPluginJar : add fatfs
+2026-12-14 20:48:08,819 [INFO] IPUIPlugin:80 - create IPUIPlugin
+2026-12-14 20:48:08,819 [INFO] PluginManager:220 - loadIPPluginJar : add fmc
+2026-12-14 20:48:08,821 [INFO] IPUIPlugin:80 - create IPUIPlugin
+2026-12-14 20:48:08,821 [INFO] PluginManager:220 - loadIPPluginJar : add freertos
+2026-12-14 20:48:08,823 [INFO] IPUIPlugin:80 - create IPUIPlugin
+2026-12-14 20:48:08,823 [INFO] PluginManager:220 - loadIPPluginJar : add genericplugin
+2026-12-14 20:48:08,823 [INFO] IPUIPlugin:80 - create IPUIPlugin
+2026-12-14 20:48:08,823 [INFO] PluginManager:220 - loadIPPluginJar : add gfxmmu
+2026-12-14 20:48:08,827 [INFO] IPUIPlugin:80 - create IPUIPlugin
+2026-12-14 20:48:08,827 [INFO] PluginManager:220 - loadIPPluginJar : add gic
+2026-12-14 20:48:08,829 [INFO] IPUIPlugin:80 - create IPUIPlugin
+2026-12-14 20:48:08,829 [INFO] PluginManager:220 - loadIPPluginJar : add gpio
+2026-12-14 20:48:08,830 [INFO] IPUIPlugin:80 - create IPUIPlugin
+2026-12-14 20:48:08,830 [INFO] PluginManager:220 - loadIPPluginJar : add gtzc
+2026-12-14 20:48:08,830 [INFO] IPUIPlugin:80 - create IPUIPlugin
+2026-12-14 20:48:08,830 [INFO] PluginManager:220 - loadIPPluginJar : add hash
+2026-12-14 20:48:08,832 [INFO] IPUIPlugin:80 - create IPUIPlugin
+2026-12-14 20:48:08,832 [INFO] PluginManager:220 - loadIPPluginJar : add i2c
+2026-12-14 20:48:08,833 [INFO] IPUIPlugin:80 - create IPUIPlugin
+2026-12-14 20:48:08,833 [INFO] PluginManager:220 - loadIPPluginJar : add i2s
+2026-12-14 20:48:08,835 [INFO] IPUIPlugin:80 - create IPUIPlugin
+2026-12-14 20:48:08,835 [INFO] PluginManager:220 - loadIPPluginJar : add i3c
+2026-12-14 20:48:08,836 [INFO] IPUIPlugin:80 - create IPUIPlugin
+2026-12-14 20:48:08,836 [INFO] PluginManager:220 - loadIPPluginJar : add ipddr
+2026-12-14 20:48:08,840 [INFO] IPUIPlugin:80 - create IPUIPlugin
+2026-12-14 20:48:08,840 [INFO] PluginManager:220 - loadIPPluginJar : add linkedlist
+2026-12-14 20:48:08,842 [INFO] IPUIPlugin:80 - create IPUIPlugin
+2026-12-14 20:48:08,842 [INFO] PluginManager:220 - loadIPPluginJar : add lorawan
+2026-12-14 20:48:08,843 [INFO] IPUIPlugin:80 - create IPUIPlugin
+2026-12-14 20:48:08,843 [INFO] PluginManager:220 - loadIPPluginJar : add ltdc
+2026-12-14 20:48:08,846 [INFO] IPUIPlugin:80 - create IPUIPlugin
+2026-12-14 20:48:08,846 [INFO] PluginManager:220 - loadIPPluginJar : add mdma
+2026-12-14 20:48:08,848 [INFO] IPUIPlugin:80 - create IPUIPlugin
+2026-12-14 20:48:08,848 [INFO] PluginManager:220 - loadIPPluginJar : add nvic
+2026-12-14 20:48:08,848 [INFO] IPUIPlugin:80 - create IPUIPlugin
+2026-12-14 20:48:08,848 [INFO] PluginManager:220 - loadIPPluginJar : add opamp
+2026-12-14 20:48:08,850 [INFO] IPUIPlugin:80 - create IPUIPlugin
+2026-12-14 20:48:08,850 [INFO] PluginManager:220 - loadIPPluginJar : add openamp
+2026-12-14 20:48:08,851 [INFO] IPUIPlugin:80 - create IPUIPlugin
+2026-12-14 20:48:08,851 [INFO] PluginManager:220 - loadIPPluginJar : add pdm2pcm
+2026-12-14 20:48:08,856 [INFO] IPUIPlugin:80 - create IPUIPlugin
+2026-12-14 20:48:08,857 [INFO] PluginManager:220 - loadIPPluginJar : add plateformsettings
+2026-12-14 20:48:08,858 [INFO] IPUIPlugin:80 - create IPUIPlugin
+2026-12-14 20:48:08,858 [INFO] PluginManager:220 - loadIPPluginJar : add quadspi
+2026-12-14 20:48:08,859 [INFO] IPUIPlugin:80 - create IPUIPlugin
+2026-12-14 20:48:08,859 [INFO] PluginManager:220 - loadIPPluginJar : add radio
+2026-12-14 20:48:08,860 [INFO] IPUIPlugin:80 - create IPUIPlugin
+2026-12-14 20:48:08,860 [INFO] PluginManager:220 - loadIPPluginJar : add resmgrutility
+2026-12-14 20:48:08,862 [INFO] IPUIPlugin:80 - create IPUIPlugin
+2026-12-14 20:48:08,863 [INFO] PluginManager:220 - loadIPPluginJar : add sai
+2026-12-14 20:48:08,863 [INFO] IPUIPlugin:80 - create IPUIPlugin
+2026-12-14 20:48:08,863 [INFO] PluginManager:220 - loadIPPluginJar : add spi
+2026-12-14 20:48:08,868 [INFO] IPUIPlugin:80 - create IPUIPlugin
+2026-12-14 20:48:08,868 [INFO] PluginManager:220 - loadIPPluginJar : add stm32_wpan
+2026-12-14 20:48:08,869 [INFO] IPUIPlugin:80 - create IPUIPlugin
+2026-12-14 20:48:08,869 [INFO] PluginManager:220 - loadIPPluginJar : add tim
+2026-12-14 20:48:08,870 [INFO] IPUIPlugin:80 - create IPUIPlugin
+2026-12-14 20:48:08,870 [INFO] PluginManager:220 - loadIPPluginJar : add touchsensing
+2026-12-14 20:48:08,872 [INFO] IPUIPlugin:80 - create IPUIPlugin
+2026-12-14 20:48:08,872 [INFO] PluginManager:220 - loadIPPluginJar : add tracer_emb
+2026-12-14 20:48:08,873 [INFO] IPUIPlugin:80 - create IPUIPlugin
+2026-12-14 20:48:08,873 [INFO] PluginManager:220 - loadIPPluginJar : add ts
+2026-12-14 20:48:08,873 [INFO] IPUIPlugin:80 - create IPUIPlugin
+2026-12-14 20:48:08,873 [INFO] PluginManager:220 - loadIPPluginJar : add tsc
+2026-12-14 20:48:08,875 [INFO] IPUIPlugin:80 - create IPUIPlugin
+2026-12-14 20:48:08,875 [INFO] PluginManager:220 - loadIPPluginJar : add ucpd
+2026-12-14 20:48:08,876 [INFO] IPUIPlugin:80 - create IPUIPlugin
+2026-12-14 20:48:08,876 [INFO] PluginManager:220 - loadIPPluginJar : add usart
+2026-12-14 20:48:08,878 [INFO] IPUIPlugin:80 - create IPUIPlugin
+2026-12-14 20:48:08,878 [INFO] PluginManager:220 - loadIPPluginJar : add usbx
+2026-12-14 20:48:08,995 [FATAL] Updater:351 - Updater called before beeing initialized
+2026-12-14 20:48:09,011 [INFO] RulesReader:64 - Compatibility file has been processed (317 Rules)
+2026-12-14 20:48:09,018 [INFO] RulesReader:64 - Compatibility file has been processed (317 Rules)
+2026-12-14 20:48:09,022 [INFO] CADModel:165 - CPN selected for project level
+2026-12-14 20:48:09,022 [INFO] CADModel:114 - Register for checkConnection events
+2026-12-14 20:48:09,022 [FATAL] Updater:351 - Updater called before beeing initialized
+2026-12-14 20:48:09,022 [ERROR] CADModel:125 - Updater not yet initialized, retry later 
+2026-12-14 20:48:09,117 [FATAL] Updater:351 - Updater called before beeing initialized
+2026-12-14 20:48:09,117 [INFO] CADModel:165 - CPN selected for project level
+2026-12-14 20:48:09,117 [INFO] CADModel:114 - Register for checkConnection events
+2026-12-14 20:48:09,117 [FATAL] Updater:351 - Updater called before beeing initialized
+2026-12-14 20:48:09,117 [ERROR] CADModel:125 - Updater not yet initialized, retry later 
+2026-12-14 20:48:09,120 [FATAL] Updater:351 - Updater called before beeing initialized
+2026-12-14 20:48:09,183 [FATAL] Updater:351 - Updater called before beeing initialized
+2026-12-14 20:48:09,185 [INFO] DbMcusAds:53 - JSON generation date=Fri Dec 04 16:02:04 CST 2026 (1796371324736)
+2026-12-14 20:48:09,187 [FATAL] Updater:351 - Updater called before beeing initialized
+2026-12-14 20:48:09,208 [WARN] DetailPanel:346 - Failed to get advertising image, set to default
+2026-12-14 20:48:09,268 [FATAL] Updater:351 - Updater called before beeing initialized
+2026-12-14 20:48:09,270 [FATAL] Updater:351 - Updater called before beeing initialized
+2026-12-14 20:48:09,270 [FATAL] Updater:351 - Updater called before beeing initialized
+2026-12-14 20:48:09,270 [WARN] DetailPanel:346 - Failed to get advertising image, set to default
+2026-12-14 20:48:09,270 [FATAL] Updater:351 - Updater called before beeing initialized
+2026-12-14 20:48:09,300 [ERROR] Updater:1198 - MainUpdater not yet initialized. External WinMGr cannot be set.
+2026-12-14 20:48:09,301 [INFO] Updater:1134 - Updater Version found : 6.15.0
+2026-12-14 20:48:09,313 [INFO] ApplicationProperties:184 - Using Application install path: E:\STM32\STM32CubeIDE_1.19.0\STM32CubeIDE\plugins\com.st.stm32cube.common.mx_6.15.0.202507011659
+2026-12-14 20:48:10,879 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] Dec 14, 2026 8:48:10 PM java.util.prefs.WindowsPreferences <init>
+2026-12-14 20:48:10,880 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] WARNING: Could not open/create prefs root node Software\JavaSoft\Prefs at root 0xffffffff80000002. Windows RegCreateKeyEx(...) returned error code 5.
+2026-12-14 20:48:10,880 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] 
+2026-12-14 20:48:11,102 [INFO] MainUpdater:2872 - connection check result : 10
+2026-12-14 20:48:11,102 [INFO] MainUpdater:289 - Updater Check For Update Now.
+2026-12-14 20:48:11,102 [INFO] MicroXplorer:498 - Change Database Version : DB.6.0.150
+2026-12-14 20:48:11,105 [INFO] McuFinderGlobals:63 - Set McuFinder mode to 2 (CubeIDE integrated)
+2026-12-14 20:48:11,106 [INFO] UserAuth:171 - activating auth plugin
+2026-12-14 20:48:11,108 [INFO] UserAuth:487 - Internet connection configuration mode: 1
+2026-12-14 20:48:11,122 [INFO] JxBrowserEngine:152 - Initiate JxBrowser Engine with user profile folder
+2026-12-14 20:48:11,262 [INFO] CheckServerUpdateThread:120 - End of CheckServer Thread
+2026-12-14 20:48:11,656 [INFO] WebApp:169 - Instantiating new browser for Auth
+2026-12-14 20:48:11,727 [WARN] PackLoader:240 - Cannot read IP mode file for STMicroelectronics.X-CUBE-AZRTOS-H7.3.5.0
+2026-12-14 20:48:11,740 [WARN] PackLoader:240 - Cannot read IP mode file for STMicroelectronics.FP-ATR-ASTRA1.2.0.3
+2026-12-14 20:48:11,753 [ERROR] Engine:466 - C:\Users\Rephon\.stm32cubemx\thirdparties\pdsc\STMicroelectronics.X-CUBE-SMBUS.2.1.1.pdsc: PDSC version is not supported
+2026-12-14 20:48:11,754 [ERROR] Engine:466 - C:\Users\Rephon\.stm32cubemx\thirdparties\pdsc\STMicroelectronics.X-CUBE-WBA.1.2.0.pdsc: PDSC version is not supported
+2026-12-14 20:48:11,791 [WARN] PackLoader:240 - Cannot read IP mode file for STMicroelectronics.X-CUBE-AZRTOS-F7.1.1.0
+2026-12-14 20:48:11,801 [WARN] PackLoader:240 - Cannot read IP mode file for STMicroelectronics.X-CUBE-FREERTOS.1.6.0
+2026-12-14 20:48:11,805 [WARN] PackLoader:240 - Cannot read IP mode file for STMicroelectronics.FP-SNS-MOTENV1.5.1.0
+2026-12-14 20:48:11,822 [WARN] PackLoader:240 - Cannot read IP mode file for STMicroelectronics.X-CUBE-AZRTOS-H7RS.1.3.0
+2026-12-14 20:48:11,832 [WARN] PackLoader:240 - Cannot read IP mode file for STMicroelectronics.X-CUBE-DISPLAY.3.0.0
+2026-12-14 20:48:11,841 [WARN] PackLoader:240 - Cannot read IP mode file for STMicroelectronics.X-CUBE-GNSS1.7.1.1
+2026-12-14 20:48:11,847 [WARN] PackLoader:240 - Cannot read IP mode file for STMicroelectronics.FP-SNS-MOTENVWB1.1.5.0
+2026-12-14 20:48:11,852 [WARN] PackLoader:240 - Cannot read IP mode file for STMicroelectronics.X-CUBE-NFC10.1.0.0
+2026-12-14 20:48:11,855 [WARN] PackLoader:240 - Cannot read IP mode file for STMicroelectronics.X-CUBE-ST60.1.1.0
+2026-12-14 20:48:11,861 [WARN] PackLoader:240 - Cannot read IP mode file for emotas.I-CUBE-CANOPEN.1.3.0
+2026-12-14 20:48:11,863 [ERROR] Engine:466 - C:\Users\Rephon\.stm32cubemx\thirdparties\pdsc\STMicroelectronics.X-CUBE-WBA.1.1.0.pdsc: PDSC version is not supported
+2026-12-14 20:48:11,866 [WARN] PackLoader:240 - Cannot read IP mode file for wolfSSL.I-CUBE-wolfSSL.5.9.4
+2026-12-14 20:48:11,866 [ERROR] Engine:466 - C:\Users\Rephon\.stm32cubemx\thirdparties\pdsc\Cesanta.I-CUBE-Mongoose.7.23.3.pdsc: PDSC version is not supported
+2026-12-14 20:48:11,870 [WARN] PackLoader:240 - Cannot read IP mode file for STMicroelectronics.FP-SNS-STBOX1.2.1.0
+2026-12-14 20:48:11,875 [WARN] PackLoader:240 - Cannot read IP mode file for STMicroelectronics.FP-SNS-SMARTAG2.1.2.0
+2026-12-14 20:48:11,878 [WARN] PackLoader:240 - Cannot read IP mode file for STMicroelectronics.FP-SNS-FLIGHT1.5.1.0
+2026-12-14 20:48:11,883 [INFO] LogOutputStream:77 - [STDOUT_REDIRECT] 1 : Invalid condition id : UX_CORESTACK_Condition cause : null
+2026-12-14 20:48:11,885 [INFO] LogOutputStream:77 - [STDOUT_REDIRECT] 1 : Invalid condition id : UX_CORESTACK_Condition cause : null
+2026-12-14 20:48:11,885 [INFO] LogOutputStream:77 - [STDOUT_REDIRECT] 1 : Invalid condition id : UX_CORESTACK_Condition cause : null
+2026-12-14 20:48:11,886 [INFO] LogOutputStream:77 - [STDOUT_REDIRECT] 1 : Invalid condition id : UX_CORESTACK_Condition cause : null
+2026-12-14 20:48:11,886 [INFO] LogOutputStream:77 - [STDOUT_REDIRECT] 1 : Invalid condition id : UX_CORESTACK_Condition cause : null
+2026-12-14 20:48:11,888 [WARN] PackLoader:240 - Cannot read IP mode file for STMicroelectronics.X-CUBE-AZRTOS-WL.2.0.0
+2026-12-14 20:48:11,893 [WARN] PackLoader:240 - Cannot read IP mode file for STMicroelectronics.X-CUBE-BLE2.3.3.0
+2026-12-14 20:48:11,920 [WARN] PackLoader:240 - Cannot read IP mode file for Infineon.AIROC-Wi-Fi-Bluetooth-STM32.1.8.0
+2026-12-14 20:48:11,928 [WARN] PackLoader:240 - Cannot read IP mode file for STMicroelectronics.X-CUBE-NFC9.1.0.0
+2026-12-14 20:48:11,931 [WARN] PackLoader:240 - Cannot read IP mode file for STMicroelectronics.X-CUBE-BLE1.7.1.0
+2026-12-14 20:48:11,935 [WARN] PackLoader:240 - Cannot read IP mode file for wolfSSL.I-CUBE-wolfMQTT.1.19.2
+2026-12-14 20:48:11,938 [WARN] PackLoader:240 - Cannot read IP mode file for STMicroelectronics.X-CUBE-EEPRMA1.5.2.0
+2026-12-14 20:48:11,948 [WARN] PackLoader:240 - Cannot read IP mode file for STMicroelectronics.X-CUBE-AZRTOS-G0.1.1.0
+2026-12-14 20:48:11,953 [WARN] PackLoader:240 - Cannot read IP mode file for STMicroelectronics.X-CUBE-NFC4.3.0.0
+2026-12-14 20:48:11,961 [WARN] PackLoader:240 - Cannot read IP mode file for EmbeddedOffice.I-CUBE-FS-RTOS.1.0.1
+2026-12-14 20:48:11,964 [WARN] PackLoader:240 - Cannot read IP mode file for wolfSSL.I-CUBE-wolfTPM.3.8.0
+2026-12-14 20:48:11,982 [WARN] PackLoader:240 - Cannot read IP mode file for STMicroelectronics.X-CUBE-AZRTOS-H7.3.6.0
+2026-12-14 20:48:11,988 [WARN] PackLoader:240 - Cannot read IP mode file for STMicroelectronics.X-CUBE-TCPP.4.2.0
+2026-12-14 20:48:11,992 [WARN] PackLoader:240 - Cannot read IP mode file for RealThread.X-CUBE-RT-Thread_Nano.4.1.1
+2026-12-14 20:48:11,995 [WARN] PackLoader:240 - Cannot read IP mode file for STMicroelectronics.FP-ATR-SIGFOX1.3.2.0
+2026-12-14 20:48:11,999 [WARN] PackLoader:240 - Cannot read IP mode file for ITTIA_DB.I-CUBE-ITTIADB.8.9.0
+2026-12-14 20:48:12,002 [WARN] PackLoader:240 - Cannot read IP mode file for STMicroelectronics.X-CUBE-NFC6.3.2.0
+2026-12-14 20:48:12,005 [WARN] PackLoader:240 - Cannot read IP mode file for STMicroelectronics.X-CUBE-AI.10.2.1
+2026-12-14 20:48:12,024 [WARN] PackLoader:240 - Cannot read IP mode file for SEGGER.I-CUBE-embOS.1.3.1
+2026-12-14 20:48:12,056 [ERROR] Engine:466 - C:\Users\Rephon\.stm32cubemx\thirdparties\pdsc\STMicroelectronics.FP-SNS-STAIOTCFT.2.0.0.pdsc: PDSC version is not supported
+2026-12-14 20:48:12,062 [WARN] PackLoader:240 - Cannot read IP mode file for STMicroelectronics.X-CUBE-NFC13.1.0.0
+2026-12-14 20:48:12,067 [WARN] PackLoader:240 - Cannot read IP mode file for STMicroelectronics.X-CUBE-PM33A1.1.0.0
+2026-12-14 20:48:12,078 [WARN] PackLoader:240 - Cannot read IP mode file for STMicroelectronics.X-CUBE-AZRTOS-F4.1.1.0
+2026-12-14 20:48:12,084 [WARN] PackLoader:240 - Cannot read IP mode file for STMicroelectronics.X-CUBE-ISPU.2.1.0
+2026-12-14 20:48:12,093 [WARN] PackLoader:240 - Cannot read IP mode file for STMicroelectronics.X-CUBE-IPS.3.2.0
+2026-12-14 20:48:12,103 [WARN] PackLoader:240 - Cannot read IP mode file for STMicroelectronics.eDS-WB_DPC_TT-BIDIR.2.1.1
+2026-12-14 20:48:12,105 [ERROR] Engine:466 - C:\Users\Rephon\.stm32cubemx\thirdparties\pdsc\STMicroelectronics.X-CUBE-BLEMGR.4.3.0.pdsc: PDSC version is not supported
+2026-12-14 20:48:12,109 [WARN] PackLoader:240 - Cannot read IP mode file for STMicroelectronics.X-CUBE-NFC12.1.0.0
+2026-12-14 20:48:12,121 [WARN] PackLoader:240 - Cannot read IP mode file for STMicroelectronics.X-CUBE-AZRTOS-L5.2.0.0
+2026-12-14 20:48:12,127 [WARN] PackLoader:240 - Cannot read IP mode file for STMicroelectronics.X-CUBE-TOUCHGFX.4.27.0
+2026-12-14 20:48:12,130 [WARN] PackLoader:240 - Cannot read IP mode file for STMicroelectronics.X-CUBE-ALGOBUILD.1.5.0
+2026-12-14 20:48:12,132 [WARN] PackLoader:240 - Cannot read IP mode file for STMicroelectronics.eDS-WB_DPC_VIENNA.1.2.0
+2026-12-14 20:48:12,164 [WARN] PackLoader:240 - Cannot read IP mode file for STMicroelectronics.X-CUBE-MEMS1.13.0.0
+2026-12-14 20:48:12,237 [WARN] PackLoader:240 - Cannot read IP mode file for STMicroelectronics.eDS-WB_DPC_3PH2L-BIDIR.1.1.1
+2026-12-14 20:48:12,243 [WARN] PackLoader:240 - Cannot read IP mode file for STMicroelectronics.X-CUBE-STSE01.3.0.0
+2026-12-14 20:48:12,248 [ERROR] Engine:466 - C:\Users\Rephon\.stm32cubemx\thirdparties\pdsc\STMicroelectronics.X-CUBE-ST67W61.1.3.0.pdsc: PDSC version is not supported
+2026-12-14 20:48:12,250 [WARN] PackLoader:240 - Cannot read IP mode file for STMicroelectronics.X-CUBE-DPower.1.3.0
+2026-12-14 20:48:12,263 [WARN] ConditionMgr:438 - getConditionDescription Invalid condition id : LAN8742 Phy interface Condition cause : null
+2026-12-14 20:48:12,264 [WARN] PackLoader:240 - Cannot read IP mode file for STMicroelectronics.X-CUBE-AZRTOS-L4.2.0.0
+2026-12-14 20:48:12,266 [WARN] ConditionMgr:1044 - genDependencies : Invalid condition id : LAN8742 Phy interface Condition cause : null
+2026-12-14 20:48:12,266 [WARN] ConditionMgr:1044 - genDependencies : Invalid condition id : LAN8742 Phy interface Condition cause : null
+2026-12-14 20:48:12,266 [WARN] ConditionMgr:1044 - genDependencies : Invalid condition id : LAN8742 Phy interface Condition cause : null
+2026-12-14 20:48:12,301 [WARN] PackLoader:240 - Cannot read IP mode file for STMicroelectronics.X-CUBE-MEMS1.13.1.0
+2026-12-14 20:48:12,379 [WARN] PackLoader:240 - Cannot read IP mode file for STMicroelectronics.X-CUBE-SFXS2LP1.4.0.0
+2026-12-14 20:48:12,385 [WARN] PackLoader:240 - Cannot read IP mode file for STMicroelectronics.X-CUBE-WB05N.2.1.0
+2026-12-14 20:48:12,395 [WARN] ConditionMgr:438 - getConditionDescription Invalid condition id : UX DEVICE CLASS RTOS Condition cause : null
+2026-12-14 20:48:12,395 [WARN] ConditionMgr:438 - getConditionDescription Invalid condition id : UX DEVICE CLASS RTOS Condition cause : null
+2026-12-14 20:48:12,397 [WARN] PackLoader:240 - Cannot read IP mode file for STMicroelectronics.X-CUBE-AZRTOS-WB.2.0.0
+2026-12-14 20:48:12,398 [WARN] ConditionMgr:1044 - genDependencies : Invalid condition id : UX DEVICE CLASS RTOS Condition cause : null
+2026-12-14 20:48:12,398 [WARN] ConditionMgr:1044 - genDependencies : Invalid condition id : UX DEVICE CLASS RTOS Condition cause : null
+2026-12-14 20:48:12,398 [WARN] ConditionMgr:1044 - genDependencies : Invalid condition id : UX DEVICE CLASS RTOS Condition cause : null
+2026-12-14 20:48:12,398 [WARN] ConditionMgr:1044 - genDependencies : Invalid condition id : UX DEVICE CLASS RTOS Condition cause : null
+2026-12-14 20:48:12,398 [WARN] ConditionMgr:1044 - genDependencies : Invalid condition id : UX DEVICE CLASS RTOS Condition cause : null
+2026-12-14 20:48:12,404 [WARN] ConditionMgr:438 - getConditionDescription Invalid condition id : Cortex-A Device cause : null
+2026-12-14 20:48:12,438 [WARN] ConditionMgr:1044 - genDependencies : Invalid condition id : Cortex-A Device cause : null
+2026-12-14 20:48:12,438 [WARN] ConditionMgr:1044 - genDependencies : Invalid condition id : Cortex-A Device cause : null
+2026-12-14 20:48:12,438 [WARN] ConditionMgr:1044 - genDependencies : Invalid condition id : Cortex-A Device cause : null
+2026-12-14 20:48:12,443 [WARN] PackLoader:240 - Cannot read IP mode file for STMicroelectronics.X-CUBE-STSE01.2.0.0
+2026-12-14 20:48:12,453 [WARN] PackLoader:240 - Cannot read IP mode file for STMicroelectronics.X-CUBE-SUBG2.5.0.0
+2026-12-14 20:48:12,465 [INFO] WebApp:463 - Apply proxy settings
+2026-12-14 20:48:12,465 [INFO] WebApp:548 - Chromium requires no authentication
+2026-12-14 20:48:12,468 [WARN] PackLoader:240 - Cannot read IP mode file for STMicroelectronics.X-CUBE-AZRTOS-G4.2.0.0
+2026-12-14 20:48:12,475 [INFO] WebApp:491 - Direct internet connection detected
+2026-12-14 20:48:12,477 [WARN] PackLoader:240 - Cannot read IP mode file for wolfSSL.I-CUBE-wolfSSH.1.4.20
+2026-12-14 20:48:12,481 [WARN] PackLoader:240 - Cannot read IP mode file for STMicroelectronics.X-CUBE-NFC7.2.0.0
+2026-12-14 20:48:12,485 [ERROR] Engine:466 - C:\Users\Rephon\.stm32cubemx\thirdparties\pdsc\STMicroelectronics.X-CUBE-BLEMGR.4.2.0.pdsc: PDSC version is not supported
+2026-12-14 20:48:12,488 [WARN] PackLoader:240 - Cannot read IP mode file for STMicroelectronics.X-CUBE-ALS.1.0.2
+2026-12-14 20:48:12,499 [WARN] PackLoader:240 - Cannot read IP mode file for STMicroelectronics.X-CUBE-TOF1.3.4.3
+2026-12-14 20:48:12,505 [INFO] ThirdParty:978 - Integrity check success = true
+2026-12-14 20:48:12,505 [INFO] IntegrityCheckThread:100 - exiting critical section [integrity check]
+2026-12-14 20:48:12,505 [INFO] IntegrityCheckThread:103 - End integrity checks thread
+2026-12-14 20:48:12,508 [INFO] WebApp:900 - Register for checkConnection events
+2026-12-14 20:48:12,509 [INFO] WebApp:463 - Apply proxy settings
+2026-12-14 20:48:12,509 [INFO] WebApp:548 - Chromium requires no authentication
+2026-12-14 20:48:12,509 [INFO] WebApp:491 - Direct internet connection detected
+2026-12-14 20:48:12,653 [INFO] WebApp:225 - Starting web application
+2026-12-14 20:48:12,654 [INFO] WebApp:593 - Web application path used E:\STM32\STM32CubeIDE_1.19.0\STM32CubeIDE\plugins\com.st.stm32cube.common.mx_6.15.0.202507011659\db\plugins\mcufinder\reactClient1\index.html
+2026-12-14 20:48:12,789 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] [Fatal Error] :1:1: Premature end of file.
+2026-12-14 20:48:12,789 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] 
+2026-12-14 20:48:13,768 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] [Fatal Error] :1:1: Premature end of file.
+2026-12-14 20:48:13,768 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] 
+2026-12-14 20:48:14,770 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] [Fatal Error] :1:1: Premature end of file.
+2026-12-14 20:48:14,770 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] 
+2026-12-14 20:48:15,769 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] [Fatal Error] :1:1: Premature end of file.
+2026-12-14 20:48:15,769 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] 
+2026-12-14 20:48:16,772 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] [Fatal Error] :1:1: Premature end of file.
+2026-12-14 20:48:16,772 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] 
+2026-12-14 20:48:17,774 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] [Fatal Error] :1:1: Premature end of file.
+2026-12-14 20:48:17,774 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] 
+2026-12-14 20:48:18,768 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] [Fatal Error] :1:1: Premature end of file.
+2026-12-14 20:48:18,768 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] 
+2026-12-14 20:48:19,769 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] [Fatal Error] :1:1: Premature end of file.
+2026-12-14 20:48:19,769 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] 
+2026-12-14 20:48:20,767 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] [Fatal Error] :1:1: Premature end of file.
+2026-12-14 20:48:20,767 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] 
+2026-12-14 20:48:21,770 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] [Fatal Error] :1:1: Premature end of file.
+2026-12-14 20:48:21,770 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] 
+2026-12-14 20:48:22,771 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] [Fatal Error] :1:1: Premature end of file.
+2026-12-14 20:48:22,771 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] 
+2026-12-14 20:48:23,768 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] [Fatal Error] :1:1: Premature end of file.
+2026-12-14 20:48:23,770 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] 
+2026-12-14 20:48:24,769 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] [Fatal Error] :1:1: Premature end of file.
+2026-12-14 20:48:24,769 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] 
+2026-12-14 20:48:25,769 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] [Fatal Error] :1:1: Premature end of file.
+2026-12-14 20:48:25,769 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] 
+2026-12-14 20:48:26,770 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] [Fatal Error] :1:1: Premature end of file.
+2026-12-14 20:48:26,770 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] 
+2026-12-14 20:48:27,767 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] [Fatal Error] :1:1: Premature end of file.
+2026-12-14 20:48:27,769 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] 
+2026-12-14 20:48:28,769 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] [Fatal Error] :1:1: Premature end of file.
+2026-12-14 20:48:28,769 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] 
+2026-12-14 20:48:29,773 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] [Fatal Error] :1:1: Premature end of file.
+2026-12-14 20:48:29,775 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] 
+2026-12-14 20:48:30,772 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] [Fatal Error] :1:1: Premature end of file.
+2026-12-14 20:48:30,772 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] 
+2026-12-14 20:48:31,772 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] [Fatal Error] :1:1: Premature end of file.
+2026-12-14 20:48:31,772 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] 
+2026-12-14 20:48:32,774 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] [Fatal Error] :1:1: Premature end of file.
+2026-12-14 20:48:32,774 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] 
+2026-12-14 20:48:33,774 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] [Fatal Error] :1:1: Premature end of file.
+2026-12-14 20:48:33,774 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] 
+2026-12-14 20:48:34,771 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] [Fatal Error] :1:1: Premature end of file.
+2026-12-14 20:48:34,771 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] 
+2026-12-14 20:48:35,771 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] [Fatal Error] :1:1: Premature end of file.
+2026-12-14 20:48:35,771 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] 
+2026-12-14 20:48:36,774 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] [Fatal Error] :1:1: Premature end of file.
+2026-12-14 20:48:36,809 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] 
+2026-12-14 20:48:37,774 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] [Fatal Error] :1:1: Premature end of file.
+2026-12-14 20:48:37,774 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] 
+2026-12-14 20:48:38,770 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] [Fatal Error] :1:1: Premature end of file.
+2026-12-14 20:48:38,770 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] 
+2026-12-14 20:48:39,769 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] [Fatal Error] :1:1: Premature end of file.
+2026-12-14 20:48:39,769 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] 
+2026-12-14 20:48:40,783 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] [Fatal Error] :1:1: Premature end of file.
+2026-12-14 20:48:40,783 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] 
+2026-12-14 20:48:41,776 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] [Fatal Error] :1:1: Premature end of file.
+2026-12-14 20:48:41,776 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] 
+2026-12-14 20:48:42,778 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] [Fatal Error] :1:1: Premature end of file.
+2026-12-14 20:48:42,779 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] 
+2026-12-14 20:48:43,773 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] [Fatal Error] :1:1: Premature end of file.
+2026-12-14 20:48:43,773 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] 
+2026-12-14 20:48:44,773 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] [Fatal Error] :1:1: Premature end of file.
+2026-12-14 20:48:44,773 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] 
+2026-12-14 20:48:45,770 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] [Fatal Error] :1:1: Premature end of file.
+2026-12-14 20:48:45,770 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] 
+2026-12-14 20:48:46,775 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] [Fatal Error] :1:1: Premature end of file.
+2026-12-14 20:48:46,775 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] 
+2026-12-14 20:48:47,770 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] [Fatal Error] :1:1: Premature end of file.
+2026-12-14 20:48:47,770 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] 
+2026-12-14 20:48:48,771 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] [Fatal Error] :1:1: Premature end of file.
+2026-12-14 20:48:48,771 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] 
+2026-12-14 20:48:49,768 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] [Fatal Error] :1:1: Premature end of file.
+2026-12-14 20:48:49,768 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] 
+2026-12-14 20:48:50,770 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] [Fatal Error] :1:1: Premature end of file.
+2026-12-14 20:48:50,770 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] 
+2026-12-14 20:48:51,769 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] [Fatal Error] :1:1: Premature end of file.
+2026-12-14 20:48:51,769 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] 
+2026-12-14 20:48:52,769 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] [Fatal Error] :1:1: Premature end of file.
+2026-12-14 20:48:52,769 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] 
+2026-12-14 20:48:53,795 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] [Fatal Error] :1:1: Premature end of file.
+2026-12-14 20:48:53,795 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] 
+2026-12-14 20:48:53,918 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] 

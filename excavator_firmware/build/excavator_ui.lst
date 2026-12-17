@@ -1,0 +1,1515 @@
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccVM1I5g.s 			page 1
+
+
+   1              		.cpu cortex-m3
+   2              		.arch armv7-m
+   3              		.fpu softvfp
+   4              		.eabi_attribute 20, 1
+   5              		.eabi_attribute 21, 1
+   6              		.eabi_attribute 23, 3
+   7              		.eabi_attribute 24, 1
+   8              		.eabi_attribute 25, 1
+   9              		.eabi_attribute 26, 1
+  10              		.eabi_attribute 30, 1
+  11              		.eabi_attribute 34, 1
+  12              		.eabi_attribute 18, 4
+  13              		.file	"excavator_ui.c"
+  14              		.text
+  15              	.Ltext0:
+  16              		.cfi_sections	.debug_frame
+  17              		.file 1 "Modules/excavator_ui.c"
+  18              		.section	.text.draw_retro_frame,"ax",%progbits
+  19              		.align	1
+  20              		.syntax unified
+  21              		.thumb
+  22              		.thumb_func
+  24              	draw_retro_frame:
+  25              	.LFB68:
+   1:Modules/excavator_ui.c **** /**
+   2:Modules/excavator_ui.c ****  ******************************************************************************
+   3:Modules/excavator_ui.c ****  * @file    excavator_ui.c
+   4:Modules/excavator_ui.c ****  * @brief   80 年代复古质感 IIC OLED 仪表盘与安全状态显示实现
+   5:Modules/excavator_ui.c ****  ******************************************************************************
+   6:Modules/excavator_ui.c ****  */
+   7:Modules/excavator_ui.c **** 
+   8:Modules/excavator_ui.c **** #include "excavator_ui.h"
+   9:Modules/excavator_ui.c **** #include "oled_ssd1306.h"
+  10:Modules/excavator_ui.c **** #include "main.h"
+  11:Modules/excavator_ui.c **** #include <stdio.h>
+  12:Modules/excavator_ui.c **** #include <string.h>
+  13:Modules/excavator_ui.c **** 
+  14:Modules/excavator_ui.c **** /* P 挡底部滚动提示语（尾部留空格方便循环首尾衔接） */
+  15:Modules/excavator_ui.c **** static const char s_park_marquee[] = "On duty, don't get close   ";
+  16:Modules/excavator_ui.c **** 
+  17:Modules/excavator_ui.c **** /**
+  18:Modules/excavator_ui.c ****  * @brief 绘制 80 年代复古双线四角装饰边框
+  19:Modules/excavator_ui.c ****  */
+  20:Modules/excavator_ui.c **** static void draw_retro_frame(void)
+  21:Modules/excavator_ui.c **** {
+  26              		.loc 1 21 1 view -0
+  27              		.cfi_startproc
+  28              		@ args = 0, pretend = 0, frame = 0
+  29              		@ frame_needed = 0, uses_anonymous_args = 0
+  30 0000 10B5     		push	{r4, lr}
+  31              	.LCFI0:
+  32              		.cfi_def_cfa_offset 8
+  33              		.cfi_offset 4, -8
+  34              		.cfi_offset 14, -4
+  35 0002 82B0     		sub	sp, sp, #8
+  36              	.LCFI1:
+  37              		.cfi_def_cfa_offset 16
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccVM1I5g.s 			page 2
+
+
+  22:Modules/excavator_ui.c ****     OLED_DrawRect(0, 0, 128, 64, true);
+  38              		.loc 1 22 5 view .LVU1
+  39 0004 0124     		movs	r4, #1
+  40 0006 0094     		str	r4, [sp]
+  41 0008 4023     		movs	r3, #64
+  42 000a 8022     		movs	r2, #128
+  43 000c 0021     		movs	r1, #0
+  44 000e 0846     		mov	r0, r1
+  45 0010 FFF7FEFF 		bl	OLED_DrawRect
+  46              	.LVL0:
+  23:Modules/excavator_ui.c ****     /* 四角内嵌小方块，营造 80 年代工控 CRT 终端质感 */
+  24:Modules/excavator_ui.c ****     OLED_FillRect(2, 2, 2, 2, true);
+  47              		.loc 1 24 5 view .LVU2
+  48 0014 0094     		str	r4, [sp]
+  49 0016 0223     		movs	r3, #2
+  50 0018 1A46     		mov	r2, r3
+  51 001a 1946     		mov	r1, r3
+  52 001c 1846     		mov	r0, r3
+  53 001e FFF7FEFF 		bl	OLED_FillRect
+  54              	.LVL1:
+  25:Modules/excavator_ui.c ****     OLED_FillRect(124, 2, 2, 2, true);
+  55              		.loc 1 25 5 view .LVU3
+  56 0022 0094     		str	r4, [sp]
+  57 0024 0223     		movs	r3, #2
+  58 0026 1A46     		mov	r2, r3
+  59 0028 1946     		mov	r1, r3
+  60 002a 7C20     		movs	r0, #124
+  61 002c FFF7FEFF 		bl	OLED_FillRect
+  62              	.LVL2:
+  26:Modules/excavator_ui.c ****     OLED_FillRect(2, 60, 2, 2, true);
+  63              		.loc 1 26 5 view .LVU4
+  64 0030 0094     		str	r4, [sp]
+  65 0032 0223     		movs	r3, #2
+  66 0034 1A46     		mov	r2, r3
+  67 0036 3C21     		movs	r1, #60
+  68 0038 1846     		mov	r0, r3
+  69 003a FFF7FEFF 		bl	OLED_FillRect
+  70              	.LVL3:
+  27:Modules/excavator_ui.c ****     OLED_FillRect(124, 60, 2, 2, true);
+  71              		.loc 1 27 5 view .LVU5
+  72 003e 0094     		str	r4, [sp]
+  73 0040 0223     		movs	r3, #2
+  74 0042 1A46     		mov	r2, r3
+  75 0044 3C21     		movs	r1, #60
+  76 0046 7C20     		movs	r0, #124
+  77 0048 FFF7FEFF 		bl	OLED_FillRect
+  78              	.LVL4:
+  28:Modules/excavator_ui.c **** }
+  79              		.loc 1 28 1 is_stmt 0 view .LVU6
+  80 004c 02B0     		add	sp, sp, #8
+  81              	.LCFI2:
+  82              		.cfi_def_cfa_offset 8
+  83              		@ sp needed
+  84 004e 10BD     		pop	{r4, pc}
+  85              		.cfi_endproc
+  86              	.LFE68:
+  88              		.section	.rodata.ExcavatorUI_ShowStartingUp.str1.4,"aMS",%progbits,1
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccVM1I5g.s 			page 3
+
+
+  89              		.align	2
+  90              	.LC0:
+  91 0000 4D4F542F 		.ascii	"MOT/ACT/TUR : [OK]\000"
+  91      4143542F 
+  91      54555220 
+  91      3A205B4F 
+  91      4B5D00
+  92 0013 00       		.align	2
+  93              	.LC1:
+  94 0014 4D4F542F 		.ascii	"MOT/ACT/TUR : [..]\000"
+  94      4143542F 
+  94      54555220 
+  94      3A205B2E 
+  94      2E5D00
+  95 0027 00       		.align	2
+  96              	.LC2:
+  97 0028 50533220 		.ascii	"PS2 RX LINK : [OK]\000"
+  97      5258204C 
+  97      494E4B20 
+  97      3A205B4F 
+  97      4B5D00
+  98 003b 00       		.align	2
+  99              	.LC3:
+ 100 003c 50533220 		.ascii	"PS2 RX LINK : WAIT\000"
+ 100      5258204C 
+ 100      494E4B20 
+ 100      3A205741 
+ 100      495400
+ 101 004f 00       		.align	2
+ 102              	.LC4:
+ 103 0050 45584341 		.ascii	"EXCAVATOR SYS-86\000"
+ 103      5641544F 
+ 103      52205359 
+ 103      532D3836 
+ 103      00
+ 104 0061 000000   		.align	2
+ 105              	.LC5:
+ 106 0064 3E205354 		.ascii	"> STARTING UP\000"
+ 106      41525449 
+ 106      4E472055 
+ 106      5000
+ 107              		.section	.text.ExcavatorUI_ShowStartingUp,"ax",%progbits
+ 108              		.align	1
+ 109              		.global	ExcavatorUI_ShowStartingUp
+ 110              		.syntax unified
+ 111              		.thumb
+ 112              		.thumb_func
+ 114              	ExcavatorUI_ShowStartingUp:
+ 115              	.LVL5:
+ 116              	.LFB69:
+  29:Modules/excavator_ui.c **** 
+  30:Modules/excavator_ui.c **** void ExcavatorUI_ShowStartingUp(uint8_t progress_pct, bool hw_ok, bool ps2_ok, bool blink_phase)
+  31:Modules/excavator_ui.c **** {
+ 117              		.loc 1 31 1 is_stmt 1 view -0
+ 118              		.cfi_startproc
+ 119              		@ args = 0, pretend = 0, frame = 0
+ 120              		@ frame_needed = 0, uses_anonymous_args = 0
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccVM1I5g.s 			page 4
+
+
+ 121              		.loc 1 31 1 is_stmt 0 view .LVU8
+ 122 0000 2DE9F041 		push	{r4, r5, r6, r7, r8, lr}
+ 123              	.LCFI3:
+ 124              		.cfi_def_cfa_offset 24
+ 125              		.cfi_offset 4, -24
+ 126              		.cfi_offset 5, -20
+ 127              		.cfi_offset 6, -16
+ 128              		.cfi_offset 7, -12
+ 129              		.cfi_offset 8, -8
+ 130              		.cfi_offset 14, -4
+ 131 0004 82B0     		sub	sp, sp, #8
+ 132              	.LCFI4:
+ 133              		.cfi_def_cfa_offset 32
+ 134 0006 0446     		mov	r4, r0
+ 135 0008 0E46     		mov	r6, r1
+ 136 000a 1546     		mov	r5, r2
+ 137 000c 1F46     		mov	r7, r3
+  32:Modules/excavator_ui.c ****     if (progress_pct > 100U) progress_pct = 100U;
+ 138              		.loc 1 32 5 is_stmt 1 view .LVU9
+ 139              		.loc 1 32 8 is_stmt 0 view .LVU10
+ 140 000e 6428     		cmp	r0, #100
+ 141 0010 00D9     		bls	.L4
+ 142              		.loc 1 32 43 discriminator 1 view .LVU11
+ 143 0012 6424     		movs	r4, #100
+ 144              	.L4:
+ 145              	.LVL6:
+  33:Modules/excavator_ui.c **** 
+  34:Modules/excavator_ui.c ****     OLED_Clear();
+ 146              		.loc 1 34 5 is_stmt 1 view .LVU12
+ 147 0014 FFF7FEFF 		bl	OLED_Clear
+ 148              	.LVL7:
+  35:Modules/excavator_ui.c ****     draw_retro_frame();
+ 149              		.loc 1 35 5 view .LVU13
+ 150 0018 FFF7FEFF 		bl	draw_retro_frame
+ 151              	.LVL8:
+  36:Modules/excavator_ui.c **** 
+  37:Modules/excavator_ui.c ****     /* 顶部反白复古标题条 */
+  38:Modules/excavator_ui.c ****     OLED_FillRect(4, 3, 120, 9, true);
+ 152              		.loc 1 38 5 view .LVU14
+ 153 001c 4FF00108 		mov	r8, #1
+ 154 0020 CDF80080 		str	r8, [sp]
+ 155 0024 0923     		movs	r3, #9
+ 156 0026 7822     		movs	r2, #120
+ 157 0028 0321     		movs	r1, #3
+ 158 002a 0420     		movs	r0, #4
+ 159 002c FFF7FEFF 		bl	OLED_FillRect
+ 160              	.LVL9:
+  39:Modules/excavator_ui.c ****     OLED_DrawString(10, 4, "EXCAVATOR SYS-86", false);
+ 161              		.loc 1 39 5 view .LVU15
+ 162 0030 0023     		movs	r3, #0
+ 163 0032 234A     		ldr	r2, .L15
+ 164 0034 0421     		movs	r1, #4
+ 165 0036 0A20     		movs	r0, #10
+ 166 0038 FFF7FEFF 		bl	OLED_DrawString
+ 167              	.LVL10:
+  40:Modules/excavator_ui.c **** 
+  41:Modules/excavator_ui.c ****     /* 核心启动文案（带复古闪烁光标） */
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccVM1I5g.s 			page 5
+
+
+  42:Modules/excavator_ui.c ****     OLED_DrawString(10, 16, "> STARTING UP", true);
+ 168              		.loc 1 42 5 view .LVU16
+ 169 003c 4346     		mov	r3, r8
+ 170 003e 214A     		ldr	r2, .L15+4
+ 171 0040 1021     		movs	r1, #16
+ 172 0042 0A20     		movs	r0, #10
+ 173 0044 FFF7FEFF 		bl	OLED_DrawString
+ 174              	.LVL11:
+  43:Modules/excavator_ui.c ****     if (blink_phase)
+ 175              		.loc 1 43 5 view .LVU17
+ 176              		.loc 1 43 8 is_stmt 0 view .LVU18
+ 177 0048 27BB     		cbnz	r7, .L13
+ 178              	.L5:
+  44:Modules/excavator_ui.c ****     {
+  45:Modules/excavator_ui.c ****         OLED_FillRect(90, 16, 5, 7, true);
+  46:Modules/excavator_ui.c ****     }
+  47:Modules/excavator_ui.c **** 
+  48:Modules/excavator_ui.c ****     /* 硬件与手柄信号检测清单 */
+  49:Modules/excavator_ui.c ****     OLED_DrawString(8, 28, hw_ok  ? "MOT/ACT/TUR : [OK]" : "MOT/ACT/TUR : [..]", true);
+ 179              		.loc 1 49 5 is_stmt 1 view .LVU19
+ 180 004a 66B3     		cbz	r6, .L10
+ 181              		.loc 1 49 5 is_stmt 0 discriminator 1 view .LVU20
+ 182 004c 1E4A     		ldr	r2, .L15+8
+ 183              	.L6:
+ 184              		.loc 1 49 5 discriminator 4 view .LVU21
+ 185 004e 0123     		movs	r3, #1
+ 186 0050 1C21     		movs	r1, #28
+ 187 0052 0820     		movs	r0, #8
+ 188 0054 FFF7FEFF 		bl	OLED_DrawString
+ 189              	.LVL12:
+  50:Modules/excavator_ui.c ****     OLED_DrawString(8, 38, ps2_ok ? "PS2 RX LINK : [OK]" : "PS2 RX LINK : WAIT", true);
+ 190              		.loc 1 50 5 is_stmt 1 view .LVU22
+ 191 0058 3DB3     		cbz	r5, .L11
+ 192              		.loc 1 50 5 is_stmt 0 discriminator 1 view .LVU23
+ 193 005a 1C4A     		ldr	r2, .L15+12
+ 194              	.L7:
+ 195              		.loc 1 50 5 discriminator 4 view .LVU24
+ 196 005c 0123     		movs	r3, #1
+ 197 005e 2621     		movs	r1, #38
+ 198 0060 0820     		movs	r0, #8
+ 199 0062 FFF7FEFF 		bl	OLED_DrawString
+ 200              	.LVL13:
+  51:Modules/excavator_ui.c **** 
+  52:Modules/excavator_ui.c ****     /* 底部复古分格进度条 */
+  53:Modules/excavator_ui.c ****     OLED_DrawRect(8, 50, 112, 9, true);
+ 201              		.loc 1 53 5 is_stmt 1 view .LVU25
+ 202 0066 0123     		movs	r3, #1
+ 203 0068 0093     		str	r3, [sp]
+ 204 006a 0923     		movs	r3, #9
+ 205 006c 7022     		movs	r2, #112
+ 206 006e 3221     		movs	r1, #50
+ 207 0070 0820     		movs	r0, #8
+ 208 0072 FFF7FEFF 		bl	OLED_DrawRect
+ 209              	.LVL14:
+  54:Modules/excavator_ui.c ****     int16_t fill_w = (int16_t)(((uint16_t)progress_pct * 108U) / 100U);
+ 210              		.loc 1 54 5 view .LVU26
+ 211              		.loc 1 54 56 is_stmt 0 view .LVU27
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccVM1I5g.s 			page 6
+
+
+ 212 0076 6C23     		movs	r3, #108
+ 213 0078 03FB04F2 		mul	r2, r3, r4
+ 214              		.loc 1 54 64 view .LVU28
+ 215 007c 144B     		ldr	r3, .L15+16
+ 216 007e A3FB0232 		umull	r3, r2, r3, r2
+ 217              		.loc 1 54 13 view .LVU29
+ 218 0082 42F34F12 		sbfx	r2, r2, #5, #16
+ 219              	.LVL15:
+  55:Modules/excavator_ui.c ****     if (fill_w > 0)
+ 220              		.loc 1 55 5 is_stmt 1 view .LVU30
+ 221              		.loc 1 55 8 is_stmt 0 view .LVU31
+ 222 0086 002A     		cmp	r2, #0
+ 223 0088 11DC     		bgt	.L14
+ 224              	.LVL16:
+ 225              	.L8:
+  56:Modules/excavator_ui.c ****     {
+  57:Modules/excavator_ui.c ****         OLED_FillRect(10, 52, fill_w, 5, true);
+  58:Modules/excavator_ui.c ****     }
+  59:Modules/excavator_ui.c **** 
+  60:Modules/excavator_ui.c ****     OLED_Refresh();
+ 226              		.loc 1 60 5 is_stmt 1 view .LVU32
+ 227 008a FFF7FEFF 		bl	OLED_Refresh
+ 228              	.LVL17:
+  61:Modules/excavator_ui.c **** }
+ 229              		.loc 1 61 1 is_stmt 0 view .LVU33
+ 230 008e 02B0     		add	sp, sp, #8
+ 231              	.LCFI5:
+ 232              		.cfi_remember_state
+ 233              		.cfi_def_cfa_offset 24
+ 234              		@ sp needed
+ 235 0090 BDE8F081 		pop	{r4, r5, r6, r7, r8, pc}
+ 236              	.LVL18:
+ 237              	.L13:
+ 238              	.LCFI6:
+ 239              		.cfi_restore_state
+  45:Modules/excavator_ui.c ****     }
+ 240              		.loc 1 45 9 is_stmt 1 view .LVU34
+ 241 0094 CDF80080 		str	r8, [sp]
+ 242 0098 0723     		movs	r3, #7
+ 243 009a 0522     		movs	r2, #5
+ 244 009c 1021     		movs	r1, #16
+ 245 009e 5A20     		movs	r0, #90
+ 246 00a0 FFF7FEFF 		bl	OLED_FillRect
+ 247              	.LVL19:
+ 248 00a4 D1E7     		b	.L5
+ 249              	.L10:
+  49:Modules/excavator_ui.c ****     OLED_DrawString(8, 38, ps2_ok ? "PS2 RX LINK : [OK]" : "PS2 RX LINK : WAIT", true);
+ 250              		.loc 1 49 5 is_stmt 0 discriminator 2 view .LVU35
+ 251 00a6 0B4A     		ldr	r2, .L15+20
+ 252 00a8 D1E7     		b	.L6
+ 253              	.L11:
+  50:Modules/excavator_ui.c **** 
+ 254              		.loc 1 50 5 discriminator 2 view .LVU36
+ 255 00aa 0B4A     		ldr	r2, .L15+24
+ 256 00ac D6E7     		b	.L7
+ 257              	.LVL20:
+ 258              	.L14:
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccVM1I5g.s 			page 7
+
+
+  57:Modules/excavator_ui.c ****     }
+ 259              		.loc 1 57 9 is_stmt 1 view .LVU37
+ 260 00ae 0123     		movs	r3, #1
+ 261 00b0 0093     		str	r3, [sp]
+ 262 00b2 0523     		movs	r3, #5
+ 263 00b4 3421     		movs	r1, #52
+ 264 00b6 0A20     		movs	r0, #10
+ 265 00b8 FFF7FEFF 		bl	OLED_FillRect
+ 266              	.LVL21:
+  57:Modules/excavator_ui.c ****     }
+ 267              		.loc 1 57 9 is_stmt 0 view .LVU38
+ 268 00bc E5E7     		b	.L8
+ 269              	.L16:
+ 270 00be 00BF     		.align	2
+ 271              	.L15:
+ 272 00c0 50000000 		.word	.LC4
+ 273 00c4 64000000 		.word	.LC5
+ 274 00c8 00000000 		.word	.LC0
+ 275 00cc 28000000 		.word	.LC2
+ 276 00d0 1F85EB51 		.word	1374389535
+ 277 00d4 14000000 		.word	.LC1
+ 278 00d8 3C000000 		.word	.LC3
+ 279              		.cfi_endproc
+ 280              	.LFE69:
+ 282              		.section	.rodata.ExcavatorUI_ShowReadyFlash.str1.4,"aMS",%progbits,1
+ 283              		.align	2
+ 284              	.LC6:
+ 285 0000 53454C46 		.ascii	"SELF-CHECK PASS\000"
+ 285      2D434845 
+ 285      434B2050 
+ 285      41535300 
+ 286              		.align	2
+ 287              	.LC7:
+ 288 0010 52554E20 		.ascii	"RUN AS USUAL,\000"
+ 288      41532055 
+ 288      5355414C 
+ 288      2C00
+ 289 001e 0000     		.align	2
+ 290              	.LC8:
+ 291 0020 5354414E 		.ascii	"STANDING BY\000"
+ 291      44494E47 
+ 291      20425900 
+ 292              		.align	2
+ 293              	.LC9:
+ 294 002c 454E5445 		.ascii	"ENTER GEAR [P]...\000"
+ 294      52204745 
+ 294      4152205B 
+ 294      505D2E2E 
+ 294      2E00
+ 295              		.section	.text.ExcavatorUI_ShowReadyFlash,"ax",%progbits
+ 296              		.align	1
+ 297              		.global	ExcavatorUI_ShowReadyFlash
+ 298              		.syntax unified
+ 299              		.thumb
+ 300              		.thumb_func
+ 302              	ExcavatorUI_ShowReadyFlash:
+ 303              	.LFB70:
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccVM1I5g.s 			page 8
+
+
+  62:Modules/excavator_ui.c **** 
+  63:Modules/excavator_ui.c **** void ExcavatorUI_ShowReadyFlash(void)
+  64:Modules/excavator_ui.c **** {
+ 304              		.loc 1 64 1 is_stmt 1 view -0
+ 305              		.cfi_startproc
+ 306              		@ args = 0, pretend = 0, frame = 0
+ 307              		@ frame_needed = 0, uses_anonymous_args = 0
+ 308 0000 10B5     		push	{r4, lr}
+ 309              	.LCFI7:
+ 310              		.cfi_def_cfa_offset 8
+ 311              		.cfi_offset 4, -8
+ 312              		.cfi_offset 14, -4
+ 313 0002 82B0     		sub	sp, sp, #8
+ 314              	.LCFI8:
+ 315              		.cfi_def_cfa_offset 16
+  65:Modules/excavator_ui.c ****     /* 1. 先绘制 "RUN AS USUAL, STANDING BY" 复古待命界面 */
+  66:Modules/excavator_ui.c ****     OLED_Clear();
+ 316              		.loc 1 66 5 view .LVU40
+ 317 0004 FFF7FEFF 		bl	OLED_Clear
+ 318              	.LVL22:
+  67:Modules/excavator_ui.c ****     draw_retro_frame();
+ 319              		.loc 1 67 5 view .LVU41
+ 320 0008 FFF7FEFF 		bl	draw_retro_frame
+ 321              	.LVL23:
+  68:Modules/excavator_ui.c **** 
+  69:Modules/excavator_ui.c ****     OLED_FillRect(4, 3, 120, 9, true);
+ 322              		.loc 1 69 5 view .LVU42
+ 323 000c 0124     		movs	r4, #1
+ 324 000e 0094     		str	r4, [sp]
+ 325 0010 0923     		movs	r3, #9
+ 326 0012 7822     		movs	r2, #120
+ 327 0014 0321     		movs	r1, #3
+ 328 0016 0420     		movs	r0, #4
+ 329 0018 FFF7FEFF 		bl	OLED_FillRect
+ 330              	.LVL24:
+  70:Modules/excavator_ui.c ****     OLED_DrawString(16, 4, "SELF-CHECK PASS", false);
+ 331              		.loc 1 70 5 view .LVU43
+ 332 001c 0023     		movs	r3, #0
+ 333 001e 174A     		ldr	r2, .L19
+ 334 0020 0421     		movs	r1, #4
+ 335 0022 1020     		movs	r0, #16
+ 336 0024 FFF7FEFF 		bl	OLED_DrawString
+ 337              	.LVL25:
+  71:Modules/excavator_ui.c **** 
+  72:Modules/excavator_ui.c ****     OLED_DrawString(16, 20, "RUN AS USUAL,", true);
+ 338              		.loc 1 72 5 view .LVU44
+ 339 0028 2346     		mov	r3, r4
+ 340 002a 154A     		ldr	r2, .L19+4
+ 341 002c 1421     		movs	r1, #20
+ 342 002e 1020     		movs	r0, #16
+ 343 0030 FFF7FEFF 		bl	OLED_DrawString
+ 344              	.LVL26:
+  73:Modules/excavator_ui.c ****     OLED_DrawString(22, 31, "STANDING BY", true);
+ 345              		.loc 1 73 5 view .LVU45
+ 346 0034 2346     		mov	r3, r4
+ 347 0036 134A     		ldr	r2, .L19+8
+ 348 0038 1F21     		movs	r1, #31
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccVM1I5g.s 			page 9
+
+
+ 349 003a 1620     		movs	r0, #22
+ 350 003c FFF7FEFF 		bl	OLED_DrawString
+ 351              	.LVL27:
+  74:Modules/excavator_ui.c **** 
+  75:Modules/excavator_ui.c ****     OLED_DrawHLine(10, 44, 108, true);
+ 352              		.loc 1 75 5 view .LVU46
+ 353 0040 2346     		mov	r3, r4
+ 354 0042 6C22     		movs	r2, #108
+ 355 0044 2C21     		movs	r1, #44
+ 356 0046 0A20     		movs	r0, #10
+ 357 0048 FFF7FEFF 		bl	OLED_DrawHLine
+ 358              	.LVL28:
+  76:Modules/excavator_ui.c ****     OLED_DrawString(14, 49, "ENTER GEAR [P]...", true);
+ 359              		.loc 1 76 5 view .LVU47
+ 360 004c 2346     		mov	r3, r4
+ 361 004e 0E4A     		ldr	r2, .L19+12
+ 362 0050 3121     		movs	r1, #49
+ 363 0052 0E20     		movs	r0, #14
+ 364 0054 FFF7FEFF 		bl	OLED_DrawString
+ 365              	.LVL29:
+  77:Modules/excavator_ui.c ****     OLED_Refresh();
+ 366              		.loc 1 77 5 view .LVU48
+ 367 0058 FFF7FEFF 		bl	OLED_Refresh
+ 368              	.LVL30:
+  78:Modules/excavator_ui.c **** 
+  79:Modules/excavator_ui.c ****     /* 2. 闪一下屏幕（硬件反色 120ms 再恢复，经典 80 年代 CRT 通电闪屏感） 
+  80:Modules/excavator_ui.c ****     OLED_SetInverted(true);
+ 369              		.loc 1 80 5 view .LVU49
+ 370 005c 2046     		mov	r0, r4
+ 371 005e FFF7FEFF 		bl	OLED_SetInverted
+ 372              	.LVL31:
+  81:Modules/excavator_ui.c ****     HAL_Delay(120U);
+ 373              		.loc 1 81 5 view .LVU50
+ 374 0062 7820     		movs	r0, #120
+ 375 0064 FFF7FEFF 		bl	HAL_Delay
+ 376              	.LVL32:
+  82:Modules/excavator_ui.c ****     OLED_SetInverted(false);
+ 377              		.loc 1 82 5 view .LVU51
+ 378 0068 0020     		movs	r0, #0
+ 379 006a FFF7FEFF 		bl	OLED_SetInverted
+ 380              	.LVL33:
+  83:Modules/excavator_ui.c ****     HAL_Delay(1000U);
+ 381              		.loc 1 83 5 view .LVU52
+ 382 006e 4FF47A70 		mov	r0, #1000
+ 383 0072 FFF7FEFF 		bl	HAL_Delay
+ 384              	.LVL34:
+  84:Modules/excavator_ui.c **** }
+ 385              		.loc 1 84 1 is_stmt 0 view .LVU53
+ 386 0076 02B0     		add	sp, sp, #8
+ 387              	.LCFI9:
+ 388              		.cfi_def_cfa_offset 8
+ 389              		@ sp needed
+ 390 0078 10BD     		pop	{r4, pc}
+ 391              	.L20:
+ 392 007a 00BF     		.align	2
+ 393              	.L19:
+ 394 007c 00000000 		.word	.LC6
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccVM1I5g.s 			page 10
+
+
+ 395 0080 10000000 		.word	.LC7
+ 396 0084 20000000 		.word	.LC8
+ 397 0088 2C000000 		.word	.LC9
+ 398              		.cfi_endproc
+ 399              	.LFE70:
+ 401              		.section	.rodata.ExcavatorUI_RenderMain.str1.4,"aMS",%progbits,1
+ 402              		.align	2
+ 403              	.LC10:
+ 404 0000 44494700 		.ascii	"DIG\000"
+ 405              		.align	2
+ 406              	.LC11:
+ 407 0004 49444C00 		.ascii	"IDL\000"
+ 408              		.align	2
+ 409              	.LC12:
+ 410 0008 4C465400 		.ascii	"LFT\000"
+ 411              		.align	2
+ 412              	.LC13:
+ 413 000c 47454152 		.ascii	"GEAR\000"
+ 413      00
+ 414 0011 000000   		.align	2
+ 415              	.LC14:
+ 416 0014 5041524B 		.ascii	"PARK\000"
+ 416      00
+ 417 0019 000000   		.align	2
+ 418              	.LC15:
+ 419 001c 413A2530 		.ascii	"A:%02d\000"
+ 419      326400
+ 420 0023 00       		.align	2
+ 421              	.LC16:
+ 422 0024 41524D3A 		.ascii	"ARM:%s %02u-%02u\000"
+ 422      25732025 
+ 422      3032752D 
+ 422      25303275 
+ 422      00
+ 423 0035 000000   		.align	2
+ 424              	.LC17:
+ 425 0038 25753A25 		.ascii	"%u:%02u/%02u %3u%%\000"
+ 425      3032752F 
+ 425      25303275 
+ 425      20253375 
+ 425      252500
+ 426 004b 00       		.align	2
+ 427              	.LC18:
+ 428 004c 563A2533 		.ascii	"V:%3d T:%+4d\000"
+ 428      6420543A 
+ 428      252B3464 
+ 428      00
+ 429 0059 000000   		.align	2
+ 430              	.LC19:
+ 431 005c 42524B00 		.ascii	"BRK\000"
+ 432              		.align	2
+ 433              	.LC20:
+ 434 0060 54485200 		.ascii	"THR\000"
+ 435              		.align	2
+ 436              	.LC21:
+ 437 0064 43535400 		.ascii	"CST\000"
+ 438              		.section	.text.ExcavatorUI_RenderMain,"ax",%progbits
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccVM1I5g.s 			page 11
+
+
+ 439              		.align	1
+ 440              		.global	ExcavatorUI_RenderMain
+ 441              		.syntax unified
+ 442              		.thumb
+ 443              		.thumb_func
+ 445              	ExcavatorUI_RenderMain:
+ 446              	.LVL35:
+ 447              	.LFB71:
+  85:Modules/excavator_ui.c **** 
+  86:Modules/excavator_ui.c **** void ExcavatorUI_RenderMain(const ChassisState_t *chassis,
+  87:Modules/excavator_ui.c ****                             const ArmState_t *arm,
+  88:Modules/excavator_ui.c ****                             int16_t turret_spd,
+  89:Modules/excavator_ui.c ****                             uint32_t tick_ms)
+  90:Modules/excavator_ui.c **** {
+ 448              		.loc 1 90 1 is_stmt 1 view -0
+ 449              		.cfi_startproc
+ 450              		@ args = 0, pretend = 0, frame = 48
+ 451              		@ frame_needed = 0, uses_anonymous_args = 0
+ 452              		.loc 1 90 1 is_stmt 0 view .LVU55
+ 453 0000 2DE9F04F 		push	{r4, r5, r6, r7, r8, r9, r10, fp, lr}
+ 454              	.LCFI10:
+ 455              		.cfi_def_cfa_offset 36
+ 456              		.cfi_offset 4, -36
+ 457              		.cfi_offset 5, -32
+ 458              		.cfi_offset 6, -28
+ 459              		.cfi_offset 7, -24
+ 460              		.cfi_offset 8, -20
+ 461              		.cfi_offset 9, -16
+ 462              		.cfi_offset 10, -12
+ 463              		.cfi_offset 11, -8
+ 464              		.cfi_offset 14, -4
+ 465 0004 91B0     		sub	sp, sp, #68
+ 466              	.LCFI11:
+ 467              		.cfi_def_cfa_offset 104
+ 468 0006 8246     		mov	r10, r0
+ 469 0008 0F46     		mov	r7, r1
+ 470 000a 9046     		mov	r8, r2
+ 471 000c 9B46     		mov	fp, r3
+  91:Modules/excavator_ui.c ****     char buf[24];
+ 472              		.loc 1 91 5 is_stmt 1 view .LVU56
+  92:Modules/excavator_ui.c ****     const char *gear_str = Chassis_GearToString(chassis->gear);
+ 473              		.loc 1 92 5 view .LVU57
+ 474              		.loc 1 92 28 is_stmt 0 view .LVU58
+ 475 000e 90F90000 		ldrsb	r0, [r0]
+ 476              	.LVL36:
+ 477              		.loc 1 92 28 view .LVU59
+ 478 0012 FFF7FEFF 		bl	Chassis_GearToString
+ 479              	.LVL37:
+ 480              		.loc 1 92 28 view .LVU60
+ 481 0016 0546     		mov	r5, r0
+ 482              	.LVL38:
+  93:Modules/excavator_ui.c **** 
+  94:Modules/excavator_ui.c ****     OLED_Clear();
+ 483              		.loc 1 94 5 is_stmt 1 view .LVU61
+ 484 0018 FFF7FEFF 		bl	OLED_Clear
+ 485              	.LVL39:
+  95:Modules/excavator_ui.c **** 
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccVM1I5g.s 			page 12
+
+
+  96:Modules/excavator_ui.c ****     /* ======================== 左侧：F1 赛车大号挡位框 (x=0..43, y=0..49) ==============
+  97:Modules/excavator_ui.c ****     OLED_DrawRect(0, 0, 44, 50, true);
+ 486              		.loc 1 97 5 view .LVU62
+ 487 001c 0124     		movs	r4, #1
+ 488 001e 0094     		str	r4, [sp]
+ 489 0020 3223     		movs	r3, #50
+ 490 0022 2C22     		movs	r2, #44
+ 491 0024 0021     		movs	r1, #0
+ 492 0026 0846     		mov	r0, r1
+ 493 0028 FFF7FEFF 		bl	OLED_DrawRect
+ 494              	.LVL40:
+  98:Modules/excavator_ui.c ****     OLED_FillRect(1, 1, 42, 9, true);
+ 495              		.loc 1 98 5 view .LVU63
+ 496 002c 0094     		str	r4, [sp]
+ 497 002e 0923     		movs	r3, #9
+ 498 0030 2A22     		movs	r2, #42
+ 499 0032 2146     		mov	r1, r4
+ 500 0034 2046     		mov	r0, r4
+ 501 0036 FFF7FEFF 		bl	OLED_FillRect
+ 502              	.LVL41:
+  99:Modules/excavator_ui.c ****     OLED_DrawString(10, 2, "GEAR", false);
+ 503              		.loc 1 99 5 view .LVU64
+ 504 003a 0023     		movs	r3, #0
+ 505 003c 934A     		ldr	r2, .L41
+ 506 003e 0221     		movs	r1, #2
+ 507 0040 0A20     		movs	r0, #10
+ 508 0042 FFF7FEFF 		bl	OLED_DrawString
+ 509              	.LVL42:
+ 100:Modules/excavator_ui.c **** 
+ 101:Modules/excavator_ui.c ****     /* 单字符（P, 1..4）用 3 倍超大像素字；双字符（-1..-4）用 2 倍大像素字�
+ 102:Modules/excavator_ui.c ****     if (strlen(gear_str) == 1U)
+ 510              		.loc 1 102 5 view .LVU65
+ 511              		.loc 1 102 9 is_stmt 0 view .LVU66
+ 512 0046 2846     		mov	r0, r5
+ 513 0048 FFF7FEFF 		bl	strlen
+ 514              	.LVL43:
+ 515              		.loc 1 102 8 discriminator 1 view .LVU67
+ 516 004c A042     		cmp	r0, r4
+ 517 004e 2DD0     		beq	.L39
+ 103:Modules/excavator_ui.c ****     {
+ 104:Modules/excavator_ui.c ****         OLED_DrawStringScaled(15, 14, gear_str, 3U, true);
+ 105:Modules/excavator_ui.c ****     }
+ 106:Modules/excavator_ui.c ****     else
+ 107:Modules/excavator_ui.c ****     {
+ 108:Modules/excavator_ui.c ****         OLED_DrawStringScaled(10, 18, gear_str, 2U, true);
+ 518              		.loc 1 108 9 is_stmt 1 view .LVU68
+ 519 0050 0123     		movs	r3, #1
+ 520 0052 0093     		str	r3, [sp]
+ 521 0054 0223     		movs	r3, #2
+ 522 0056 2A46     		mov	r2, r5
+ 523 0058 1221     		movs	r1, #18
+ 524 005a 0A20     		movs	r0, #10
+ 525 005c FFF7FEFF 		bl	OLED_DrawStringScaled
+ 526              	.LVL44:
+ 527              	.L23:
+ 109:Modules/excavator_ui.c ****     }
+ 110:Modules/excavator_ui.c **** 
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccVM1I5g.s 			page 13
+
+
+ 111:Modules/excavator_ui.c ****     /* 挡位框底部显示当前加速度步进梯度（方便调试加速度差梯度） */
+ 112:Modules/excavator_ui.c ****     if (chassis->gear == CHASSIS_GEAR_PARK)
+ 528              		.loc 1 112 5 view .LVU69
+ 529              		.loc 1 112 16 is_stmt 0 view .LVU70
+ 530 0060 9AF90030 		ldrsb	r3, [r10]
+ 531              		.loc 1 112 8 view .LVU71
+ 532 0064 53BB     		cbnz	r3, .L24
+ 113:Modules/excavator_ui.c ****     {
+ 114:Modules/excavator_ui.c ****         OLED_DrawString(10, 40, "PARK", true);
+ 533              		.loc 1 114 9 is_stmt 1 view .LVU72
+ 534 0066 0123     		movs	r3, #1
+ 535 0068 894A     		ldr	r2, .L41+4
+ 536 006a 2821     		movs	r1, #40
+ 537 006c 0A20     		movs	r0, #10
+ 538 006e FFF7FEFF 		bl	OLED_DrawString
+ 539              	.LVL45:
+ 540              	.L25:
+ 115:Modules/excavator_ui.c ****     }
+ 116:Modules/excavator_ui.c ****     else
+ 117:Modules/excavator_ui.c ****     {
+ 118:Modules/excavator_ui.c ****         snprintf(buf, sizeof(buf), "A:%02d", (int)Chassis_GetCurrentAccelStep());
+ 119:Modules/excavator_ui.c ****         OLED_DrawString(10, 40, buf, true);
+ 120:Modules/excavator_ui.c ****     }
+ 121:Modules/excavator_ui.c **** 
+ 122:Modules/excavator_ui.c ****     /* ======================== 右侧：挖臂三推杆参数与实时状态 (x=46..127, y=0..49) 
+ 123:Modules/excavator_ui.c ****     const char *arm_mode_str = "IDL";
+ 541              		.loc 1 123 5 view .LVU73
+ 124:Modules/excavator_ui.c ****     if (arm->mode == ARM_PROG_DIG)       arm_mode_str = "DIG";
+ 542              		.loc 1 124 5 view .LVU74
+ 543              		.loc 1 124 12 is_stmt 0 view .LVU75
+ 544 0072 3B78     		ldrb	r3, [r7]	@ zero_extendqisi2
+ 545              		.loc 1 124 8 view .LVU76
+ 546 0074 012B     		cmp	r3, #1
+ 547 0076 30D0     		beq	.L36
+ 125:Modules/excavator_ui.c ****     else if (arm->mode == ARM_PROG_LIFT) arm_mode_str = "LFT";
+ 548              		.loc 1 125 10 is_stmt 1 view .LVU77
+ 549              		.loc 1 125 13 is_stmt 0 view .LVU78
+ 550 0078 022B     		cmp	r3, #2
+ 551 007a 30D0     		beq	.L37
+ 123:Modules/excavator_ui.c ****     if (arm->mode == ARM_PROG_DIG)       arm_mode_str = "DIG";
+ 552              		.loc 1 123 17 view .LVU79
+ 553 007c 854B     		ldr	r3, .L41+8
+ 554              	.L26:
+ 555              	.LVL46:
+ 126:Modules/excavator_ui.c **** 
+ 127:Modules/excavator_ui.c ****     /* 第 1 行：挖臂模式 + 软限位范围（例如 "ARM:DIG 05-95"） */
+ 128:Modules/excavator_ui.c ****     snprintf(buf, sizeof(buf), "ARM:%s %02u-%02u",
+ 556              		.loc 1 128 5 is_stmt 1 view .LVU80
+ 129:Modules/excavator_ui.c ****              arm_mode_str, (unsigned)arm->limit_min[0], (unsigned)arm->limit_max[0]);
+ 557              		.loc 1 129 52 is_stmt 0 view .LVU81
+ 558 007e BA7B     		ldrb	r2, [r7, #14]	@ zero_extendqisi2
+ 559              		.loc 1 129 81 view .LVU82
+ 560 0080 797C     		ldrb	r1, [r7, #17]	@ zero_extendqisi2
+ 128:Modules/excavator_ui.c ****              arm_mode_str, (unsigned)arm->limit_min[0], (unsigned)arm->limit_max[0]);
+ 561              		.loc 1 128 5 view .LVU83
+ 562 0082 0191     		str	r1, [sp, #4]
+ 563 0084 0092     		str	r2, [sp]
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccVM1I5g.s 			page 14
+
+
+ 564 0086 844A     		ldr	r2, .L41+12
+ 565 0088 1821     		movs	r1, #24
+ 566 008a 0AA8     		add	r0, sp, #40
+ 567 008c FFF7FEFF 		bl	snprintf
+ 568              	.LVL47:
+ 130:Modules/excavator_ui.c ****     OLED_DrawString(47, 1, buf, true);
+ 569              		.loc 1 130 5 is_stmt 1 view .LVU84
+ 570 0090 0123     		movs	r3, #1
+ 571 0092 0AAA     		add	r2, sp, #40
+ 572 0094 1946     		mov	r1, r3
+ 573 0096 2F20     		movs	r0, #47
+ 574 0098 FFF7FEFF 		bl	OLED_DrawString
+ 575              	.LVL48:
+ 131:Modules/excavator_ui.c ****     OLED_DrawHLine(46, 9, 82, true);
+ 576              		.loc 1 131 5 view .LVU85
+ 577 009c 0123     		movs	r3, #1
+ 578 009e 5222     		movs	r2, #82
+ 579 00a0 0921     		movs	r1, #9
+ 580 00a2 2E20     		movs	r0, #46
+ 581 00a4 FFF7FEFF 		bl	OLED_DrawHLine
+ 582              	.LVL49:
+ 132:Modules/excavator_ui.c **** 
+ 133:Modules/excavator_ui.c ****     /* 第 2~4 行：A1/A2/A3 挖土速度/抬起速度(百位) + 当前估算行程%（例如 "1:7
+ 134:Modules/excavator_ui.c ****     for (uint8_t i = 0U; i < 3U; i++)
+ 583              		.loc 1 134 5 view .LVU86
+ 584              	.LBB2:
+ 585              		.loc 1 134 10 view .LVU87
+ 586              		.loc 1 134 18 is_stmt 0 view .LVU88
+ 587 00a8 0024     		movs	r4, #0
+ 588              		.loc 1 134 5 view .LVU89
+ 589 00aa 45E0     		b	.L27
+ 590              	.LVL50:
+ 591              	.L39:
+ 592              		.loc 1 134 5 view .LVU90
+ 593              	.LBE2:
+ 104:Modules/excavator_ui.c ****     }
+ 594              		.loc 1 104 9 is_stmt 1 view .LVU91
+ 595 00ac 0094     		str	r4, [sp]
+ 596 00ae 0323     		movs	r3, #3
+ 597 00b0 2A46     		mov	r2, r5
+ 598 00b2 0E21     		movs	r1, #14
+ 599 00b4 0F20     		movs	r0, #15
+ 600 00b6 FFF7FEFF 		bl	OLED_DrawStringScaled
+ 601              	.LVL51:
+ 602 00ba D1E7     		b	.L23
+ 603              	.L24:
+ 118:Modules/excavator_ui.c ****         OLED_DrawString(10, 40, buf, true);
+ 604              		.loc 1 118 9 view .LVU92
+ 118:Modules/excavator_ui.c ****         OLED_DrawString(10, 40, buf, true);
+ 605              		.loc 1 118 51 is_stmt 0 view .LVU93
+ 606 00bc FFF7FEFF 		bl	Chassis_GetCurrentAccelStep
+ 607              	.LVL52:
+ 608 00c0 0346     		mov	r3, r0
+ 118:Modules/excavator_ui.c ****         OLED_DrawString(10, 40, buf, true);
+ 609              		.loc 1 118 9 discriminator 1 view .LVU94
+ 610 00c2 764A     		ldr	r2, .L41+16
+ 611 00c4 1821     		movs	r1, #24
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccVM1I5g.s 			page 15
+
+
+ 612 00c6 0AA8     		add	r0, sp, #40
+ 613 00c8 FFF7FEFF 		bl	snprintf
+ 614              	.LVL53:
+ 119:Modules/excavator_ui.c ****     }
+ 615              		.loc 1 119 9 is_stmt 1 view .LVU95
+ 616 00cc 0123     		movs	r3, #1
+ 617 00ce 0AAA     		add	r2, sp, #40
+ 618 00d0 2821     		movs	r1, #40
+ 619 00d2 0A20     		movs	r0, #10
+ 620 00d4 FFF7FEFF 		bl	OLED_DrawString
+ 621              	.LVL54:
+ 622 00d8 CBE7     		b	.L25
+ 623              	.LVL55:
+ 624              	.L36:
+ 124:Modules/excavator_ui.c ****     else if (arm->mode == ARM_PROG_LIFT) arm_mode_str = "LFT";
+ 625              		.loc 1 124 55 is_stmt 0 discriminator 1 view .LVU96
+ 626 00da 714B     		ldr	r3, .L41+20
+ 627 00dc CFE7     		b	.L26
+ 628              	.L37:
+ 125:Modules/excavator_ui.c **** 
+ 629              		.loc 1 125 55 discriminator 1 view .LVU97
+ 630 00de 714B     		ldr	r3, .L41+24
+ 631 00e0 CDE7     		b	.L26
+ 632              	.LVL56:
+ 633              	.L28:
+ 634              	.LBB4:
+ 635              	.LBB3:
+ 135:Modules/excavator_ui.c ****     {
+ 136:Modules/excavator_ui.c ****         uint16_t dig_pct  = (uint16_t)(arm->dig_speed[i] / 10U);
+ 636              		.loc 1 136 9 is_stmt 1 view .LVU98
+ 637              		.loc 1 136 54 is_stmt 0 view .LVU99
+ 638 00e2 07EB4403 		add	r3, r7, r4, lsl #1
+ 639 00e6 5D88     		ldrh	r5, [r3, #2]
+ 640              		.loc 1 136 18 view .LVU100
+ 641 00e8 6F4A     		ldr	r2, .L41+28
+ 642 00ea A2FB0535 		umull	r3, r5, r2, r5
+ 643 00ee ED08     		lsrs	r5, r5, #3
+ 644              	.LVL57:
+ 137:Modules/excavator_ui.c ****         uint16_t lift_pct = (uint16_t)(arm->lift_speed[i] / 10U);
+ 645              		.loc 1 137 9 is_stmt 1 view .LVU101
+ 646              		.loc 1 137 55 is_stmt 0 view .LVU102
+ 647 00f0 231D     		adds	r3, r4, #4
+ 648 00f2 37F81360 		ldrh	r6, [r7, r3, lsl #1]
+ 649              		.loc 1 137 18 view .LVU103
+ 650 00f6 A2FB0636 		umull	r3, r6, r2, r6
+ 651 00fa F608     		lsrs	r6, r6, #3
+ 652              	.LVL58:
+ 138:Modules/excavator_ui.c ****         uint16_t pos_pct  = (uint16_t)(arm->pos_permille[i] / 10U);
+ 653              		.loc 1 138 9 is_stmt 1 view .LVU104
+ 654              		.loc 1 138 57 is_stmt 0 view .LVU105
+ 655 00fc 04F10803 		add	r3, r4, #8
+ 656 0100 07EB4303 		add	r3, r7, r3, lsl #1
+ 657 0104 9B88     		ldrh	r3, [r3, #4]
+ 658              		.loc 1 138 18 view .LVU106
+ 659 0106 A2FB0323 		umull	r2, r3, r2, r3
+ 660 010a DB08     		lsrs	r3, r3, #3
+ 661              	.LVL59:
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccVM1I5g.s 			page 16
+
+
+ 139:Modules/excavator_ui.c ****         snprintf(buf, sizeof(buf), "%u:%02u/%02u %3u%%",
+ 662              		.loc 1 139 9 is_stmt 1 view .LVU107
+ 663 010c 04F10109 		add	r9, r4, #1
+ 664 0110 0293     		str	r3, [sp, #8]
+ 665 0112 0196     		str	r6, [sp, #4]
+ 666 0114 0095     		str	r5, [sp]
+ 667 0116 4B46     		mov	r3, r9
+ 668              	.LVL60:
+ 669              		.loc 1 139 9 is_stmt 0 view .LVU108
+ 670 0118 644A     		ldr	r2, .L41+32
+ 671 011a 1821     		movs	r1, #24
+ 672 011c 0AA8     		add	r0, sp, #40
+ 673 011e FFF7FEFF 		bl	snprintf
+ 674              	.LVL61:
+ 140:Modules/excavator_ui.c ****                  (unsigned)(i + 1U), (unsigned)dig_pct, (unsigned)lift_pct, (unsigned)pos_pct);
+ 141:Modules/excavator_ui.c ****         OLED_DrawString(47, (int16_t)(12 + i * 9), buf, true);
+ 675              		.loc 1 141 9 is_stmt 1 view .LVU109
+ 676              		.loc 1 141 42 is_stmt 0 view .LVU110
+ 677 0122 04EBC404 		add	r4, r4, r4, lsl #3
+ 678              	.LVL62:
+ 679              		.loc 1 141 9 view .LVU111
+ 680 0126 0123     		movs	r3, #1
+ 681 0128 0AAA     		add	r2, sp, #40
+ 682 012a 04F10C01 		add	r1, r4, #12
+ 683 012e 2F20     		movs	r0, #47
+ 684 0130 FFF7FEFF 		bl	OLED_DrawString
+ 685              	.LVL63:
+ 686              	.LBE3:
+ 134:Modules/excavator_ui.c ****     {
+ 687              		.loc 1 134 35 is_stmt 1 discriminator 3 view .LVU112
+ 688 0134 5FFA89F4 		uxtb	r4, r9
+ 689              	.LVL64:
+ 690              	.L27:
+ 134:Modules/excavator_ui.c ****     {
+ 691              		.loc 1 134 28 discriminator 1 view .LVU113
+ 692 0138 022C     		cmp	r4, #2
+ 693 013a D2D9     		bls	.L28
+ 694              	.LBE4:
+ 142:Modules/excavator_ui.c ****     }
+ 143:Modules/excavator_ui.c **** 
+ 144:Modules/excavator_ui.c ****     /* 第 5 行：当前底盘基础速度 & 云台速度 */
+ 145:Modules/excavator_ui.c ****     snprintf(buf, sizeof(buf), "V:%3d T:%+4d",
+ 695              		.loc 1 145 5 view .LVU114
+ 146:Modules/excavator_ui.c ****              (int)(chassis->base_speed_mag / 10), (int)(turret_spd / 10));
+ 696              		.loc 1 146 27 is_stmt 0 view .LVU115
+ 697 013c BAF90230 		ldrsh	r3, [r10, #2]
+ 145:Modules/excavator_ui.c ****              (int)(chassis->base_speed_mag / 10), (int)(turret_spd / 10));
+ 698              		.loc 1 145 5 view .LVU116
+ 699 0140 5B4A     		ldr	r2, .L41+36
+ 700 0142 82FB0301 		smull	r0, r1, r2, r3
+ 701 0146 DB17     		asrs	r3, r3, #31
+ 702 0148 C3EBA103 		rsb	r3, r3, r1, asr #2
+ 703 014c 82FB0821 		smull	r2, r1, r2, r8
+ 704 0150 4FEAE872 		asr	r2, r8, #31
+ 705 0154 C2EBA102 		rsb	r2, r2, r1, asr #2
+ 706 0158 12B2     		sxth	r2, r2
+ 707 015a 0092     		str	r2, [sp]
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccVM1I5g.s 			page 17
+
+
+ 708 015c 1BB2     		sxth	r3, r3
+ 709 015e 554A     		ldr	r2, .L41+40
+ 710 0160 1821     		movs	r1, #24
+ 711 0162 0AA8     		add	r0, sp, #40
+ 712 0164 FFF7FEFF 		bl	snprintf
+ 713              	.LVL65:
+ 147:Modules/excavator_ui.c ****     OLED_DrawString(47, 41, buf, true);
+ 714              		.loc 1 147 5 is_stmt 1 view .LVU117
+ 715 0168 0123     		movs	r3, #1
+ 716 016a 0AAA     		add	r2, sp, #40
+ 717 016c 2921     		movs	r1, #41
+ 718 016e 2F20     		movs	r0, #47
+ 719 0170 FFF7FEFF 		bl	OLED_DrawString
+ 720              	.LVL66:
+ 148:Modules/excavator_ui.c **** 
+ 149:Modules/excavator_ui.c ****     /* ======================== 底部：复古状态条 / P 挡滚动警示 (y=51..63) ===========
+ 150:Modules/excavator_ui.c ****     OLED_DrawHLine(0, 51, 128, true);
+ 721              		.loc 1 150 5 view .LVU118
+ 722 0174 0123     		movs	r3, #1
+ 723 0176 8022     		movs	r2, #128
+ 724 0178 3321     		movs	r1, #51
+ 725 017a 0020     		movs	r0, #0
+ 726 017c FFF7FEFF 		bl	OLED_DrawHLine
+ 727              	.LVL67:
+ 151:Modules/excavator_ui.c **** 
+ 152:Modules/excavator_ui.c ****     if (chassis->gear == CHASSIS_GEAR_PARK)
+ 728              		.loc 1 152 5 view .LVU119
+ 729              		.loc 1 152 16 is_stmt 0 view .LVU120
+ 730 0180 9AF90030 		ldrsb	r3, [r10]
+ 731              		.loc 1 152 8 view .LVU121
+ 732 0184 002B     		cmp	r3, #0
+ 733 0186 39D1     		bne	.L29
+ 734              	.LBB5:
+ 153:Modules/excavator_ui.c ****     {
+ 154:Modules/excavator_ui.c ****         /* P 挡横向循环滚动显示 "On duty, don't get close" */
+ 155:Modules/excavator_ui.c ****         uint32_t msg_len = (uint32_t)strlen(s_park_marquee);
+ 735              		.loc 1 155 9 is_stmt 1 view .LVU122
+ 736              	.LVL68:
+ 156:Modules/excavator_ui.c ****         uint32_t offset  = (tick_ms / 180U) % msg_len;
+ 737              		.loc 1 156 9 view .LVU123
+ 738              		.loc 1 156 37 is_stmt 0 view .LVU124
+ 739 0188 4FEA9B03 		lsr	r3, fp, #2
+ 740 018c 4A4A     		ldr	r2, .L41+44
+ 741 018e A2FB0323 		umull	r2, r3, r2, r3
+ 742 0192 9B08     		lsrs	r3, r3, #2
+ 743              		.loc 1 156 18 view .LVU125
+ 744 0194 494C     		ldr	r4, .L41+48
+ 745              	.LVL69:
+ 746              		.loc 1 156 18 view .LVU126
+ 747 0196 A4FB0324 		umull	r2, r4, r4, r3
+ 748 019a 1A1B     		subs	r2, r3, r4
+ 749 019c 04EB5204 		add	r4, r4, r2, lsr #1
+ 750 01a0 2409     		lsrs	r4, r4, #4
+ 751 01a2 04EB4404 		add	r4, r4, r4, lsl #1
+ 752 01a6 04EBC404 		add	r4, r4, r4, lsl #3
+ 753 01aa 1C1B     		subs	r4, r3, r4
+ 754              	.LVL70:
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccVM1I5g.s 			page 18
+
+
+ 157:Modules/excavator_ui.c ****         char view[22];
+ 755              		.loc 1 157 9 is_stmt 1 view .LVU127
+ 158:Modules/excavator_ui.c **** 
+ 159:Modules/excavator_ui.c ****         for (uint8_t k = 0U; k < 21U; k++)
+ 756              		.loc 1 159 9 view .LVU128
+ 757              	.LBB6:
+ 758              		.loc 1 159 14 view .LVU129
+ 759              		.loc 1 159 22 is_stmt 0 view .LVU130
+ 760 01ac 0022     		movs	r2, #0
+ 761              		.loc 1 159 9 view .LVU131
+ 762 01ae 15E0     		b	.L30
+ 763              	.LVL71:
+ 764              	.L31:
+ 160:Modules/excavator_ui.c ****         {
+ 161:Modules/excavator_ui.c ****             view[k] = s_park_marquee[(offset + k) % msg_len];
+ 765              		.loc 1 161 13 is_stmt 1 view .LVU132
+ 766              		.loc 1 161 46 is_stmt 0 view .LVU133
+ 767 01b0 1119     		adds	r1, r2, r4
+ 768              		.loc 1 161 51 view .LVU134
+ 769 01b2 424B     		ldr	r3, .L41+48
+ 770 01b4 A3FB0103 		umull	r0, r3, r3, r1
+ 771 01b8 C81A     		subs	r0, r1, r3
+ 772 01ba 03EB5003 		add	r3, r3, r0, lsr #1
+ 773 01be 1B09     		lsrs	r3, r3, #4
+ 774 01c0 03EB4303 		add	r3, r3, r3, lsl #1
+ 775 01c4 03EBC303 		add	r3, r3, r3, lsl #3
+ 776 01c8 CB1A     		subs	r3, r1, r3
+ 777              		.loc 1 161 37 view .LVU135
+ 778 01ca 3D49     		ldr	r1, .L41+52
+ 779 01cc C95C     		ldrb	r1, [r1, r3]	@ zero_extendqisi2
+ 780              		.loc 1 161 21 view .LVU136
+ 781 01ce 02F14003 		add	r3, r2, #64
+ 782 01d2 6B44     		add	r3, sp, r3
+ 783 01d4 03F8301C 		strb	r1, [r3, #-48]
+ 159:Modules/excavator_ui.c ****         {
+ 784              		.loc 1 159 40 is_stmt 1 discriminator 3 view .LVU137
+ 785 01d8 0132     		adds	r2, r2, #1
+ 786              	.LVL72:
+ 159:Modules/excavator_ui.c ****         {
+ 787              		.loc 1 159 40 is_stmt 0 discriminator 3 view .LVU138
+ 788 01da D2B2     		uxtb	r2, r2
+ 789              	.LVL73:
+ 790              	.L30:
+ 159:Modules/excavator_ui.c ****         {
+ 791              		.loc 1 159 32 is_stmt 1 discriminator 1 view .LVU139
+ 792 01dc 142A     		cmp	r2, #20
+ 793 01de E7D9     		bls	.L31
+ 794              	.LBE6:
+ 162:Modules/excavator_ui.c ****         }
+ 163:Modules/excavator_ui.c ****         view[21] = '\0';
+ 795              		.loc 1 163 9 view .LVU140
+ 796              		.loc 1 163 18 is_stmt 0 view .LVU141
+ 797 01e0 0023     		movs	r3, #0
+ 798 01e2 8DF82530 		strb	r3, [sp, #37]
+ 164:Modules/excavator_ui.c ****         OLED_DrawString(1, 55, view, true);
+ 799              		.loc 1 164 9 is_stmt 1 view .LVU142
+ 800 01e6 0123     		movs	r3, #1
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccVM1I5g.s 			page 19
+
+
+ 801 01e8 04AA     		add	r2, sp, #16
+ 802              	.LVL74:
+ 803              		.loc 1 164 9 is_stmt 0 view .LVU143
+ 804 01ea 3721     		movs	r1, #55
+ 805 01ec 1846     		mov	r0, r3
+ 806 01ee FFF7FEFF 		bl	OLED_DrawString
+ 807              	.LVL75:
+ 808              	.L32:
+ 809              		.loc 1 164 9 view .LVU144
+ 810              	.LBE5:
+ 165:Modules/excavator_ui.c ****     }
+ 166:Modules/excavator_ui.c ****     else
+ 167:Modules/excavator_ui.c ****     {
+ 168:Modules/excavator_ui.c ****         /* 非 P 挡显示 F1 风格油门/速度条与刹车状态 */
+ 169:Modules/excavator_ui.c ****         if (chassis->braking)
+ 170:Modules/excavator_ui.c ****         {
+ 171:Modules/excavator_ui.c ****             OLED_FillRect(1, 54, 24, 9, true);
+ 172:Modules/excavator_ui.c ****             OLED_DrawString(3, 55, "BRK", false);
+ 173:Modules/excavator_ui.c ****         }
+ 174:Modules/excavator_ui.c ****         else if (chassis->accelerating)
+ 175:Modules/excavator_ui.c ****         {
+ 176:Modules/excavator_ui.c ****             OLED_FillRect(1, 54, 24, 9, true);
+ 177:Modules/excavator_ui.c ****             OLED_DrawString(3, 55, "THR", false);
+ 178:Modules/excavator_ui.c ****         }
+ 179:Modules/excavator_ui.c ****         else
+ 180:Modules/excavator_ui.c ****         {
+ 181:Modules/excavator_ui.c ****             OLED_DrawString(3, 55, "CST", true);
+ 182:Modules/excavator_ui.c ****         }
+ 183:Modules/excavator_ui.c **** 
+ 184:Modules/excavator_ui.c ****         /* 速度进度条 (x=28..126) */
+ 185:Modules/excavator_ui.c ****         OLED_DrawRect(28, 54, 98, 9, true);
+ 186:Modules/excavator_ui.c ****         int16_t bar_w = (int16_t)(((int32_t)chassis->base_speed_mag * 94) / CHASSIS_MAX_SPEED);
+ 187:Modules/excavator_ui.c ****         if (bar_w > 0)
+ 188:Modules/excavator_ui.c ****         {
+ 189:Modules/excavator_ui.c ****             OLED_FillRect(30, 56, bar_w, 5, true);
+ 190:Modules/excavator_ui.c ****         }
+ 191:Modules/excavator_ui.c ****     }
+ 192:Modules/excavator_ui.c **** 
+ 193:Modules/excavator_ui.c ****     OLED_Refresh();
+ 811              		.loc 1 193 5 is_stmt 1 view .LVU145
+ 812 01f2 FFF7FEFF 		bl	OLED_Refresh
+ 813              	.LVL76:
+ 194:Modules/excavator_ui.c **** }
+ 814              		.loc 1 194 1 is_stmt 0 view .LVU146
+ 815 01f6 11B0     		add	sp, sp, #68
+ 816              	.LCFI12:
+ 817              		.cfi_remember_state
+ 818              		.cfi_def_cfa_offset 36
+ 819              		@ sp needed
+ 820 01f8 BDE8F08F 		pop	{r4, r5, r6, r7, r8, r9, r10, fp, pc}
+ 821              	.LVL77:
+ 822              	.L29:
+ 823              	.LCFI13:
+ 824              		.cfi_restore_state
+ 825              	.LBB7:
+ 169:Modules/excavator_ui.c ****         {
+ 826              		.loc 1 169 9 is_stmt 1 view .LVU147
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccVM1I5g.s 			page 20
+
+
+ 169:Modules/excavator_ui.c ****         {
+ 827              		.loc 1 169 20 is_stmt 0 view .LVU148
+ 828 01fc 9AF80830 		ldrb	r3, [r10, #8]	@ zero_extendqisi2
+ 169:Modules/excavator_ui.c ****         {
+ 829              		.loc 1 169 12 view .LVU149
+ 830 0200 73BB     		cbnz	r3, .L40
+ 174:Modules/excavator_ui.c ****         {
+ 831              		.loc 1 174 14 is_stmt 1 view .LVU150
+ 174:Modules/excavator_ui.c ****         {
+ 832              		.loc 1 174 25 is_stmt 0 view .LVU151
+ 833 0202 9AF80930 		ldrb	r3, [r10, #9]	@ zero_extendqisi2
+ 174:Modules/excavator_ui.c ****         {
+ 834              		.loc 1 174 17 view .LVU152
+ 835 0206 002B     		cmp	r3, #0
+ 836 0208 38D0     		beq	.L35
+ 176:Modules/excavator_ui.c ****             OLED_DrawString(3, 55, "THR", false);
+ 837              		.loc 1 176 13 is_stmt 1 view .LVU153
+ 838 020a 0120     		movs	r0, #1
+ 839 020c 0090     		str	r0, [sp]
+ 840 020e 0923     		movs	r3, #9
+ 841 0210 1822     		movs	r2, #24
+ 842 0212 3621     		movs	r1, #54
+ 843 0214 FFF7FEFF 		bl	OLED_FillRect
+ 844              	.LVL78:
+ 177:Modules/excavator_ui.c ****         }
+ 845              		.loc 1 177 13 view .LVU154
+ 846 0218 0023     		movs	r3, #0
+ 847 021a 2A4A     		ldr	r2, .L41+56
+ 848 021c 3721     		movs	r1, #55
+ 849 021e 0320     		movs	r0, #3
+ 850 0220 FFF7FEFF 		bl	OLED_DrawString
+ 851              	.LVL79:
+ 852              	.L34:
+ 185:Modules/excavator_ui.c ****         int16_t bar_w = (int16_t)(((int32_t)chassis->base_speed_mag * 94) / CHASSIS_MAX_SPEED);
+ 853              		.loc 1 185 9 view .LVU155
+ 854 0224 0123     		movs	r3, #1
+ 855 0226 0093     		str	r3, [sp]
+ 856 0228 0923     		movs	r3, #9
+ 857 022a 6222     		movs	r2, #98
+ 858 022c 3621     		movs	r1, #54
+ 859 022e 1C20     		movs	r0, #28
+ 860 0230 FFF7FEFF 		bl	OLED_DrawRect
+ 861              	.LVL80:
+ 186:Modules/excavator_ui.c ****         if (bar_w > 0)
+ 862              		.loc 1 186 9 view .LVU156
+ 186:Modules/excavator_ui.c ****         if (bar_w > 0)
+ 863              		.loc 1 186 52 is_stmt 0 view .LVU157
+ 864 0234 BAF90230 		ldrsh	r3, [r10, #2]
+ 186:Modules/excavator_ui.c ****         if (bar_w > 0)
+ 865              		.loc 1 186 69 view .LVU158
+ 866 0238 5E22     		movs	r2, #94
+ 867 023a 02FB03F3 		mul	r3, r2, r3
+ 186:Modules/excavator_ui.c ****         if (bar_w > 0)
+ 868              		.loc 1 186 75 view .LVU159
+ 869 023e 2249     		ldr	r1, .L41+60
+ 870 0240 81FB0321 		smull	r2, r1, r1, r3
+ 871 0244 DA17     		asrs	r2, r3, #31
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccVM1I5g.s 			page 21
+
+
+ 872 0246 C2EBA112 		rsb	r2, r2, r1, asr #6
+ 186:Modules/excavator_ui.c ****         if (bar_w > 0)
+ 873              		.loc 1 186 17 view .LVU160
+ 874 024a 12B2     		sxth	r2, r2
+ 875              	.LVL81:
+ 187:Modules/excavator_ui.c ****         {
+ 876              		.loc 1 187 9 is_stmt 1 view .LVU161
+ 187:Modules/excavator_ui.c ****         {
+ 877              		.loc 1 187 12 is_stmt 0 view .LVU162
+ 878 024c 002A     		cmp	r2, #0
+ 879 024e D0DD     		ble	.L32
+ 189:Modules/excavator_ui.c ****         }
+ 880              		.loc 1 189 13 is_stmt 1 view .LVU163
+ 881 0250 0123     		movs	r3, #1
+ 882 0252 0093     		str	r3, [sp]
+ 883 0254 0523     		movs	r3, #5
+ 884 0256 3821     		movs	r1, #56
+ 885 0258 1E20     		movs	r0, #30
+ 886 025a FFF7FEFF 		bl	OLED_FillRect
+ 887              	.LVL82:
+ 189:Modules/excavator_ui.c ****         }
+ 888              		.loc 1 189 13 is_stmt 0 view .LVU164
+ 889 025e C8E7     		b	.L32
+ 890              	.LVL83:
+ 891              	.L40:
+ 171:Modules/excavator_ui.c ****             OLED_DrawString(3, 55, "BRK", false);
+ 892              		.loc 1 171 13 is_stmt 1 view .LVU165
+ 893 0260 0120     		movs	r0, #1
+ 894 0262 0090     		str	r0, [sp]
+ 895 0264 0923     		movs	r3, #9
+ 896 0266 1822     		movs	r2, #24
+ 897 0268 3621     		movs	r1, #54
+ 898 026a FFF7FEFF 		bl	OLED_FillRect
+ 899              	.LVL84:
+ 172:Modules/excavator_ui.c ****         }
+ 900              		.loc 1 172 13 view .LVU166
+ 901 026e 0023     		movs	r3, #0
+ 902 0270 164A     		ldr	r2, .L41+64
+ 903 0272 3721     		movs	r1, #55
+ 904 0274 0320     		movs	r0, #3
+ 905 0276 FFF7FEFF 		bl	OLED_DrawString
+ 906              	.LVL85:
+ 907 027a D3E7     		b	.L34
+ 908              	.L35:
+ 181:Modules/excavator_ui.c ****         }
+ 909              		.loc 1 181 13 view .LVU167
+ 910 027c 0123     		movs	r3, #1
+ 911 027e 144A     		ldr	r2, .L41+68
+ 912 0280 3721     		movs	r1, #55
+ 913 0282 0320     		movs	r0, #3
+ 914 0284 FFF7FEFF 		bl	OLED_DrawString
+ 915              	.LVL86:
+ 916 0288 CCE7     		b	.L34
+ 917              	.L42:
+ 918 028a 00BF     		.align	2
+ 919              	.L41:
+ 920 028c 0C000000 		.word	.LC13
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccVM1I5g.s 			page 22
+
+
+ 921 0290 14000000 		.word	.LC14
+ 922 0294 04000000 		.word	.LC11
+ 923 0298 24000000 		.word	.LC16
+ 924 029c 1C000000 		.word	.LC15
+ 925 02a0 00000000 		.word	.LC10
+ 926 02a4 08000000 		.word	.LC12
+ 927 02a8 CDCCCCCC 		.word	-858993459
+ 928 02ac 38000000 		.word	.LC17
+ 929 02b0 67666666 		.word	1717986919
+ 930 02b4 4C000000 		.word	.LC18
+ 931 02b8 176CC116 		.word	381774871
+ 932 02bc DB4B682F 		.word	795364315
+ 933 02c0 00000000 		.word	s_park_marquee
+ 934 02c4 60000000 		.word	.LC20
+ 935 02c8 D34D6210 		.word	274877907
+ 936 02cc 5C000000 		.word	.LC19
+ 937 02d0 64000000 		.word	.LC21
+ 938              	.LBE7:
+ 939              		.cfi_endproc
+ 940              	.LFE71:
+ 942              		.section	.rodata.ExcavatorUI_ShowSignalLost.str1.4,"aMS",%progbits,1
+ 943              		.align	2
+ 944              	.LC22:
+ 945 0000 21212053 		.ascii	"!! SIGNAL LOST !!\000"
+ 945      49474E41 
+ 945      4C204C4F 
+ 945      53542021 
+ 945      2100
+ 946 0012 0000     		.align	2
+ 947              	.LC23:
+ 948 0014 414C4C20 		.ascii	"ALL MOTORS CUTOFF\000"
+ 948      4D4F544F 
+ 948      52532043 
+ 948      55544F46 
+ 948      4600
+ 949 0026 0000     		.align	2
+ 950              	.LC24:
+ 951 0028 43484543 		.ascii	"CHECK PS2 2.4G TX\000"
+ 951      4B205053 
+ 951      3220322E 
+ 951      34472054 
+ 951      5800
+ 952 003a 0000     		.align	2
+ 953              	.LC25:
+ 954 003c 53414645 		.ascii	"SAFE LOCK: ON\000"
+ 954      204C4F43 
+ 954      4B3A204F 
+ 954      4E00
+ 955              		.section	.text.ExcavatorUI_ShowSignalLost,"ax",%progbits
+ 956              		.align	1
+ 957              		.global	ExcavatorUI_ShowSignalLost
+ 958              		.syntax unified
+ 959              		.thumb
+ 960              		.thumb_func
+ 962              	ExcavatorUI_ShowSignalLost:
+ 963              	.LVL87:
+ 964              	.LFB72:
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccVM1I5g.s 			page 23
+
+
+ 195:Modules/excavator_ui.c **** 
+ 196:Modules/excavator_ui.c **** void ExcavatorUI_ShowSignalLost(bool blink_phase)
+ 197:Modules/excavator_ui.c **** {
+ 965              		.loc 1 197 1 view -0
+ 966              		.cfi_startproc
+ 967              		@ args = 0, pretend = 0, frame = 0
+ 968              		@ frame_needed = 0, uses_anonymous_args = 0
+ 969              		.loc 1 197 1 is_stmt 0 view .LVU169
+ 970 0000 10B5     		push	{r4, lr}
+ 971              	.LCFI14:
+ 972              		.cfi_def_cfa_offset 8
+ 973              		.cfi_offset 4, -8
+ 974              		.cfi_offset 14, -4
+ 975 0002 82B0     		sub	sp, sp, #8
+ 976              	.LCFI15:
+ 977              		.cfi_def_cfa_offset 16
+ 978 0004 0446     		mov	r4, r0
+ 198:Modules/excavator_ui.c ****     OLED_Clear();
+ 979              		.loc 1 198 5 is_stmt 1 view .LVU170
+ 980 0006 FFF7FEFF 		bl	OLED_Clear
+ 981              	.LVL88:
+ 199:Modules/excavator_ui.c ****     draw_retro_frame();
+ 982              		.loc 1 199 5 view .LVU171
+ 983 000a FFF7FEFF 		bl	draw_retro_frame
+ 984              	.LVL89:
+ 200:Modules/excavator_ui.c **** 
+ 201:Modules/excavator_ui.c ****     /* 闪烁的 80 年代复古告警横幅 */
+ 202:Modules/excavator_ui.c ****     if (blink_phase)
+ 985              		.loc 1 202 5 view .LVU172
+ 986              		.loc 1 202 8 is_stmt 0 view .LVU173
+ 987 000e 1CB3     		cbz	r4, .L44
+ 203:Modules/excavator_ui.c ****     {
+ 204:Modules/excavator_ui.c ****         OLED_FillRect(6, 10, 116, 13, true);
+ 988              		.loc 1 204 9 is_stmt 1 view .LVU174
+ 989 0010 0123     		movs	r3, #1
+ 990 0012 0093     		str	r3, [sp]
+ 991 0014 0D23     		movs	r3, #13
+ 992 0016 7422     		movs	r2, #116
+ 993 0018 0A21     		movs	r1, #10
+ 994 001a 0620     		movs	r0, #6
+ 995 001c FFF7FEFF 		bl	OLED_FillRect
+ 996              	.LVL90:
+ 205:Modules/excavator_ui.c ****         OLED_DrawString(19, 13, "!! SIGNAL LOST !!", false);
+ 997              		.loc 1 205 9 view .LVU175
+ 998 0020 0023     		movs	r3, #0
+ 999 0022 154A     		ldr	r2, .L47
+ 1000 0024 0D21     		movs	r1, #13
+ 1001 0026 1320     		movs	r0, #19
+ 1002 0028 FFF7FEFF 		bl	OLED_DrawString
+ 1003              	.LVL91:
+ 1004              	.L45:
+ 206:Modules/excavator_ui.c ****     }
+ 207:Modules/excavator_ui.c ****     else
+ 208:Modules/excavator_ui.c ****     {
+ 209:Modules/excavator_ui.c ****         OLED_DrawRect(6, 10, 116, 13, true);
+ 210:Modules/excavator_ui.c ****         OLED_DrawString(19, 13, "!! SIGNAL LOST !!", true);
+ 211:Modules/excavator_ui.c ****     }
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccVM1I5g.s 			page 24
+
+
+ 212:Modules/excavator_ui.c **** 
+ 213:Modules/excavator_ui.c ****     OLED_DrawString(14, 30, "ALL MOTORS CUTOFF", true);
+ 1005              		.loc 1 213 5 view .LVU176
+ 1006 002c 0123     		movs	r3, #1
+ 1007 002e 134A     		ldr	r2, .L47+4
+ 1008 0030 1E21     		movs	r1, #30
+ 1009 0032 0E20     		movs	r0, #14
+ 1010 0034 FFF7FEFF 		bl	OLED_DrawString
+ 1011              	.LVL92:
+ 214:Modules/excavator_ui.c ****     OLED_DrawString(14, 42, "CHECK PS2 2.4G TX", true);
+ 1012              		.loc 1 214 5 view .LVU177
+ 1013 0038 0123     		movs	r3, #1
+ 1014 003a 114A     		ldr	r2, .L47+8
+ 1015 003c 2A21     		movs	r1, #42
+ 1016 003e 0E20     		movs	r0, #14
+ 1017 0040 FFF7FEFF 		bl	OLED_DrawString
+ 1018              	.LVL93:
+ 215:Modules/excavator_ui.c ****     OLED_DrawString(26, 53, "SAFE LOCK: ON", true);
+ 1019              		.loc 1 215 5 view .LVU178
+ 1020 0044 0123     		movs	r3, #1
+ 1021 0046 0F4A     		ldr	r2, .L47+12
+ 1022 0048 3521     		movs	r1, #53
+ 1023 004a 1A20     		movs	r0, #26
+ 1024 004c FFF7FEFF 		bl	OLED_DrawString
+ 1025              	.LVL94:
+ 216:Modules/excavator_ui.c **** 
+ 217:Modules/excavator_ui.c ****     OLED_Refresh();
+ 1026              		.loc 1 217 5 view .LVU179
+ 1027 0050 FFF7FEFF 		bl	OLED_Refresh
+ 1028              	.LVL95:
+ 218:Modules/excavator_ui.c **** }
+ 1029              		.loc 1 218 1 is_stmt 0 view .LVU180
+ 1030 0054 02B0     		add	sp, sp, #8
+ 1031              	.LCFI16:
+ 1032              		.cfi_remember_state
+ 1033              		.cfi_def_cfa_offset 8
+ 1034              		@ sp needed
+ 1035 0056 10BD     		pop	{r4, pc}
+ 1036              	.L44:
+ 1037              	.LCFI17:
+ 1038              		.cfi_restore_state
+ 209:Modules/excavator_ui.c ****         OLED_DrawString(19, 13, "!! SIGNAL LOST !!", true);
+ 1039              		.loc 1 209 9 is_stmt 1 view .LVU181
+ 1040 0058 0124     		movs	r4, #1
+ 1041 005a 0094     		str	r4, [sp]
+ 1042 005c 0D23     		movs	r3, #13
+ 1043 005e 7422     		movs	r2, #116
+ 1044 0060 0A21     		movs	r1, #10
+ 1045 0062 0620     		movs	r0, #6
+ 1046 0064 FFF7FEFF 		bl	OLED_DrawRect
+ 1047              	.LVL96:
+ 210:Modules/excavator_ui.c ****     }
+ 1048              		.loc 1 210 9 view .LVU182
+ 1049 0068 2346     		mov	r3, r4
+ 1050 006a 034A     		ldr	r2, .L47
+ 1051 006c 0D21     		movs	r1, #13
+ 1052 006e 1320     		movs	r0, #19
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccVM1I5g.s 			page 25
+
+
+ 1053 0070 FFF7FEFF 		bl	OLED_DrawString
+ 1054              	.LVL97:
+ 1055 0074 DAE7     		b	.L45
+ 1056              	.L48:
+ 1057 0076 00BF     		.align	2
+ 1058              	.L47:
+ 1059 0078 00000000 		.word	.LC22
+ 1060 007c 14000000 		.word	.LC23
+ 1061 0080 28000000 		.word	.LC24
+ 1062 0084 3C000000 		.word	.LC25
+ 1063              		.cfi_endproc
+ 1064              	.LFE72:
+ 1066              		.section	.rodata.s_park_marquee,"a"
+ 1067              		.align	2
+ 1070              	s_park_marquee:
+ 1071 0000 4F6E2064 		.ascii	"On duty, don't get close   \000"
+ 1071      7574792C 
+ 1071      20646F6E 
+ 1071      27742067 
+ 1071      65742063 
+ 1072              		.text
+ 1073              	.Letext0:
+ 1074              		.file 2 "E:\\STM32\\STM32CubeIDE_1.19.0\\STM32CubeIDE\\plugins\\com.st.stm32cube.ide.mcu.externalt
+ 1075              		.file 3 "E:\\STM32\\STM32CubeIDE_1.19.0\\STM32CubeIDE\\plugins\\com.st.stm32cube.ide.mcu.externalt
+ 1076              		.file 4 "Modules/chassis_control.h"
+ 1077              		.file 5 "Modules/linear_actuator.h"
+ 1078              		.file 6 "Modules/arm_control.h"
+ 1079              		.file 7 "E:\\STM32\\STM32CubeIDE_1.19.0\\STM32CubeIDE\\plugins\\com.st.stm32cube.ide.mcu.externalt
+ 1080              		.file 8 "E:\\STM32\\STM32CubeIDE_1.19.0\\STM32CubeIDE\\plugins\\com.st.stm32cube.ide.mcu.externalt
+ 1081              		.file 9 "E:\\STM32\\STM32CubeIDE_1.19.0\\STM32CubeIDE\\plugins\\com.st.stm32cube.ide.mcu.externalt
+ 1082              		.file 10 "Modules/oled_ssd1306.h"
+ 1083              		.file 11 "Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal.h"
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccVM1I5g.s 			page 26
+
+
+DEFINED SYMBOLS
+                            *ABS*:00000000 excavator_ui.c
+C:\Users\Rephon\AppData\Local\Temp\ccVM1I5g.s:19     .text.draw_retro_frame:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\ccVM1I5g.s:24     .text.draw_retro_frame:00000000 draw_retro_frame
+C:\Users\Rephon\AppData\Local\Temp\ccVM1I5g.s:89     .rodata.ExcavatorUI_ShowStartingUp.str1.4:00000000 $d
+C:\Users\Rephon\AppData\Local\Temp\ccVM1I5g.s:108    .text.ExcavatorUI_ShowStartingUp:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\ccVM1I5g.s:114    .text.ExcavatorUI_ShowStartingUp:00000000 ExcavatorUI_ShowStartingUp
+C:\Users\Rephon\AppData\Local\Temp\ccVM1I5g.s:272    .text.ExcavatorUI_ShowStartingUp:000000c0 $d
+C:\Users\Rephon\AppData\Local\Temp\ccVM1I5g.s:283    .rodata.ExcavatorUI_ShowReadyFlash.str1.4:00000000 $d
+C:\Users\Rephon\AppData\Local\Temp\ccVM1I5g.s:296    .text.ExcavatorUI_ShowReadyFlash:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\ccVM1I5g.s:302    .text.ExcavatorUI_ShowReadyFlash:00000000 ExcavatorUI_ShowReadyFlash
+C:\Users\Rephon\AppData\Local\Temp\ccVM1I5g.s:394    .text.ExcavatorUI_ShowReadyFlash:0000007c $d
+C:\Users\Rephon\AppData\Local\Temp\ccVM1I5g.s:402    .rodata.ExcavatorUI_RenderMain.str1.4:00000000 $d
+C:\Users\Rephon\AppData\Local\Temp\ccVM1I5g.s:439    .text.ExcavatorUI_RenderMain:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\ccVM1I5g.s:445    .text.ExcavatorUI_RenderMain:00000000 ExcavatorUI_RenderMain
+C:\Users\Rephon\AppData\Local\Temp\ccVM1I5g.s:920    .text.ExcavatorUI_RenderMain:0000028c $d
+C:\Users\Rephon\AppData\Local\Temp\ccVM1I5g.s:1070   .rodata.s_park_marquee:00000000 s_park_marquee
+C:\Users\Rephon\AppData\Local\Temp\ccVM1I5g.s:943    .rodata.ExcavatorUI_ShowSignalLost.str1.4:00000000 $d
+C:\Users\Rephon\AppData\Local\Temp\ccVM1I5g.s:956    .text.ExcavatorUI_ShowSignalLost:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\ccVM1I5g.s:962    .text.ExcavatorUI_ShowSignalLost:00000000 ExcavatorUI_ShowSignalLost
+C:\Users\Rephon\AppData\Local\Temp\ccVM1I5g.s:1059   .text.ExcavatorUI_ShowSignalLost:00000078 $d
+C:\Users\Rephon\AppData\Local\Temp\ccVM1I5g.s:1067   .rodata.s_park_marquee:00000000 $d
+
+UNDEFINED SYMBOLS
+OLED_DrawRect
+OLED_FillRect
+OLED_Clear
+OLED_DrawString
+OLED_Refresh
+OLED_DrawHLine
+OLED_SetInverted
+HAL_Delay
+Chassis_GearToString
+strlen
+OLED_DrawStringScaled
+snprintf
+Chassis_GetCurrentAccelStep
