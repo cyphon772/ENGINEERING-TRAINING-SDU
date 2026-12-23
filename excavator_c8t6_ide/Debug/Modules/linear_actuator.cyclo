@@ -1,0 +1,9 @@
+../Modules/linear_actuator.c:49:6:LinearActuator_Init	2
+../Modules/linear_actuator.c:57:6:LinearActuator_SetSpeed	2
+../Modules/linear_actuator.c:63:6:LinearActuator_Extend	3
+../Modules/linear_actuator.c:70:6:LinearActuator_Retract	3
+../Modules/linear_actuator.c:77:6:LinearActuator_Stop	2
+../Modules/linear_actuator.c:83:6:LinearActuator_Brake	2
+../Modules/linear_actuator.c:89:6:LinearActuator_StopAll	2
+../Modules/linear_actuator.c:97:6:LinearActuator_BrakeAll	2
+../Modules/linear_actuator.c:105:9:LinearActuator_GetSpeed	2

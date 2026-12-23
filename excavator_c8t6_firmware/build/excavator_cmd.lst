@@ -1,0 +1,401 @@
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccURsUt7.s 			page 1
+
+
+   1              		.cpu cortex-m3
+   2              		.arch armv7-m
+   3              		.fpu softvfp
+   4              		.eabi_attribute 20, 1
+   5              		.eabi_attribute 21, 1
+   6              		.eabi_attribute 23, 3
+   7              		.eabi_attribute 24, 1
+   8              		.eabi_attribute 25, 1
+   9              		.eabi_attribute 26, 1
+  10              		.eabi_attribute 30, 1
+  11              		.eabi_attribute 34, 1
+  12              		.eabi_attribute 18, 4
+  13              		.file	"excavator_cmd.c"
+  14              		.text
+  15              	.Ltext0:
+  16              		.cfi_sections	.debug_frame
+  17              		.file 1 "Modules/excavator_cmd.c"
+  18              		.section	.text.ExcavatorCmd_Init,"ax",%progbits
+  19              		.align	1
+  20              		.global	ExcavatorCmd_Init
+  21              		.syntax unified
+  22              		.thumb
+  23              		.thumb_func
+  25              	ExcavatorCmd_Init:
+  26              	.LFB0:
+   1:Modules/excavator_cmd.c **** /**
+   2:Modules/excavator_cmd.c ****  ******************************************************************************
+   3:Modules/excavator_cmd.c ****  * @file    excavator_cmd.c
+   4:Modules/excavator_cmd.c ****  * @brief   挖掘机动力执行器统一控制指令分发实现（STM32F103C8T6 版）
+   5:Modules/excavator_cmd.c ****  ******************************************************************************
+   6:Modules/excavator_cmd.c ****  */
+   7:Modules/excavator_cmd.c **** 
+   8:Modules/excavator_cmd.c **** #include "excavator_cmd.h"
+   9:Modules/excavator_cmd.c **** #include "track_motor.h"
+  10:Modules/excavator_cmd.c **** #include "turret_motor.h"
+  11:Modules/excavator_cmd.c **** #include "linear_actuator.h"
+  12:Modules/excavator_cmd.c **** #include <stddef.h>
+  13:Modules/excavator_cmd.c **** 
+  14:Modules/excavator_cmd.c **** void ExcavatorCmd_Init(void)
+  15:Modules/excavator_cmd.c **** {
+  27              		.loc 1 15 1 view -0
+  28              		.cfi_startproc
+  29              		@ args = 0, pretend = 0, frame = 0
+  30              		@ frame_needed = 0, uses_anonymous_args = 0
+  31 0000 08B5     		push	{r3, lr}
+  32              	.LCFI0:
+  33              		.cfi_def_cfa_offset 8
+  34              		.cfi_offset 3, -8
+  35              		.cfi_offset 14, -4
+  16:Modules/excavator_cmd.c ****     TrackMotor_Init();
+  36              		.loc 1 16 5 view .LVU1
+  37 0002 FFF7FEFF 		bl	TrackMotor_Init
+  38              	.LVL0:
+  17:Modules/excavator_cmd.c ****     TurretMotor_Init();
+  39              		.loc 1 17 5 view .LVU2
+  40 0006 FFF7FEFF 		bl	TurretMotor_Init
+  41              	.LVL1:
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccURsUt7.s 			page 2
+
+
+  18:Modules/excavator_cmd.c ****     LinearActuator_Init();
+  42              		.loc 1 18 5 view .LVU3
+  43 000a FFF7FEFF 		bl	LinearActuator_Init
+  44              	.LVL2:
+  19:Modules/excavator_cmd.c **** }
+  45              		.loc 1 19 1 is_stmt 0 view .LVU4
+  46 000e 08BD     		pop	{r3, pc}
+  47              		.cfi_endproc
+  48              	.LFE0:
+  50              		.section	.text.ExcavatorCmd_Execute,"ax",%progbits
+  51              		.align	1
+  52              		.global	ExcavatorCmd_Execute
+  53              		.syntax unified
+  54              		.thumb
+  55              		.thumb_func
+  57              	ExcavatorCmd_Execute:
+  58              	.LVL3:
+  59              	.LFB1:
+  20:Modules/excavator_cmd.c **** 
+  21:Modules/excavator_cmd.c **** void ExcavatorCmd_Execute(const ExcavatorCmd_t *cmd)
+  22:Modules/excavator_cmd.c **** {
+  60              		.loc 1 22 1 is_stmt 1 view -0
+  61              		.cfi_startproc
+  62              		@ args = 0, pretend = 0, frame = 0
+  63              		@ frame_needed = 0, uses_anonymous_args = 0
+  23:Modules/excavator_cmd.c ****     if (cmd == NULL)
+  64              		.loc 1 23 5 view .LVU6
+  65              		.loc 1 23 8 is_stmt 0 view .LVU7
+  66 0000 0028     		cmp	r0, #0
+  67 0002 40D0     		beq	.L17
+  22:Modules/excavator_cmd.c ****     if (cmd == NULL)
+  68              		.loc 1 22 1 view .LVU8
+  69 0004 08B5     		push	{r3, lr}
+  70              	.LCFI1:
+  71              		.cfi_def_cfa_offset 8
+  72              		.cfi_offset 3, -8
+  73              		.cfi_offset 14, -4
+  24:Modules/excavator_cmd.c ****     {
+  25:Modules/excavator_cmd.c ****         return;
+  26:Modules/excavator_cmd.c ****     }
+  27:Modules/excavator_cmd.c **** 
+  28:Modules/excavator_cmd.c ****     switch (cmd->type)
+  74              		.loc 1 28 5 is_stmt 1 view .LVU9
+  75              		.loc 1 28 16 is_stmt 0 view .LVU10
+  76 0006 0278     		ldrb	r2, [r0]	@ zero_extendqisi2
+  77              		.loc 1 28 5 view .LVU11
+  78 0008 082A     		cmp	r2, #8
+  79 000a 0CD8     		bhi	.L3
+  80 000c DFE802F0 		tbb	[pc, r2]
+  81              	.L6:
+  82 0010 05       		.byte	(.L14-.L6)/2
+  83 0011 0C       		.byte	(.L13-.L6)/2
+  84 0012 13       		.byte	(.L12-.L6)/2
+  85 0013 18       		.byte	(.L11-.L6)/2
+  86 0014 1D       		.byte	(.L10-.L6)/2
+  87 0015 24       		.byte	(.L9-.L6)/2
+  88 0016 29       		.byte	(.L8-.L6)/2
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccURsUt7.s 			page 3
+
+
+  89 0017 2F       		.byte	(.L7-.L6)/2
+  90 0018 35       		.byte	(.L5-.L6)/2
+  91 0019 00       		.p2align 1
+  92              	.L14:
+  29:Modules/excavator_cmd.c ****     {
+  30:Modules/excavator_cmd.c ****     case CMD_STOP_ALL:
+  31:Modules/excavator_cmd.c ****         TrackMotor_StopAll();
+  93              		.loc 1 31 9 is_stmt 1 view .LVU12
+  94 001a FFF7FEFF 		bl	TrackMotor_StopAll
+  95              	.LVL4:
+  32:Modules/excavator_cmd.c ****         TurretMotor_Stop();
+  96              		.loc 1 32 9 view .LVU13
+  97 001e FFF7FEFF 		bl	TurretMotor_Stop
+  98              	.LVL5:
+  33:Modules/excavator_cmd.c ****         LinearActuator_StopAll();
+  99              		.loc 1 33 9 view .LVU14
+ 100 0022 FFF7FEFF 		bl	LinearActuator_StopAll
+ 101              	.LVL6:
+  34:Modules/excavator_cmd.c ****         break;
+ 102              		.loc 1 34 9 view .LVU15
+ 103              	.L3:
+  35:Modules/excavator_cmd.c **** 
+  36:Modules/excavator_cmd.c ****     case CMD_BRAKE_ALL:
+  37:Modules/excavator_cmd.c ****         TrackMotor_BrakeAll();
+  38:Modules/excavator_cmd.c ****         TurretMotor_Brake();
+  39:Modules/excavator_cmd.c ****         LinearActuator_BrakeAll();
+  40:Modules/excavator_cmd.c ****         break;
+  41:Modules/excavator_cmd.c **** 
+  42:Modules/excavator_cmd.c ****     case CMD_SET_LEFT_TRACK:
+  43:Modules/excavator_cmd.c ****         TrackMotor_SetLeft(cmd->param1);
+  44:Modules/excavator_cmd.c ****         break;
+  45:Modules/excavator_cmd.c **** 
+  46:Modules/excavator_cmd.c ****     case CMD_SET_RIGHT_TRACK:
+  47:Modules/excavator_cmd.c ****         TrackMotor_SetRight(cmd->param1);
+  48:Modules/excavator_cmd.c ****         break;
+  49:Modules/excavator_cmd.c **** 
+  50:Modules/excavator_cmd.c ****     case CMD_DRIVE_TRACKS:
+  51:Modules/excavator_cmd.c ****         TrackMotor_Drive(cmd->param1, cmd->param2);
+  52:Modules/excavator_cmd.c ****         break;
+  53:Modules/excavator_cmd.c **** 
+  54:Modules/excavator_cmd.c ****     case CMD_SET_TURRET:
+  55:Modules/excavator_cmd.c ****         TurretMotor_SetSpeed(cmd->param1);
+  56:Modules/excavator_cmd.c ****         break;
+  57:Modules/excavator_cmd.c **** 
+  58:Modules/excavator_cmd.c ****     case CMD_SET_ACTUATOR_1:
+  59:Modules/excavator_cmd.c ****         LinearActuator_SetSpeed(ACTUATOR_1, cmd->param1);
+  60:Modules/excavator_cmd.c ****         break;
+  61:Modules/excavator_cmd.c **** 
+  62:Modules/excavator_cmd.c ****     case CMD_SET_ACTUATOR_2:
+  63:Modules/excavator_cmd.c ****         LinearActuator_SetSpeed(ACTUATOR_2, cmd->param1);
+  64:Modules/excavator_cmd.c ****         break;
+  65:Modules/excavator_cmd.c **** 
+  66:Modules/excavator_cmd.c ****     case CMD_SET_ACTUATOR_3:
+  67:Modules/excavator_cmd.c ****         LinearActuator_SetSpeed(ACTUATOR_3, cmd->param1);
+  68:Modules/excavator_cmd.c ****         break;
+  69:Modules/excavator_cmd.c **** 
+  70:Modules/excavator_cmd.c ****     default:
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccURsUt7.s 			page 4
+
+
+  71:Modules/excavator_cmd.c ****         break;
+  72:Modules/excavator_cmd.c ****     }
+  73:Modules/excavator_cmd.c **** }
+ 104              		.loc 1 73 1 is_stmt 0 view .LVU16
+ 105 0026 08BD     		pop	{r3, pc}
+ 106              	.LVL7:
+ 107              	.L13:
+  37:Modules/excavator_cmd.c ****         TurretMotor_Brake();
+ 108              		.loc 1 37 9 is_stmt 1 view .LVU17
+ 109 0028 FFF7FEFF 		bl	TrackMotor_BrakeAll
+ 110              	.LVL8:
+  38:Modules/excavator_cmd.c ****         LinearActuator_BrakeAll();
+ 111              		.loc 1 38 9 view .LVU18
+ 112 002c FFF7FEFF 		bl	TurretMotor_Brake
+ 113              	.LVL9:
+  39:Modules/excavator_cmd.c ****         break;
+ 114              		.loc 1 39 9 view .LVU19
+ 115 0030 FFF7FEFF 		bl	LinearActuator_BrakeAll
+ 116              	.LVL10:
+  40:Modules/excavator_cmd.c **** 
+ 117              		.loc 1 40 9 view .LVU20
+ 118 0034 F7E7     		b	.L3
+ 119              	.LVL11:
+ 120              	.L12:
+  43:Modules/excavator_cmd.c ****         break;
+ 121              		.loc 1 43 9 view .LVU21
+ 122 0036 B0F90200 		ldrsh	r0, [r0, #2]
+ 123              	.LVL12:
+  43:Modules/excavator_cmd.c ****         break;
+ 124              		.loc 1 43 9 is_stmt 0 view .LVU22
+ 125 003a FFF7FEFF 		bl	TrackMotor_SetLeft
+ 126              	.LVL13:
+  44:Modules/excavator_cmd.c **** 
+ 127              		.loc 1 44 9 is_stmt 1 view .LVU23
+ 128 003e F2E7     		b	.L3
+ 129              	.LVL14:
+ 130              	.L11:
+  47:Modules/excavator_cmd.c ****         break;
+ 131              		.loc 1 47 9 view .LVU24
+ 132 0040 B0F90200 		ldrsh	r0, [r0, #2]
+ 133              	.LVL15:
+  47:Modules/excavator_cmd.c ****         break;
+ 134              		.loc 1 47 9 is_stmt 0 view .LVU25
+ 135 0044 FFF7FEFF 		bl	TrackMotor_SetRight
+ 136              	.LVL16:
+  48:Modules/excavator_cmd.c **** 
+ 137              		.loc 1 48 9 is_stmt 1 view .LVU26
+ 138 0048 EDE7     		b	.L3
+ 139              	.LVL17:
+ 140              	.L10:
+  51:Modules/excavator_cmd.c ****         break;
+ 141              		.loc 1 51 9 view .LVU27
+ 142 004a B0F90410 		ldrsh	r1, [r0, #4]
+ 143 004e B0F90200 		ldrsh	r0, [r0, #2]
+ 144              	.LVL18:
+  51:Modules/excavator_cmd.c ****         break;
+ 145              		.loc 1 51 9 is_stmt 0 view .LVU28
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccURsUt7.s 			page 5
+
+
+ 146 0052 FFF7FEFF 		bl	TrackMotor_Drive
+ 147              	.LVL19:
+  52:Modules/excavator_cmd.c **** 
+ 148              		.loc 1 52 9 is_stmt 1 view .LVU29
+ 149 0056 E6E7     		b	.L3
+ 150              	.LVL20:
+ 151              	.L9:
+  55:Modules/excavator_cmd.c ****         break;
+ 152              		.loc 1 55 9 view .LVU30
+ 153 0058 B0F90200 		ldrsh	r0, [r0, #2]
+ 154              	.LVL21:
+  55:Modules/excavator_cmd.c ****         break;
+ 155              		.loc 1 55 9 is_stmt 0 view .LVU31
+ 156 005c FFF7FEFF 		bl	TurretMotor_SetSpeed
+ 157              	.LVL22:
+  56:Modules/excavator_cmd.c **** 
+ 158              		.loc 1 56 9 is_stmt 1 view .LVU32
+ 159 0060 E1E7     		b	.L3
+ 160              	.LVL23:
+ 161              	.L8:
+  59:Modules/excavator_cmd.c ****         break;
+ 162              		.loc 1 59 9 view .LVU33
+ 163 0062 B0F90210 		ldrsh	r1, [r0, #2]
+ 164 0066 0020     		movs	r0, #0
+ 165              	.LVL24:
+  59:Modules/excavator_cmd.c ****         break;
+ 166              		.loc 1 59 9 is_stmt 0 view .LVU34
+ 167 0068 FFF7FEFF 		bl	LinearActuator_SetSpeed
+ 168              	.LVL25:
+  60:Modules/excavator_cmd.c **** 
+ 169              		.loc 1 60 9 is_stmt 1 view .LVU35
+ 170 006c DBE7     		b	.L3
+ 171              	.LVL26:
+ 172              	.L7:
+  63:Modules/excavator_cmd.c ****         break;
+ 173              		.loc 1 63 9 view .LVU36
+ 174 006e B0F90210 		ldrsh	r1, [r0, #2]
+ 175 0072 0120     		movs	r0, #1
+ 176              	.LVL27:
+  63:Modules/excavator_cmd.c ****         break;
+ 177              		.loc 1 63 9 is_stmt 0 view .LVU37
+ 178 0074 FFF7FEFF 		bl	LinearActuator_SetSpeed
+ 179              	.LVL28:
+  64:Modules/excavator_cmd.c **** 
+ 180              		.loc 1 64 9 is_stmt 1 view .LVU38
+ 181 0078 D5E7     		b	.L3
+ 182              	.LVL29:
+ 183              	.L5:
+  67:Modules/excavator_cmd.c ****         break;
+ 184              		.loc 1 67 9 view .LVU39
+ 185 007a B0F90210 		ldrsh	r1, [r0, #2]
+ 186 007e 0220     		movs	r0, #2
+ 187              	.LVL30:
+  67:Modules/excavator_cmd.c ****         break;
+ 188              		.loc 1 67 9 is_stmt 0 view .LVU40
+ 189 0080 FFF7FEFF 		bl	LinearActuator_SetSpeed
+ 190              	.LVL31:
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccURsUt7.s 			page 6
+
+
+  68:Modules/excavator_cmd.c **** 
+ 191              		.loc 1 68 9 is_stmt 1 view .LVU41
+ 192 0084 CFE7     		b	.L3
+ 193              	.LVL32:
+ 194              	.L17:
+ 195              	.LCFI2:
+ 196              		.cfi_def_cfa_offset 0
+ 197              		.cfi_restore 3
+ 198              		.cfi_restore 14
+  68:Modules/excavator_cmd.c **** 
+ 199              		.loc 1 68 9 is_stmt 0 view .LVU42
+ 200 0086 7047     		bx	lr
+ 201              		.cfi_endproc
+ 202              	.LFE1:
+ 204              		.section	.text.ExcavatorCmd_EmergencyStop,"ax",%progbits
+ 205              		.align	1
+ 206              		.global	ExcavatorCmd_EmergencyStop
+ 207              		.syntax unified
+ 208              		.thumb
+ 209              		.thumb_func
+ 211              	ExcavatorCmd_EmergencyStop:
+ 212              	.LFB2:
+  74:Modules/excavator_cmd.c **** 
+  75:Modules/excavator_cmd.c **** void ExcavatorCmd_EmergencyStop(void)
+  76:Modules/excavator_cmd.c **** {
+ 213              		.loc 1 76 1 is_stmt 1 view -0
+ 214              		.cfi_startproc
+ 215              		@ args = 0, pretend = 0, frame = 8
+ 216              		@ frame_needed = 0, uses_anonymous_args = 0
+ 217 0000 00B5     		push	{lr}
+ 218              	.LCFI3:
+ 219              		.cfi_def_cfa_offset 4
+ 220              		.cfi_offset 14, -4
+ 221 0002 83B0     		sub	sp, sp, #12
+ 222              	.LCFI4:
+ 223              		.cfi_def_cfa_offset 16
+  77:Modules/excavator_cmd.c ****     ExcavatorCmd_t stop_cmd = { .type = CMD_STOP_ALL, .param1 = 0, .param2 = 0 };
+ 224              		.loc 1 77 5 view .LVU44
+ 225              		.loc 1 77 20 is_stmt 0 view .LVU45
+ 226 0004 0023     		movs	r3, #0
+ 227 0006 8DF80030 		strb	r3, [sp]
+ 228 000a ADF80230 		strh	r3, [sp, #2]	@ movhi
+ 229 000e ADF80430 		strh	r3, [sp, #4]	@ movhi
+  78:Modules/excavator_cmd.c ****     ExcavatorCmd_Execute(&stop_cmd);
+ 230              		.loc 1 78 5 is_stmt 1 view .LVU46
+ 231 0012 6846     		mov	r0, sp
+ 232 0014 FFF7FEFF 		bl	ExcavatorCmd_Execute
+ 233              	.LVL33:
+  79:Modules/excavator_cmd.c **** }
+ 234              		.loc 1 79 1 is_stmt 0 view .LVU47
+ 235 0018 03B0     		add	sp, sp, #12
+ 236              	.LCFI5:
+ 237              		.cfi_def_cfa_offset 4
+ 238              		@ sp needed
+ 239 001a 5DF804FB 		ldr	pc, [sp], #4
+ 240              		.cfi_endproc
+ 241              	.LFE2:
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccURsUt7.s 			page 7
+
+
+ 243              		.text
+ 244              	.Letext0:
+ 245              		.file 2 "E:\\STM32\\STM32CubeIDE_1.19.0\\STM32CubeIDE\\plugins\\com.st.stm32cube.ide.mcu.externalt
+ 246              		.file 3 "E:\\STM32\\STM32CubeIDE_1.19.0\\STM32CubeIDE\\plugins\\com.st.stm32cube.ide.mcu.externalt
+ 247              		.file 4 "Modules/excavator_cmd.h"
+ 248              		.file 5 "Modules/linear_actuator.h"
+ 249              		.file 6 "Modules/turret_motor.h"
+ 250              		.file 7 "Modules/track_motor.h"
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccURsUt7.s 			page 8
+
+
+DEFINED SYMBOLS
+                            *ABS*:00000000 excavator_cmd.c
+C:\Users\Rephon\AppData\Local\Temp\ccURsUt7.s:19     .text.ExcavatorCmd_Init:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\ccURsUt7.s:25     .text.ExcavatorCmd_Init:00000000 ExcavatorCmd_Init
+C:\Users\Rephon\AppData\Local\Temp\ccURsUt7.s:51     .text.ExcavatorCmd_Execute:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\ccURsUt7.s:57     .text.ExcavatorCmd_Execute:00000000 ExcavatorCmd_Execute
+C:\Users\Rephon\AppData\Local\Temp\ccURsUt7.s:82     .text.ExcavatorCmd_Execute:00000010 $d
+C:\Users\Rephon\AppData\Local\Temp\ccURsUt7.s:205    .text.ExcavatorCmd_EmergencyStop:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\ccURsUt7.s:211    .text.ExcavatorCmd_EmergencyStop:00000000 ExcavatorCmd_EmergencyStop
+C:\Users\Rephon\AppData\Local\Temp\ccURsUt7.s:91     .text.ExcavatorCmd_Execute:00000019 $d
+C:\Users\Rephon\AppData\Local\Temp\ccURsUt7.s:91     .text.ExcavatorCmd_Execute:0000001a $t
+
+UNDEFINED SYMBOLS
+TrackMotor_Init
+TurretMotor_Init
+LinearActuator_Init
+TrackMotor_StopAll
+TurretMotor_Stop
+LinearActuator_StopAll
+TrackMotor_BrakeAll
+TurretMotor_Brake
+LinearActuator_BrakeAll
+TrackMotor_SetLeft
+TrackMotor_SetRight
+TrackMotor_Drive
+TurretMotor_SetSpeed
+LinearActuator_SetSpeed

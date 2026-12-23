@@ -1,0 +1,10 @@
+19:08:51 **** Incremental Build of configuration Debug for project excavator_c8t6_ide ****
+make -j12 all 
+arm-none-eabi-size  excavator_c8t6_ide.elf 
+   text	   data	    bss	    dec	    hex	filename
+  22432	    260	   3308	  26000	   6590	excavator_c8t6_ide.elf
+Finished building: default.size.stdout
+ 
+
+19:08:51 Build Finished. 0 errors, 0 warnings. (took 401ms)
+

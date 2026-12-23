@@ -1,0 +1,761 @@
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccSKoU1X.s 			page 1
+
+
+   1              		.cpu cortex-m3
+   2              		.arch armv7-m
+   3              		.fpu softvfp
+   4              		.eabi_attribute 20, 1
+   5              		.eabi_attribute 21, 1
+   6              		.eabi_attribute 23, 3
+   7              		.eabi_attribute 24, 1
+   8              		.eabi_attribute 25, 1
+   9              		.eabi_attribute 26, 1
+  10              		.eabi_attribute 30, 1
+  11              		.eabi_attribute 34, 1
+  12              		.eabi_attribute 18, 4
+  13              		.file	"tb6612_channel.c"
+  14              		.text
+  15              	.Ltext0:
+  16              		.cfi_sections	.debug_frame
+  17              		.file 1 "Modules/tb6612_channel.c"
+  18              		.section	.text.clamp_speed,"ax",%progbits
+  19              		.align	1
+  20              		.syntax unified
+  21              		.thumb
+  22              		.thumb_func
+  24              	clamp_speed:
+  25              	.LVL0:
+  26              	.LFB65:
+   1:Modules/tb6612_channel.c **** /**
+   2:Modules/tb6612_channel.c ****  ******************************************************************************
+   3:Modules/tb6612_channel.c ****  * @file    tb6612_channel.c
+   4:Modules/tb6612_channel.c ****  * @brief   单路 TB6612FNG 直流电机驱动通道实现文件（STM32F103C8T6 版）
+   5:Modules/tb6612_channel.c ****  ******************************************************************************
+   6:Modules/tb6612_channel.c ****  */
+   7:Modules/tb6612_channel.c **** 
+   8:Modules/tb6612_channel.c **** #include "tb6612_channel.h"
+   9:Modules/tb6612_channel.c **** 
+  10:Modules/tb6612_channel.c **** static int16_t clamp_speed(int16_t speed)
+  11:Modules/tb6612_channel.c **** {
+  27              		.loc 1 11 1 view -0
+  28              		.cfi_startproc
+  29              		@ args = 0, pretend = 0, frame = 0
+  30              		@ frame_needed = 0, uses_anonymous_args = 0
+  31              		@ link register save eliminated.
+  12:Modules/tb6612_channel.c ****     if (speed > TB6612_SPEED_MAX)  return TB6612_SPEED_MAX;
+  32              		.loc 1 12 5 view .LVU1
+  33              		.loc 1 12 8 is_stmt 0 view .LVU2
+  34 0000 B0F57A7F 		cmp	r0, #1000
+  35 0004 03DC     		bgt	.L3
+  13:Modules/tb6612_channel.c ****     if (speed < -TB6612_SPEED_MAX) return -TB6612_SPEED_MAX;
+  36              		.loc 1 13 5 is_stmt 1 view .LVU3
+  37              		.loc 1 13 8 is_stmt 0 view .LVU4
+  38 0006 10F57A7F 		cmn	r0, #1000
+  39 000a 03DB     		blt	.L4
+  40 000c 7047     		bx	lr
+  41              	.L3:
+  12:Modules/tb6612_channel.c ****     if (speed > TB6612_SPEED_MAX)  return TB6612_SPEED_MAX;
+  42              		.loc 1 12 43 discriminator 1 view .LVU5
+  43 000e 4FF47A70 		mov	r0, #1000
+  44              	.LVL1:
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccSKoU1X.s 			page 2
+
+
+  12:Modules/tb6612_channel.c ****     if (speed > TB6612_SPEED_MAX)  return TB6612_SPEED_MAX;
+  45              		.loc 1 12 43 discriminator 1 view .LVU6
+  46 0012 7047     		bx	lr
+  47              	.LVL2:
+  48              	.L4:
+  49              		.loc 1 13 43 discriminator 1 view .LVU7
+  50 0014 0048     		ldr	r0, .L5
+  51              	.LVL3:
+  14:Modules/tb6612_channel.c ****     return speed;
+  15:Modules/tb6612_channel.c **** }
+  52              		.loc 1 15 1 view .LVU8
+  53 0016 7047     		bx	lr
+  54              	.L6:
+  55              		.align	2
+  56              	.L5:
+  57 0018 18FCFFFF 		.word	-1000
+  58              		.cfi_endproc
+  59              	.LFE65:
+  61              		.section	.text.TB6612_Init,"ax",%progbits
+  62              		.align	1
+  63              		.global	TB6612_Init
+  64              		.syntax unified
+  65              		.thumb
+  66              		.thumb_func
+  68              	TB6612_Init:
+  69              	.LVL4:
+  70              	.LFB66:
+  16:Modules/tb6612_channel.c **** 
+  17:Modules/tb6612_channel.c **** void TB6612_Init(TB6612_Channel_t *ch)
+  18:Modules/tb6612_channel.c **** {
+  71              		.loc 1 18 1 is_stmt 1 view -0
+  72              		.cfi_startproc
+  73              		@ args = 0, pretend = 0, frame = 0
+  74              		@ frame_needed = 0, uses_anonymous_args = 0
+  19:Modules/tb6612_channel.c ****     if (ch == NULL || ch->htim == NULL)
+  75              		.loc 1 19 5 view .LVU10
+  76              		.loc 1 19 8 is_stmt 0 view .LVU11
+  77 0000 0028     		cmp	r0, #0
+  78 0002 2DD0     		beq	.L14
+  18:Modules/tb6612_channel.c ****     if (ch == NULL || ch->htim == NULL)
+  79              		.loc 1 18 1 view .LVU12
+  80 0004 10B5     		push	{r4, lr}
+  81              	.LCFI0:
+  82              		.cfi_def_cfa_offset 8
+  83              		.cfi_offset 4, -8
+  84              		.cfi_offset 14, -4
+  85 0006 0446     		mov	r4, r0
+  86              		.loc 1 19 25 discriminator 1 view .LVU13
+  87 0008 0368     		ldr	r3, [r0]
+  88              		.loc 1 19 20 discriminator 1 view .LVU14
+  89 000a ABB1     		cbz	r3, .L7
+  20:Modules/tb6612_channel.c ****     {
+  21:Modules/tb6612_channel.c ****         return;
+  22:Modules/tb6612_channel.c ****     }
+  23:Modules/tb6612_channel.c **** 
+  24:Modules/tb6612_channel.c ****     HAL_GPIO_WritePin(ch->in1_port, ch->in1_pin, GPIO_PIN_RESET);
+  90              		.loc 1 24 5 is_stmt 1 view .LVU15
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccSKoU1X.s 			page 3
+
+
+  91 000c 0022     		movs	r2, #0
+  92 000e 8189     		ldrh	r1, [r0, #12]
+  93 0010 8068     		ldr	r0, [r0, #8]
+  94              	.LVL5:
+  95              		.loc 1 24 5 is_stmt 0 view .LVU16
+  96 0012 FFF7FEFF 		bl	HAL_GPIO_WritePin
+  97              	.LVL6:
+  25:Modules/tb6612_channel.c ****     HAL_GPIO_WritePin(ch->in2_port, ch->in2_pin, GPIO_PIN_RESET);
+  98              		.loc 1 25 5 is_stmt 1 view .LVU17
+  99 0016 0022     		movs	r2, #0
+ 100 0018 A18A     		ldrh	r1, [r4, #20]
+ 101 001a 2069     		ldr	r0, [r4, #16]
+ 102 001c FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 103              	.LVL7:
+  26:Modules/tb6612_channel.c **** 
+  27:Modules/tb6612_channel.c ****     __HAL_TIM_SET_COMPARE(ch->htim, ch->tim_channel, 0U);
+ 104              		.loc 1 27 5 view .LVU18
+ 105 0020 6368     		ldr	r3, [r4, #4]
+ 106 0022 53B9     		cbnz	r3, .L9
+ 107              		.loc 1 27 5 is_stmt 0 discriminator 1 view .LVU19
+ 108 0024 2368     		ldr	r3, [r4]
+ 109 0026 1B68     		ldr	r3, [r3]
+ 110 0028 0022     		movs	r2, #0
+ 111 002a 5A63     		str	r2, [r3, #52]
+ 112              	.L10:
+  28:Modules/tb6612_channel.c ****     HAL_TIM_PWM_Start(ch->htim, ch->tim_channel);
+ 113              		.loc 1 28 5 is_stmt 1 view .LVU20
+ 114 002c 6168     		ldr	r1, [r4, #4]
+ 115 002e 2068     		ldr	r0, [r4]
+ 116 0030 FFF7FEFF 		bl	HAL_TIM_PWM_Start
+ 117              	.LVL8:
+  29:Modules/tb6612_channel.c ****     ch->current_speed = 0;
+ 118              		.loc 1 29 5 view .LVU21
+ 119              		.loc 1 29 23 is_stmt 0 view .LVU22
+ 120 0034 0023     		movs	r3, #0
+ 121 0036 2383     		strh	r3, [r4, #24]	@ movhi
+ 122              	.L7:
+  30:Modules/tb6612_channel.c **** }
+ 123              		.loc 1 30 1 view .LVU23
+ 124 0038 10BD     		pop	{r4, pc}
+ 125              	.LVL9:
+ 126              	.L9:
+  27:Modules/tb6612_channel.c ****     HAL_TIM_PWM_Start(ch->htim, ch->tim_channel);
+ 127              		.loc 1 27 5 discriminator 2 view .LVU24
+ 128 003a 042B     		cmp	r3, #4
+ 129 003c 06D0     		beq	.L17
+  27:Modules/tb6612_channel.c ****     HAL_TIM_PWM_Start(ch->htim, ch->tim_channel);
+ 130              		.loc 1 27 5 discriminator 4 view .LVU25
+ 131 003e 082B     		cmp	r3, #8
+ 132 0040 09D0     		beq	.L18
+  27:Modules/tb6612_channel.c ****     HAL_TIM_PWM_Start(ch->htim, ch->tim_channel);
+ 133              		.loc 1 27 5 discriminator 7 view .LVU26
+ 134 0042 2368     		ldr	r3, [r4]
+ 135 0044 1B68     		ldr	r3, [r3]
+ 136 0046 0022     		movs	r2, #0
+ 137 0048 1A64     		str	r2, [r3, #64]
+ 138 004a EFE7     		b	.L10
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccSKoU1X.s 			page 4
+
+
+ 139              	.L17:
+  27:Modules/tb6612_channel.c ****     HAL_TIM_PWM_Start(ch->htim, ch->tim_channel);
+ 140              		.loc 1 27 5 discriminator 3 view .LVU27
+ 141 004c 2368     		ldr	r3, [r4]
+ 142 004e 1B68     		ldr	r3, [r3]
+ 143 0050 0022     		movs	r2, #0
+ 144 0052 9A63     		str	r2, [r3, #56]
+ 145 0054 EAE7     		b	.L10
+ 146              	.L18:
+  27:Modules/tb6612_channel.c ****     HAL_TIM_PWM_Start(ch->htim, ch->tim_channel);
+ 147              		.loc 1 27 5 discriminator 6 view .LVU28
+ 148 0056 2368     		ldr	r3, [r4]
+ 149 0058 1B68     		ldr	r3, [r3]
+ 150 005a 0022     		movs	r2, #0
+ 151 005c DA63     		str	r2, [r3, #60]
+ 152 005e E5E7     		b	.L10
+ 153              	.LVL10:
+ 154              	.L14:
+ 155              	.LCFI1:
+ 156              		.cfi_def_cfa_offset 0
+ 157              		.cfi_restore 4
+ 158              		.cfi_restore 14
+  27:Modules/tb6612_channel.c ****     HAL_TIM_PWM_Start(ch->htim, ch->tim_channel);
+ 159              		.loc 1 27 5 discriminator 6 view .LVU29
+ 160 0060 7047     		bx	lr
+ 161              		.cfi_endproc
+ 162              	.LFE66:
+ 164              		.section	.text.TB6612_Stop,"ax",%progbits
+ 165              		.align	1
+ 166              		.global	TB6612_Stop
+ 167              		.syntax unified
+ 168              		.thumb
+ 169              		.thumb_func
+ 171              	TB6612_Stop:
+ 172              	.LVL11:
+ 173              	.LFB68:
+  31:Modules/tb6612_channel.c **** 
+  32:Modules/tb6612_channel.c **** void TB6612_SetSpeed(TB6612_Channel_t *ch, int16_t speed)
+  33:Modules/tb6612_channel.c **** {
+  34:Modules/tb6612_channel.c ****     int16_t  clamped;
+  35:Modules/tb6612_channel.c ****     int16_t  hw_speed;
+  36:Modules/tb6612_channel.c ****     uint32_t pwm_duty;
+  37:Modules/tb6612_channel.c **** 
+  38:Modules/tb6612_channel.c ****     if (ch == NULL || ch->htim == NULL)
+  39:Modules/tb6612_channel.c ****     {
+  40:Modules/tb6612_channel.c ****         return;
+  41:Modules/tb6612_channel.c ****     }
+  42:Modules/tb6612_channel.c **** 
+  43:Modules/tb6612_channel.c ****     clamped = clamp_speed(speed);
+  44:Modules/tb6612_channel.c ****     ch->current_speed = clamped;
+  45:Modules/tb6612_channel.c **** 
+  46:Modules/tb6612_channel.c ****     if (clamped == 0)
+  47:Modules/tb6612_channel.c ****     {
+  48:Modules/tb6612_channel.c ****         TB6612_Stop(ch);
+  49:Modules/tb6612_channel.c ****         return;
+  50:Modules/tb6612_channel.c ****     }
+  51:Modules/tb6612_channel.c **** 
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccSKoU1X.s 			page 5
+
+
+  52:Modules/tb6612_channel.c ****     hw_speed = ch->invert_dir ? (int16_t)(-clamped) : clamped;
+  53:Modules/tb6612_channel.c **** 
+  54:Modules/tb6612_channel.c ****     if (hw_speed > 0)
+  55:Modules/tb6612_channel.c ****     {
+  56:Modules/tb6612_channel.c ****         HAL_GPIO_WritePin(ch->in1_port, ch->in1_pin, GPIO_PIN_SET);
+  57:Modules/tb6612_channel.c ****         HAL_GPIO_WritePin(ch->in2_port, ch->in2_pin, GPIO_PIN_RESET);
+  58:Modules/tb6612_channel.c ****         pwm_duty = (uint32_t)hw_speed;
+  59:Modules/tb6612_channel.c ****     }
+  60:Modules/tb6612_channel.c ****     else
+  61:Modules/tb6612_channel.c ****     {
+  62:Modules/tb6612_channel.c ****         HAL_GPIO_WritePin(ch->in1_port, ch->in1_pin, GPIO_PIN_RESET);
+  63:Modules/tb6612_channel.c ****         HAL_GPIO_WritePin(ch->in2_port, ch->in2_pin, GPIO_PIN_SET);
+  64:Modules/tb6612_channel.c ****         pwm_duty = (uint32_t)(-hw_speed);
+  65:Modules/tb6612_channel.c ****     }
+  66:Modules/tb6612_channel.c **** 
+  67:Modules/tb6612_channel.c ****     __HAL_TIM_SET_COMPARE(ch->htim, ch->tim_channel, pwm_duty);
+  68:Modules/tb6612_channel.c **** }
+  69:Modules/tb6612_channel.c **** 
+  70:Modules/tb6612_channel.c **** void TB6612_Stop(TB6612_Channel_t *ch)
+  71:Modules/tb6612_channel.c **** {
+ 174              		.loc 1 71 1 is_stmt 1 view -0
+ 175              		.cfi_startproc
+ 176              		@ args = 0, pretend = 0, frame = 0
+ 177              		@ frame_needed = 0, uses_anonymous_args = 0
+  72:Modules/tb6612_channel.c ****     if (ch == NULL || ch->htim == NULL) return;
+ 178              		.loc 1 72 5 view .LVU31
+ 179              		.loc 1 72 8 is_stmt 0 view .LVU32
+ 180 0000 20B3     		cbz	r0, .L26
+  71:Modules/tb6612_channel.c ****     if (ch == NULL || ch->htim == NULL) return;
+ 181              		.loc 1 71 1 view .LVU33
+ 182 0002 10B5     		push	{r4, lr}
+ 183              	.LCFI2:
+ 184              		.cfi_def_cfa_offset 8
+ 185              		.cfi_offset 4, -8
+ 186              		.cfi_offset 14, -4
+ 187 0004 0446     		mov	r4, r0
+ 188              		.loc 1 72 25 discriminator 2 view .LVU34
+ 189 0006 0368     		ldr	r3, [r0]
+ 190              		.loc 1 72 20 discriminator 2 view .LVU35
+ 191 0008 7BB1     		cbz	r3, .L19
+  73:Modules/tb6612_channel.c **** 
+  74:Modules/tb6612_channel.c ****     __HAL_TIM_SET_COMPARE(ch->htim, ch->tim_channel, 0U);
+ 192              		.loc 1 74 5 is_stmt 1 view .LVU36
+ 193 000a 4268     		ldr	r2, [r0, #4]
+ 194 000c 72B9     		cbnz	r2, .L21
+ 195              		.loc 1 74 5 is_stmt 0 discriminator 1 view .LVU37
+ 196 000e 1B68     		ldr	r3, [r3]
+ 197 0010 5A63     		str	r2, [r3, #52]
+ 198              	.L22:
+  75:Modules/tb6612_channel.c ****     HAL_GPIO_WritePin(ch->in1_port, ch->in1_pin, GPIO_PIN_RESET);
+ 199              		.loc 1 75 5 is_stmt 1 view .LVU38
+ 200 0012 0022     		movs	r2, #0
+ 201 0014 A189     		ldrh	r1, [r4, #12]
+ 202 0016 A068     		ldr	r0, [r4, #8]
+ 203              	.LVL12:
+ 204              		.loc 1 75 5 is_stmt 0 view .LVU39
+ 205 0018 FFF7FEFF 		bl	HAL_GPIO_WritePin
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccSKoU1X.s 			page 6
+
+
+ 206              	.LVL13:
+  76:Modules/tb6612_channel.c ****     HAL_GPIO_WritePin(ch->in2_port, ch->in2_pin, GPIO_PIN_RESET);
+ 207              		.loc 1 76 5 is_stmt 1 view .LVU40
+ 208 001c 0022     		movs	r2, #0
+ 209 001e A18A     		ldrh	r1, [r4, #20]
+ 210 0020 2069     		ldr	r0, [r4, #16]
+ 211 0022 FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 212              	.LVL14:
+  77:Modules/tb6612_channel.c ****     ch->current_speed = 0;
+ 213              		.loc 1 77 5 view .LVU41
+ 214              		.loc 1 77 23 is_stmt 0 view .LVU42
+ 215 0026 0023     		movs	r3, #0
+ 216 0028 2383     		strh	r3, [r4, #24]	@ movhi
+ 217              	.L19:
+  78:Modules/tb6612_channel.c **** }
+ 218              		.loc 1 78 1 view .LVU43
+ 219 002a 10BD     		pop	{r4, pc}
+ 220              	.LVL15:
+ 221              	.L21:
+  74:Modules/tb6612_channel.c ****     HAL_GPIO_WritePin(ch->in1_port, ch->in1_pin, GPIO_PIN_RESET);
+ 222              		.loc 1 74 5 discriminator 2 view .LVU44
+ 223 002c 042A     		cmp	r2, #4
+ 224 002e 05D0     		beq	.L29
+  74:Modules/tb6612_channel.c ****     HAL_GPIO_WritePin(ch->in1_port, ch->in1_pin, GPIO_PIN_RESET);
+ 225              		.loc 1 74 5 discriminator 4 view .LVU45
+ 226 0030 082A     		cmp	r2, #8
+ 227 0032 07D0     		beq	.L30
+  74:Modules/tb6612_channel.c ****     HAL_GPIO_WritePin(ch->in1_port, ch->in1_pin, GPIO_PIN_RESET);
+ 228              		.loc 1 74 5 discriminator 7 view .LVU46
+ 229 0034 1B68     		ldr	r3, [r3]
+ 230 0036 0022     		movs	r2, #0
+ 231 0038 1A64     		str	r2, [r3, #64]
+ 232 003a EAE7     		b	.L22
+ 233              	.L29:
+  74:Modules/tb6612_channel.c ****     HAL_GPIO_WritePin(ch->in1_port, ch->in1_pin, GPIO_PIN_RESET);
+ 234              		.loc 1 74 5 discriminator 3 view .LVU47
+ 235 003c 1B68     		ldr	r3, [r3]
+ 236 003e 0022     		movs	r2, #0
+ 237 0040 9A63     		str	r2, [r3, #56]
+ 238 0042 E6E7     		b	.L22
+ 239              	.L30:
+  74:Modules/tb6612_channel.c ****     HAL_GPIO_WritePin(ch->in1_port, ch->in1_pin, GPIO_PIN_RESET);
+ 240              		.loc 1 74 5 discriminator 6 view .LVU48
+ 241 0044 1B68     		ldr	r3, [r3]
+ 242 0046 0022     		movs	r2, #0
+ 243 0048 DA63     		str	r2, [r3, #60]
+ 244 004a E2E7     		b	.L22
+ 245              	.L26:
+ 246              	.LCFI3:
+ 247              		.cfi_def_cfa_offset 0
+ 248              		.cfi_restore 4
+ 249              		.cfi_restore 14
+  74:Modules/tb6612_channel.c ****     HAL_GPIO_WritePin(ch->in1_port, ch->in1_pin, GPIO_PIN_RESET);
+ 250              		.loc 1 74 5 discriminator 6 view .LVU49
+ 251 004c 7047     		bx	lr
+ 252              		.cfi_endproc
+ 253              	.LFE68:
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccSKoU1X.s 			page 7
+
+
+ 255              		.section	.text.TB6612_SetSpeed,"ax",%progbits
+ 256              		.align	1
+ 257              		.global	TB6612_SetSpeed
+ 258              		.syntax unified
+ 259              		.thumb
+ 260              		.thumb_func
+ 262              	TB6612_SetSpeed:
+ 263              	.LVL16:
+ 264              	.LFB67:
+  33:Modules/tb6612_channel.c ****     int16_t  clamped;
+ 265              		.loc 1 33 1 is_stmt 1 view -0
+ 266              		.cfi_startproc
+ 267              		@ args = 0, pretend = 0, frame = 0
+ 268              		@ frame_needed = 0, uses_anonymous_args = 0
+  34:Modules/tb6612_channel.c ****     int16_t  hw_speed;
+ 269              		.loc 1 34 5 view .LVU51
+  35:Modules/tb6612_channel.c ****     uint32_t pwm_duty;
+ 270              		.loc 1 35 5 view .LVU52
+  36:Modules/tb6612_channel.c **** 
+ 271              		.loc 1 36 5 view .LVU53
+  38:Modules/tb6612_channel.c ****     {
+ 272              		.loc 1 38 5 view .LVU54
+  38:Modules/tb6612_channel.c ****     {
+ 273              		.loc 1 38 8 is_stmt 0 view .LVU55
+ 274 0000 0028     		cmp	r0, #0
+ 275 0002 3FD0     		beq	.L41
+  33:Modules/tb6612_channel.c ****     int16_t  clamped;
+ 276              		.loc 1 33 1 view .LVU56
+ 277 0004 38B5     		push	{r3, r4, r5, lr}
+ 278              	.LCFI4:
+ 279              		.cfi_def_cfa_offset 16
+ 280              		.cfi_offset 3, -16
+ 281              		.cfi_offset 4, -12
+ 282              		.cfi_offset 5, -8
+ 283              		.cfi_offset 14, -4
+ 284 0006 0546     		mov	r5, r0
+  38:Modules/tb6612_channel.c ****     {
+ 285              		.loc 1 38 25 discriminator 1 view .LVU57
+ 286 0008 0368     		ldr	r3, [r0]
+  38:Modules/tb6612_channel.c ****     {
+ 287              		.loc 1 38 20 discriminator 1 view .LVU58
+ 288 000a D3B1     		cbz	r3, .L31
+  43:Modules/tb6612_channel.c ****     ch->current_speed = clamped;
+ 289              		.loc 1 43 5 is_stmt 1 view .LVU59
+  43:Modules/tb6612_channel.c ****     ch->current_speed = clamped;
+ 290              		.loc 1 43 15 is_stmt 0 view .LVU60
+ 291 000c 0846     		mov	r0, r1
+ 292              	.LVL17:
+  43:Modules/tb6612_channel.c ****     ch->current_speed = clamped;
+ 293              		.loc 1 43 15 view .LVU61
+ 294 000e FFF7FEFF 		bl	clamp_speed
+ 295              	.LVL18:
+  43:Modules/tb6612_channel.c ****     ch->current_speed = clamped;
+ 296              		.loc 1 43 15 view .LVU62
+ 297 0012 0446     		mov	r4, r0
+ 298              	.LVL19:
+  44:Modules/tb6612_channel.c **** 
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccSKoU1X.s 			page 8
+
+
+ 299              		.loc 1 44 5 is_stmt 1 view .LVU63
+  44:Modules/tb6612_channel.c **** 
+ 300              		.loc 1 44 23 is_stmt 0 view .LVU64
+ 301 0014 2883     		strh	r0, [r5, #24]	@ movhi
+  46:Modules/tb6612_channel.c ****     {
+ 302              		.loc 1 46 5 is_stmt 1 view .LVU65
+  46:Modules/tb6612_channel.c ****     {
+ 303              		.loc 1 46 8 is_stmt 0 view .LVU66
+ 304 0016 A8B1     		cbz	r0, .L44
+  52:Modules/tb6612_channel.c **** 
+ 305              		.loc 1 52 5 is_stmt 1 view .LVU67
+  52:Modules/tb6612_channel.c **** 
+ 306              		.loc 1 52 18 is_stmt 0 view .LVU68
+ 307 0018 AB7D     		ldrb	r3, [r5, #22]	@ zero_extendqisi2
+  52:Modules/tb6612_channel.c **** 
+ 308              		.loc 1 52 14 view .LVU69
+ 309 001a 0BB1     		cbz	r3, .L34
+  52:Modules/tb6612_channel.c **** 
+ 310              		.loc 1 52 33 discriminator 1 view .LVU70
+ 311 001c 4442     		rsbs	r4, r0, #0
+  52:Modules/tb6612_channel.c **** 
+ 312              		.loc 1 52 14 discriminator 1 view .LVU71
+ 313 001e 24B2     		sxth	r4, r4
+ 314              	.L34:
+ 315              	.LVL20:
+  54:Modules/tb6612_channel.c ****     {
+ 316              		.loc 1 54 5 is_stmt 1 view .LVU72
+  54:Modules/tb6612_channel.c ****     {
+ 317              		.loc 1 54 8 is_stmt 0 view .LVU73
+ 318 0020 002C     		cmp	r4, #0
+ 319 0022 13DD     		ble	.L35
+  56:Modules/tb6612_channel.c ****         HAL_GPIO_WritePin(ch->in2_port, ch->in2_pin, GPIO_PIN_RESET);
+ 320              		.loc 1 56 9 is_stmt 1 view .LVU74
+ 321 0024 0122     		movs	r2, #1
+ 322 0026 A989     		ldrh	r1, [r5, #12]
+ 323 0028 A868     		ldr	r0, [r5, #8]
+ 324              	.LVL21:
+  56:Modules/tb6612_channel.c ****         HAL_GPIO_WritePin(ch->in2_port, ch->in2_pin, GPIO_PIN_RESET);
+ 325              		.loc 1 56 9 is_stmt 0 view .LVU75
+ 326 002a FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 327              	.LVL22:
+  57:Modules/tb6612_channel.c ****         pwm_duty = (uint32_t)hw_speed;
+ 328              		.loc 1 57 9 is_stmt 1 view .LVU76
+ 329 002e 0022     		movs	r2, #0
+ 330 0030 A98A     		ldrh	r1, [r5, #20]
+ 331 0032 2869     		ldr	r0, [r5, #16]
+ 332 0034 FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 333              	.LVL23:
+  58:Modules/tb6612_channel.c ****     }
+ 334              		.loc 1 58 9 view .LVU77
+ 335              	.L36:
+  67:Modules/tb6612_channel.c **** }
+ 336              		.loc 1 67 5 view .LVU78
+ 337 0038 6B68     		ldr	r3, [r5, #4]
+ 338 003a 9BB9     		cbnz	r3, .L37
+  67:Modules/tb6612_channel.c **** }
+ 339              		.loc 1 67 5 is_stmt 0 discriminator 1 view .LVU79
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccSKoU1X.s 			page 9
+
+
+ 340 003c 2B68     		ldr	r3, [r5]
+ 341 003e 1B68     		ldr	r3, [r3]
+ 342 0040 5C63     		str	r4, [r3, #52]
+ 343              	.LVL24:
+ 344              	.L31:
+  68:Modules/tb6612_channel.c **** 
+ 345              		.loc 1 68 1 view .LVU80
+ 346 0042 38BD     		pop	{r3, r4, r5, pc}
+ 347              	.LVL25:
+ 348              	.L44:
+  48:Modules/tb6612_channel.c ****         return;
+ 349              		.loc 1 48 9 is_stmt 1 view .LVU81
+ 350 0044 2846     		mov	r0, r5
+ 351              	.LVL26:
+  48:Modules/tb6612_channel.c ****         return;
+ 352              		.loc 1 48 9 is_stmt 0 view .LVU82
+ 353 0046 FFF7FEFF 		bl	TB6612_Stop
+ 354              	.LVL27:
+  49:Modules/tb6612_channel.c ****     }
+ 355              		.loc 1 49 9 is_stmt 1 view .LVU83
+ 356 004a FAE7     		b	.L31
+ 357              	.LVL28:
+ 358              	.L35:
+  62:Modules/tb6612_channel.c ****         HAL_GPIO_WritePin(ch->in2_port, ch->in2_pin, GPIO_PIN_SET);
+ 359              		.loc 1 62 9 view .LVU84
+ 360 004c 0022     		movs	r2, #0
+ 361 004e A989     		ldrh	r1, [r5, #12]
+ 362 0050 A868     		ldr	r0, [r5, #8]
+ 363              	.LVL29:
+  62:Modules/tb6612_channel.c ****         HAL_GPIO_WritePin(ch->in2_port, ch->in2_pin, GPIO_PIN_SET);
+ 364              		.loc 1 62 9 is_stmt 0 view .LVU85
+ 365 0052 FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 366              	.LVL30:
+  63:Modules/tb6612_channel.c ****         pwm_duty = (uint32_t)(-hw_speed);
+ 367              		.loc 1 63 9 is_stmt 1 view .LVU86
+ 368 0056 0122     		movs	r2, #1
+ 369 0058 A98A     		ldrh	r1, [r5, #20]
+ 370 005a 2869     		ldr	r0, [r5, #16]
+ 371 005c FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 372              	.LVL31:
+  64:Modules/tb6612_channel.c ****     }
+ 373              		.loc 1 64 9 view .LVU87
+  64:Modules/tb6612_channel.c ****     }
+ 374              		.loc 1 64 31 is_stmt 0 view .LVU88
+ 375 0060 6442     		rsbs	r4, r4, #0
+ 376              	.LVL32:
+  64:Modules/tb6612_channel.c ****     }
+ 377              		.loc 1 64 31 view .LVU89
+ 378 0062 E9E7     		b	.L36
+ 379              	.LVL33:
+ 380              	.L37:
+  67:Modules/tb6612_channel.c **** }
+ 381              		.loc 1 67 5 discriminator 2 view .LVU90
+ 382 0064 042B     		cmp	r3, #4
+ 383 0066 05D0     		beq	.L45
+  67:Modules/tb6612_channel.c **** }
+ 384              		.loc 1 67 5 discriminator 4 view .LVU91
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccSKoU1X.s 			page 10
+
+
+ 385 0068 082B     		cmp	r3, #8
+ 386 006a 07D0     		beq	.L46
+  67:Modules/tb6612_channel.c **** }
+ 387              		.loc 1 67 5 discriminator 7 view .LVU92
+ 388 006c 2B68     		ldr	r3, [r5]
+ 389 006e 1B68     		ldr	r3, [r3]
+ 390 0070 1C64     		str	r4, [r3, #64]
+ 391 0072 E6E7     		b	.L31
+ 392              	.L45:
+  67:Modules/tb6612_channel.c **** }
+ 393              		.loc 1 67 5 discriminator 3 view .LVU93
+ 394 0074 2B68     		ldr	r3, [r5]
+ 395 0076 1B68     		ldr	r3, [r3]
+ 396 0078 9C63     		str	r4, [r3, #56]
+ 397 007a E2E7     		b	.L31
+ 398              	.L46:
+  67:Modules/tb6612_channel.c **** }
+ 399              		.loc 1 67 5 discriminator 6 view .LVU94
+ 400 007c 2B68     		ldr	r3, [r5]
+ 401 007e 1B68     		ldr	r3, [r3]
+ 402 0080 DC63     		str	r4, [r3, #60]
+ 403 0082 DEE7     		b	.L31
+ 404              	.LVL34:
+ 405              	.L41:
+ 406              	.LCFI5:
+ 407              		.cfi_def_cfa_offset 0
+ 408              		.cfi_restore 3
+ 409              		.cfi_restore 4
+ 410              		.cfi_restore 5
+ 411              		.cfi_restore 14
+  67:Modules/tb6612_channel.c **** }
+ 412              		.loc 1 67 5 discriminator 6 view .LVU95
+ 413 0084 7047     		bx	lr
+ 414              		.cfi_endproc
+ 415              	.LFE67:
+ 417              		.section	.text.TB6612_Brake,"ax",%progbits
+ 418              		.align	1
+ 419              		.global	TB6612_Brake
+ 420              		.syntax unified
+ 421              		.thumb
+ 422              		.thumb_func
+ 424              	TB6612_Brake:
+ 425              	.LVL35:
+ 426              	.LFB69:
+  79:Modules/tb6612_channel.c **** 
+  80:Modules/tb6612_channel.c **** void TB6612_Brake(TB6612_Channel_t *ch)
+  81:Modules/tb6612_channel.c **** {
+ 427              		.loc 1 81 1 is_stmt 1 view -0
+ 428              		.cfi_startproc
+ 429              		@ args = 0, pretend = 0, frame = 0
+ 430              		@ frame_needed = 0, uses_anonymous_args = 0
+  82:Modules/tb6612_channel.c ****     if (ch == NULL || ch->htim == NULL) return;
+ 431              		.loc 1 82 5 view .LVU97
+ 432              		.loc 1 82 8 is_stmt 0 view .LVU98
+ 433 0000 20B3     		cbz	r0, .L54
+  81:Modules/tb6612_channel.c ****     if (ch == NULL || ch->htim == NULL) return;
+ 434              		.loc 1 81 1 view .LVU99
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccSKoU1X.s 			page 11
+
+
+ 435 0002 10B5     		push	{r4, lr}
+ 436              	.LCFI6:
+ 437              		.cfi_def_cfa_offset 8
+ 438              		.cfi_offset 4, -8
+ 439              		.cfi_offset 14, -4
+ 440 0004 0446     		mov	r4, r0
+ 441              		.loc 1 82 25 discriminator 2 view .LVU100
+ 442 0006 0368     		ldr	r3, [r0]
+ 443              		.loc 1 82 20 discriminator 2 view .LVU101
+ 444 0008 7BB1     		cbz	r3, .L47
+  83:Modules/tb6612_channel.c **** 
+  84:Modules/tb6612_channel.c ****     __HAL_TIM_SET_COMPARE(ch->htim, ch->tim_channel, 0U);
+ 445              		.loc 1 84 5 is_stmt 1 view .LVU102
+ 446 000a 4268     		ldr	r2, [r0, #4]
+ 447 000c 72B9     		cbnz	r2, .L49
+ 448              		.loc 1 84 5 is_stmt 0 discriminator 1 view .LVU103
+ 449 000e 1B68     		ldr	r3, [r3]
+ 450 0010 5A63     		str	r2, [r3, #52]
+ 451              	.L50:
+  85:Modules/tb6612_channel.c ****     HAL_GPIO_WritePin(ch->in1_port, ch->in1_pin, GPIO_PIN_SET);
+ 452              		.loc 1 85 5 is_stmt 1 view .LVU104
+ 453 0012 0122     		movs	r2, #1
+ 454 0014 A189     		ldrh	r1, [r4, #12]
+ 455 0016 A068     		ldr	r0, [r4, #8]
+ 456              	.LVL36:
+ 457              		.loc 1 85 5 is_stmt 0 view .LVU105
+ 458 0018 FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 459              	.LVL37:
+  86:Modules/tb6612_channel.c ****     HAL_GPIO_WritePin(ch->in2_port, ch->in2_pin, GPIO_PIN_SET);
+ 460              		.loc 1 86 5 is_stmt 1 view .LVU106
+ 461 001c 0122     		movs	r2, #1
+ 462 001e A18A     		ldrh	r1, [r4, #20]
+ 463 0020 2069     		ldr	r0, [r4, #16]
+ 464 0022 FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 465              	.LVL38:
+  87:Modules/tb6612_channel.c ****     ch->current_speed = 0;
+ 466              		.loc 1 87 5 view .LVU107
+ 467              		.loc 1 87 23 is_stmt 0 view .LVU108
+ 468 0026 0023     		movs	r3, #0
+ 469 0028 2383     		strh	r3, [r4, #24]	@ movhi
+ 470              	.L47:
+  88:Modules/tb6612_channel.c **** }
+ 471              		.loc 1 88 1 view .LVU109
+ 472 002a 10BD     		pop	{r4, pc}
+ 473              	.LVL39:
+ 474              	.L49:
+  84:Modules/tb6612_channel.c ****     HAL_GPIO_WritePin(ch->in1_port, ch->in1_pin, GPIO_PIN_SET);
+ 475              		.loc 1 84 5 discriminator 2 view .LVU110
+ 476 002c 042A     		cmp	r2, #4
+ 477 002e 05D0     		beq	.L57
+  84:Modules/tb6612_channel.c ****     HAL_GPIO_WritePin(ch->in1_port, ch->in1_pin, GPIO_PIN_SET);
+ 478              		.loc 1 84 5 discriminator 4 view .LVU111
+ 479 0030 082A     		cmp	r2, #8
+ 480 0032 07D0     		beq	.L58
+  84:Modules/tb6612_channel.c ****     HAL_GPIO_WritePin(ch->in1_port, ch->in1_pin, GPIO_PIN_SET);
+ 481              		.loc 1 84 5 discriminator 7 view .LVU112
+ 482 0034 1B68     		ldr	r3, [r3]
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccSKoU1X.s 			page 12
+
+
+ 483 0036 0022     		movs	r2, #0
+ 484 0038 1A64     		str	r2, [r3, #64]
+ 485 003a EAE7     		b	.L50
+ 486              	.L57:
+  84:Modules/tb6612_channel.c ****     HAL_GPIO_WritePin(ch->in1_port, ch->in1_pin, GPIO_PIN_SET);
+ 487              		.loc 1 84 5 discriminator 3 view .LVU113
+ 488 003c 1B68     		ldr	r3, [r3]
+ 489 003e 0022     		movs	r2, #0
+ 490 0040 9A63     		str	r2, [r3, #56]
+ 491 0042 E6E7     		b	.L50
+ 492              	.L58:
+  84:Modules/tb6612_channel.c ****     HAL_GPIO_WritePin(ch->in1_port, ch->in1_pin, GPIO_PIN_SET);
+ 493              		.loc 1 84 5 discriminator 6 view .LVU114
+ 494 0044 1B68     		ldr	r3, [r3]
+ 495 0046 0022     		movs	r2, #0
+ 496 0048 DA63     		str	r2, [r3, #60]
+ 497 004a E2E7     		b	.L50
+ 498              	.L54:
+ 499              	.LCFI7:
+ 500              		.cfi_def_cfa_offset 0
+ 501              		.cfi_restore 4
+ 502              		.cfi_restore 14
+  84:Modules/tb6612_channel.c ****     HAL_GPIO_WritePin(ch->in1_port, ch->in1_pin, GPIO_PIN_SET);
+ 503              		.loc 1 84 5 discriminator 6 view .LVU115
+ 504 004c 7047     		bx	lr
+ 505              		.cfi_endproc
+ 506              	.LFE69:
+ 508              		.section	.text.TB6612_GetSpeed,"ax",%progbits
+ 509              		.align	1
+ 510              		.global	TB6612_GetSpeed
+ 511              		.syntax unified
+ 512              		.thumb
+ 513              		.thumb_func
+ 515              	TB6612_GetSpeed:
+ 516              	.LVL40:
+ 517              	.LFB70:
+  89:Modules/tb6612_channel.c **** 
+  90:Modules/tb6612_channel.c **** int16_t TB6612_GetSpeed(const TB6612_Channel_t *ch)
+  91:Modules/tb6612_channel.c **** {
+ 518              		.loc 1 91 1 is_stmt 1 view -0
+ 519              		.cfi_startproc
+ 520              		@ args = 0, pretend = 0, frame = 0
+ 521              		@ frame_needed = 0, uses_anonymous_args = 0
+ 522              		@ link register save eliminated.
+  92:Modules/tb6612_channel.c ****     return (ch != NULL) ? ch->current_speed : 0;
+ 523              		.loc 1 92 5 view .LVU117
+ 524              		.loc 1 92 45 is_stmt 0 view .LVU118
+ 525 0000 10B1     		cbz	r0, .L61
+ 526              		.loc 1 92 45 discriminator 1 view .LVU119
+ 527 0002 B0F91800 		ldrsh	r0, [r0, #24]
+ 528              	.LVL41:
+ 529              		.loc 1 92 45 discriminator 1 view .LVU120
+ 530 0006 7047     		bx	lr
+ 531              	.LVL42:
+ 532              	.L61:
+ 533              		.loc 1 92 45 discriminator 2 view .LVU121
+ 534 0008 0020     		movs	r0, #0
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccSKoU1X.s 			page 13
+
+
+ 535              	.LVL43:
+  93:Modules/tb6612_channel.c **** }
+ 536              		.loc 1 93 1 view .LVU122
+ 537 000a 7047     		bx	lr
+ 538              		.cfi_endproc
+ 539              	.LFE70:
+ 541              		.text
+ 542              	.Letext0:
+ 543              		.file 2 "E:\\STM32\\STM32CubeIDE_1.19.0\\STM32CubeIDE\\plugins\\com.st.stm32cube.ide.mcu.externalt
+ 544              		.file 3 "E:\\STM32\\STM32CubeIDE_1.19.0\\STM32CubeIDE\\plugins\\com.st.stm32cube.ide.mcu.externalt
+ 545              		.file 4 "Drivers/CMSIS/Device/ST/STM32F1xx/Include/stm32f103xb.h"
+ 546              		.file 5 "Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_def.h"
+ 547              		.file 6 "Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_gpio.h"
+ 548              		.file 7 "Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_dma.h"
+ 549              		.file 8 "Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_tim.h"
+ 550              		.file 9 "Modules/tb6612_channel.h"
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccSKoU1X.s 			page 14
+
+
+DEFINED SYMBOLS
+                            *ABS*:00000000 tb6612_channel.c
+C:\Users\Rephon\AppData\Local\Temp\ccSKoU1X.s:19     .text.clamp_speed:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\ccSKoU1X.s:24     .text.clamp_speed:00000000 clamp_speed
+C:\Users\Rephon\AppData\Local\Temp\ccSKoU1X.s:57     .text.clamp_speed:00000018 $d
+C:\Users\Rephon\AppData\Local\Temp\ccSKoU1X.s:62     .text.TB6612_Init:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\ccSKoU1X.s:68     .text.TB6612_Init:00000000 TB6612_Init
+C:\Users\Rephon\AppData\Local\Temp\ccSKoU1X.s:165    .text.TB6612_Stop:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\ccSKoU1X.s:171    .text.TB6612_Stop:00000000 TB6612_Stop
+C:\Users\Rephon\AppData\Local\Temp\ccSKoU1X.s:256    .text.TB6612_SetSpeed:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\ccSKoU1X.s:262    .text.TB6612_SetSpeed:00000000 TB6612_SetSpeed
+C:\Users\Rephon\AppData\Local\Temp\ccSKoU1X.s:418    .text.TB6612_Brake:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\ccSKoU1X.s:424    .text.TB6612_Brake:00000000 TB6612_Brake
+C:\Users\Rephon\AppData\Local\Temp\ccSKoU1X.s:509    .text.TB6612_GetSpeed:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\ccSKoU1X.s:515    .text.TB6612_GetSpeed:00000000 TB6612_GetSpeed
+
+UNDEFINED SYMBOLS
+HAL_GPIO_WritePin
+HAL_TIM_PWM_Start

@@ -1,0 +1,14 @@
+../Modules/track_motor.c:40:6:TrackMotor_Init	8	static
+../Modules/track_motor.c:50:6:TrackMotor_SetLeft	16	static
+../Modules/track_motor.c:55:6:TrackMotor_SetRight	16	static
+../Modules/track_motor.c:60:6:TrackMotor_SetBoth	16	static
+../Modules/track_motor.c:66:6:TrackMotor_Drive	24	static
+../Modules/track_motor.c:79:6:TrackMotor_StopAll	8	static
+../Modules/track_motor.c:85:6:TrackMotor_BrakeAll	8	static
+../Modules/track_motor.c:91:9:TrackMotor_ReadLeftEncoderDelta	16	static
+../Modules/track_motor.c:100:9:TrackMotor_ReadRightEncoderDelta	16	static
+../Modules/track_motor.c:109:9:TrackMotor_GetLeftTotalCount	8	static
+../Modules/track_motor.c:115:9:TrackMotor_GetRightTotalCount	8	static
+../Modules/track_motor.c:121:6:TrackMotor_ResetEncoders	4	static
+../Modules/track_motor.c:129:9:TrackMotor_GetLeftSpeed	8	static
+../Modules/track_motor.c:134:9:TrackMotor_GetRightSpeed	8	static

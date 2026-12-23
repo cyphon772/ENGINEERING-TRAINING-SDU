@@ -1,0 +1,13 @@
+../Modules/ps2_controller.c:15:13:ps2_delay_us	24	static
+../Modules/ps2_controller.c:24:20:ps2_cs_low	8	static
+../Modules/ps2_controller.c:25:20:ps2_cs_high	8	static
+../Modules/ps2_controller.c:26:20:ps2_clk_low	8	static
+../Modules/ps2_controller.c:27:20:ps2_clk_high	8	static
+../Modules/ps2_controller.c:28:20:ps2_cmd_bit	16	static
+../Modules/ps2_controller.c:32:20:ps2_read_dat	8	static
+../Modules/ps2_controller.c:37:16:ps2_xfer_byte	24	static
+../Modules/ps2_controller.c:60:13:ps2_send_packet	32	static
+../Modules/ps2_controller.c:78:13:ps2_configure_analog_mode	8	static
+../Modules/ps2_controller.c:92:16:normalize_stick	40	static
+../Modules/ps2_controller.c:115:6:PS2_Init	8	static
+../Modules/ps2_controller.c:129:6:PS2_Poll	40	static

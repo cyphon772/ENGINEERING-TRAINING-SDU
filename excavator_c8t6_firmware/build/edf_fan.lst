@@ -1,0 +1,706 @@
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\cc73YA3i.s 			page 1
+
+
+   1              		.cpu cortex-m3
+   2              		.arch armv7-m
+   3              		.fpu softvfp
+   4              		.eabi_attribute 20, 1
+   5              		.eabi_attribute 21, 1
+   6              		.eabi_attribute 23, 3
+   7              		.eabi_attribute 24, 1
+   8              		.eabi_attribute 25, 1
+   9              		.eabi_attribute 26, 1
+  10              		.eabi_attribute 30, 1
+  11              		.eabi_attribute 34, 1
+  12              		.eabi_attribute 18, 4
+  13              		.file	"edf_fan.c"
+  14              		.text
+  15              	.Ltext0:
+  16              		.cfi_sections	.debug_frame
+  17              		.file 1 "Modules/edf_fan.c"
+  18              		.section	.text.apply_throttle_pct,"ax",%progbits
+  19              		.align	1
+  20              		.syntax unified
+  21              		.thumb
+  22              		.thumb_func
+  24              	apply_throttle_pct:
+  25              	.LVL0:
+  26              	.LFB65:
+   1:Modules/edf_fan.c **** /**
+   2:Modules/edf_fan.c ****  ******************************************************************************
+   3:Modules/edf_fan.c ****  * @file    edf_fan.c
+   4:Modules/edf_fan.c ****  * @brief   独立供电航模涵道风扇（无刷电调 ESC）50Hz 信号控制实现（C8T6 PB9�
+   5:Modules/edf_fan.c ****  ******************************************************************************
+   6:Modules/edf_fan.c ****  */
+   7:Modules/edf_fan.c **** 
+   8:Modules/edf_fan.c **** #include "edf_fan.h"
+   9:Modules/edf_fan.c **** #include "tim.h"
+  10:Modules/edf_fan.c **** #include "main.h"
+  11:Modules/edf_fan.c **** 
+  12:Modules/edf_fan.c **** /* TIM4 = 18000Hz -> 360 ticks = 20.000ms (50.000Hz) */
+  13:Modules/edf_fan.c **** #define EDF_PWM_PERIOD_TICKS    (360U)
+  14:Modules/edf_fan.c **** #define EDF_PWM_MIN_TICKS       (18U)   /* 18 / 18000 = 1.000ms (1000us, 0% 停转/解锁) */
+  15:Modules/edf_fan.c **** #define EDF_PWM_MAX_TICKS       (36U)   /* 36 / 18000 = 2.000ms (2000us, 100% 满转速) */
+  16:Modules/edf_fan.c **** 
+  17:Modules/edf_fan.c **** static const uint8_t s_gear_throttle_table[5] = {
+  18:Modules/edf_fan.c ****     0U,                 /* P 档：关闭 */
+  19:Modules/edf_fan.c ****     EDF_THROTTLE_G1,    /* +1 档 */
+  20:Modules/edf_fan.c ****     EDF_THROTTLE_G2,    /* +2 档 */
+  21:Modules/edf_fan.c ****     EDF_THROTTLE_G3,    /* +3 档 */
+  22:Modules/edf_fan.c ****     EDF_THROTTLE_G4     /* +4 档：直接满转速 */
+  23:Modules/edf_fan.c **** };
+  24:Modules/edf_fan.c **** 
+  25:Modules/edf_fan.c **** /* 以下变量在主循环与 TIM4 中断之间共享，使用 volatile 保证实时可见 */
+  26:Modules/edf_fan.c **** static volatile uint16_t s_tick_idx     = 0U;
+  27:Modules/edf_fan.c **** static volatile uint16_t s_active_ticks = EDF_PWM_MIN_TICKS;
+  28:Modules/edf_fan.c **** static volatile uint16_t s_target_ticks = EDF_PWM_MIN_TICKS;
+  29:Modules/edf_fan.c **** static uint8_t           s_cur_pct      = 0U;
+  30:Modules/edf_fan.c **** 
+  31:Modules/edf_fan.c **** /**
+  32:Modules/edf_fan.c ****  * @brief 将油门百分比 (0~100%) 换算为 TIM4 tick 数 (18~36，对应 1000~2000us)
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\cc73YA3i.s 			page 2
+
+
+  33:Modules/edf_fan.c ****  */
+  34:Modules/edf_fan.c **** static void apply_throttle_pct(uint8_t pct)
+  35:Modules/edf_fan.c **** {
+  27              		.loc 1 35 1 view -0
+  28              		.cfi_startproc
+  29              		@ args = 0, pretend = 0, frame = 0
+  30              		@ frame_needed = 0, uses_anonymous_args = 0
+  31              		@ link register save eliminated.
+  36:Modules/edf_fan.c ****     if (pct > 100U) pct = 100U;
+  32              		.loc 1 36 5 view .LVU1
+  33              		.loc 1 36 8 is_stmt 0 view .LVU2
+  34 0000 6428     		cmp	r0, #100
+  35 0002 00D9     		bls	.L2
+  36              		.loc 1 36 25 discriminator 1 view .LVU3
+  37 0004 6420     		movs	r0, #100
+  38              	.LVL1:
+  39              	.L2:
+  37:Modules/edf_fan.c ****     s_cur_pct = pct;
+  40              		.loc 1 37 5 is_stmt 1 view .LVU4
+  41              		.loc 1 37 15 is_stmt 0 view .LVU5
+  42 0006 084B     		ldr	r3, .L4
+  43 0008 1870     		strb	r0, [r3]
+  38:Modules/edf_fan.c **** 
+  39:Modules/edf_fan.c ****     /* 四舍五入映射到 [18, 36] ticks */
+  40:Modules/edf_fan.c ****     uint16_t ticks = (uint16_t)(EDF_PWM_MIN_TICKS +
+  44              		.loc 1 40 5 is_stmt 1 view .LVU6
+  41:Modules/edf_fan.c ****                      (((uint32_t)pct * (EDF_PWM_MAX_TICKS - EDF_PWM_MIN_TICKS) + 50U) / 100U));
+  45              		.loc 1 41 38 is_stmt 0 view .LVU7
+  46 000a 00EBC003 		add	r3, r0, r0, lsl #3
+  47 000e 5B00     		lsls	r3, r3, #1
+  48              		.loc 1 41 80 view .LVU8
+  49 0010 3233     		adds	r3, r3, #50
+  50              		.loc 1 41 87 view .LVU9
+  51 0012 064A     		ldr	r2, .L4+4
+  52 0014 A2FB0323 		umull	r2, r3, r2, r3
+  40:Modules/edf_fan.c ****                      (((uint32_t)pct * (EDF_PWM_MAX_TICKS - EDF_PWM_MIN_TICKS) + 50U) / 100U));
+  53              		.loc 1 40 22 view .LVU10
+  54 0018 C3F34F13 		ubfx	r3, r3, #5, #16
+  40:Modules/edf_fan.c ****                      (((uint32_t)pct * (EDF_PWM_MAX_TICKS - EDF_PWM_MIN_TICKS) + 50U) / 100U));
+  55              		.loc 1 40 14 view .LVU11
+  56 001c 1233     		adds	r3, r3, #18
+  57 001e 9BB2     		uxth	r3, r3
+  58              	.LVL2:
+  42:Modules/edf_fan.c ****     s_target_ticks = ticks;
+  59              		.loc 1 42 5 is_stmt 1 view .LVU12
+  60              		.loc 1 42 20 is_stmt 0 view .LVU13
+  61 0020 034A     		ldr	r2, .L4+8
+  62 0022 1380     		strh	r3, [r2]	@ movhi
+  43:Modules/edf_fan.c **** }
+  63              		.loc 1 43 1 view .LVU14
+  64 0024 7047     		bx	lr
+  65              	.L5:
+  66 0026 00BF     		.align	2
+  67              	.L4:
+  68 0028 00000000 		.word	s_cur_pct
+  69 002c 1F85EB51 		.word	1374389535
+  70 0030 00000000 		.word	s_target_ticks
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\cc73YA3i.s 			page 3
+
+
+  71              		.cfi_endproc
+  72              	.LFE65:
+  74              		.section	.text.EdfFan_Init,"ax",%progbits
+  75              		.align	1
+  76              		.global	EdfFan_Init
+  77              		.syntax unified
+  78              		.thumb
+  79              		.thumb_func
+  81              	EdfFan_Init:
+  82              	.LFB66:
+  44:Modules/edf_fan.c **** 
+  45:Modules/edf_fan.c **** void EdfFan_Init(void)
+  46:Modules/edf_fan.c **** {
+  83              		.loc 1 46 1 is_stmt 1 view -0
+  84              		.cfi_startproc
+  85              		@ args = 0, pretend = 0, frame = 24
+  86              		@ frame_needed = 0, uses_anonymous_args = 0
+  87 0000 30B5     		push	{r4, r5, lr}
+  88              	.LCFI0:
+  89              		.cfi_def_cfa_offset 12
+  90              		.cfi_offset 4, -12
+  91              		.cfi_offset 5, -8
+  92              		.cfi_offset 14, -4
+  93 0002 87B0     		sub	sp, sp, #28
+  94              	.LCFI1:
+  95              		.cfi_def_cfa_offset 40
+  47:Modules/edf_fan.c ****     GPIO_InitTypeDef GPIO_InitStruct = {0};
+  96              		.loc 1 47 5 view .LVU16
+  97              		.loc 1 47 22 is_stmt 0 view .LVU17
+  98 0004 0024     		movs	r4, #0
+  99 0006 0294     		str	r4, [sp, #8]
+ 100 0008 0394     		str	r4, [sp, #12]
+ 101 000a 0494     		str	r4, [sp, #16]
+ 102 000c 0594     		str	r4, [sp, #20]
+  48:Modules/edf_fan.c **** 
+  49:Modules/edf_fan.c ****     /* 1. 初始化 PB9 为推挽输出（高速模式确保 50Hz 脉宽边沿干脆利落），默
+  50:Modules/edf_fan.c ****     __HAL_RCC_GPIOB_CLK_ENABLE();
+ 103              		.loc 1 50 5 is_stmt 1 view .LVU18
+ 104              	.LBB2:
+ 105              		.loc 1 50 5 view .LVU19
+ 106              		.loc 1 50 5 view .LVU20
+ 107 000e 194B     		ldr	r3, .L8
+ 108 0010 9A69     		ldr	r2, [r3, #24]
+ 109 0012 42F00802 		orr	r2, r2, #8
+ 110 0016 9A61     		str	r2, [r3, #24]
+ 111              		.loc 1 50 5 view .LVU21
+ 112 0018 9B69     		ldr	r3, [r3, #24]
+ 113 001a 03F00803 		and	r3, r3, #8
+ 114 001e 0193     		str	r3, [sp, #4]
+ 115              		.loc 1 50 5 view .LVU22
+ 116 0020 019B     		ldr	r3, [sp, #4]
+ 117              	.LBE2:
+ 118              		.loc 1 50 5 view .LVU23
+  51:Modules/edf_fan.c ****     HAL_GPIO_WritePin(EDF_FAN_GPIO_Port, EDF_FAN_Pin, GPIO_PIN_RESET);
+ 119              		.loc 1 51 5 view .LVU24
+ 120 0022 154D     		ldr	r5, .L8+4
+ 121 0024 2246     		mov	r2, r4
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\cc73YA3i.s 			page 4
+
+
+ 122 0026 4FF40071 		mov	r1, #512
+ 123 002a 2846     		mov	r0, r5
+ 124 002c FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 125              	.LVL3:
+  52:Modules/edf_fan.c **** 
+  53:Modules/edf_fan.c ****     GPIO_InitStruct.Pin   = EDF_FAN_Pin;
+ 126              		.loc 1 53 5 view .LVU25
+ 127              		.loc 1 53 27 is_stmt 0 view .LVU26
+ 128 0030 4FF40073 		mov	r3, #512
+ 129 0034 0293     		str	r3, [sp, #8]
+  54:Modules/edf_fan.c ****     GPIO_InitStruct.Mode  = GPIO_MODE_OUTPUT_PP;
+ 130              		.loc 1 54 5 is_stmt 1 view .LVU27
+ 131              		.loc 1 54 27 is_stmt 0 view .LVU28
+ 132 0036 0123     		movs	r3, #1
+ 133 0038 0393     		str	r3, [sp, #12]
+  55:Modules/edf_fan.c ****     GPIO_InitStruct.Pull  = GPIO_NOPULL;
+ 134              		.loc 1 55 5 is_stmt 1 view .LVU29
+ 135              		.loc 1 55 27 is_stmt 0 view .LVU30
+ 136 003a 0494     		str	r4, [sp, #16]
+  56:Modules/edf_fan.c ****     GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_HIGH;
+ 137              		.loc 1 56 5 is_stmt 1 view .LVU31
+ 138              		.loc 1 56 27 is_stmt 0 view .LVU32
+ 139 003c 0323     		movs	r3, #3
+ 140 003e 0593     		str	r3, [sp, #20]
+  57:Modules/edf_fan.c ****     HAL_GPIO_Init(EDF_FAN_GPIO_Port, &GPIO_InitStruct);
+ 141              		.loc 1 57 5 is_stmt 1 view .LVU33
+ 142 0040 02A9     		add	r1, sp, #8
+ 143 0042 2846     		mov	r0, r5
+ 144 0044 FFF7FEFF 		bl	HAL_GPIO_Init
+ 145              	.LVL4:
+  58:Modules/edf_fan.c **** 
+  59:Modules/edf_fan.c ****     /* 2. 默认输出 1000us (0% 油门)，确保无刷电调安全完成上电解锁音 */
+  60:Modules/edf_fan.c ****     s_tick_idx     = 0U;
+ 146              		.loc 1 60 5 view .LVU34
+ 147              		.loc 1 60 20 is_stmt 0 view .LVU35
+ 148 0048 0C4B     		ldr	r3, .L8+8
+ 149 004a 1C80     		strh	r4, [r3]	@ movhi
+  61:Modules/edf_fan.c ****     s_active_ticks = EDF_PWM_MIN_TICKS;
+ 150              		.loc 1 61 5 is_stmt 1 view .LVU36
+ 151              		.loc 1 61 20 is_stmt 0 view .LVU37
+ 152 004c 1223     		movs	r3, #18
+ 153 004e 0C4A     		ldr	r2, .L8+12
+ 154 0050 1380     		strh	r3, [r2]	@ movhi
+  62:Modules/edf_fan.c ****     s_target_ticks = EDF_PWM_MIN_TICKS;
+ 155              		.loc 1 62 5 is_stmt 1 view .LVU38
+ 156              		.loc 1 62 20 is_stmt 0 view .LVU39
+ 157 0052 0C4A     		ldr	r2, .L8+16
+ 158 0054 1380     		strh	r3, [r2]	@ movhi
+  63:Modules/edf_fan.c ****     s_cur_pct      = 0U;
+ 159              		.loc 1 63 5 is_stmt 1 view .LVU40
+ 160              		.loc 1 63 20 is_stmt 0 view .LVU41
+ 161 0056 0C4B     		ldr	r3, .L8+20
+ 162 0058 1C70     		strb	r4, [r3]
+  64:Modules/edf_fan.c **** 
+  65:Modules/edf_fan.c ****     /* 3. 开启 TIM4 更新中断（优先级设为 2，高于 SysTick，保证脉宽零抖动） 
+  66:Modules/edf_fan.c ****     HAL_NVIC_SetPriority(TIM4_IRQn, 2U, 0U);
+ 163              		.loc 1 66 5 is_stmt 1 view .LVU42
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\cc73YA3i.s 			page 5
+
+
+ 164 005a 2246     		mov	r2, r4
+ 165 005c 0221     		movs	r1, #2
+ 166 005e 1E20     		movs	r0, #30
+ 167 0060 FFF7FEFF 		bl	HAL_NVIC_SetPriority
+ 168              	.LVL5:
+  67:Modules/edf_fan.c ****     HAL_NVIC_EnableIRQ(TIM4_IRQn);
+ 169              		.loc 1 67 5 view .LVU43
+ 170 0064 1E20     		movs	r0, #30
+ 171 0066 FFF7FEFF 		bl	HAL_NVIC_EnableIRQ
+ 172              	.LVL6:
+  68:Modules/edf_fan.c ****     HAL_TIM_Base_Start_IT(&htim4);
+ 173              		.loc 1 68 5 view .LVU44
+ 174 006a 0848     		ldr	r0, .L8+24
+ 175 006c FFF7FEFF 		bl	HAL_TIM_Base_Start_IT
+ 176              	.LVL7:
+  69:Modules/edf_fan.c **** }
+ 177              		.loc 1 69 1 is_stmt 0 view .LVU45
+ 178 0070 07B0     		add	sp, sp, #28
+ 179              	.LCFI2:
+ 180              		.cfi_def_cfa_offset 12
+ 181              		@ sp needed
+ 182 0072 30BD     		pop	{r4, r5, pc}
+ 183              	.L9:
+ 184              		.align	2
+ 185              	.L8:
+ 186 0074 00100240 		.word	1073876992
+ 187 0078 000C0140 		.word	1073810432
+ 188 007c 00000000 		.word	s_tick_idx
+ 189 0080 00000000 		.word	s_active_ticks
+ 190 0084 00000000 		.word	s_target_ticks
+ 191 0088 00000000 		.word	s_cur_pct
+ 192 008c 00000000 		.word	htim4
+ 193              		.cfi_endproc
+ 194              	.LFE66:
+ 196              		.section	.text.EdfFan_Update,"ax",%progbits
+ 197              		.align	1
+ 198              		.global	EdfFan_Update
+ 199              		.syntax unified
+ 200              		.thumb
+ 201              		.thumb_func
+ 203              	EdfFan_Update:
+ 204              	.LVL8:
+ 205              	.LFB67:
+  70:Modules/edf_fan.c **** 
+  71:Modules/edf_fan.c **** void EdfFan_Update(int8_t gear, bool rt_pressed, bool lt_pressed)
+  72:Modules/edf_fan.c **** {
+ 206              		.loc 1 72 1 is_stmt 1 view -0
+ 207              		.cfi_startproc
+ 208              		@ args = 0, pretend = 0, frame = 0
+ 209              		@ frame_needed = 0, uses_anonymous_args = 0
+ 210              		.loc 1 72 1 is_stmt 0 view .LVU47
+ 211 0000 08B5     		push	{r3, lr}
+ 212              	.LCFI3:
+ 213              		.cfi_def_cfa_offset 8
+ 214              		.cfi_offset 3, -8
+ 215              		.cfi_offset 14, -4
+  73:Modules/edf_fan.c ****     uint8_t desired_pct = 0U;
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\cc73YA3i.s 			page 6
+
+
+ 216              		.loc 1 73 5 is_stmt 1 view .LVU48
+ 217              	.LVL9:
+  74:Modules/edf_fan.c **** 
+  75:Modules/edf_fan.c ****     /* 仅当正挡位 (1~4) 且 按住油门 RT 且 未踩刹车 LT 时开启风扇 */
+  76:Modules/edf_fan.c ****     if ((gear > 0) && rt_pressed && (!lt_pressed))
+ 218              		.loc 1 76 5 view .LVU49
+ 219              		.loc 1 76 8 is_stmt 0 view .LVU50
+ 220 0002 0028     		cmp	r0, #0
+ 221              		.loc 1 76 8 view .LVU51
+ 222 0004 14DD     		ble	.L11
+ 223              		.loc 1 76 20 discriminator 1 view .LVU52
+ 224 0006 99B1     		cbz	r1, .L11
+ 225              		.loc 1 76 34 discriminator 2 view .LVU53
+ 226 0008 92B9     		cbnz	r2, .L11
+  77:Modules/edf_fan.c ****     {
+  78:Modules/edf_fan.c ****         if (gear > 4) gear = 4;
+ 227              		.loc 1 78 9 is_stmt 1 view .LVU54
+ 228              		.loc 1 78 12 is_stmt 0 view .LVU55
+ 229 000a 0428     		cmp	r0, #4
+ 230 000c 00DD     		ble	.L12
+ 231              		.loc 1 78 28 discriminator 1 view .LVU56
+ 232 000e 0420     		movs	r0, #4
+ 233              	.LVL10:
+ 234              	.L12:
+  79:Modules/edf_fan.c ****         desired_pct = s_gear_throttle_table[gear];
+ 235              		.loc 1 79 9 is_stmt 1 view .LVU57
+ 236              		.loc 1 79 21 is_stmt 0 view .LVU58
+ 237 0010 0E4B     		ldr	r3, .L20
+ 238 0012 1B5C     		ldrb	r3, [r3, r0]	@ zero_extendqisi2
+ 239              	.LVL11:
+  80:Modules/edf_fan.c ****     }
+  81:Modules/edf_fan.c **** 
+  82:Modules/edf_fan.c ****     /* 若目标为 0（松开油门 / 刹车 / 换入 P 或倒挡），立刻归零停转 */
+  83:Modules/edf_fan.c ****     if (desired_pct == 0U)
+ 240              		.loc 1 83 5 is_stmt 1 view .LVU59
+ 241              		.loc 1 83 8 is_stmt 0 view .LVU60
+ 242 0014 63B1     		cbz	r3, .L11
+  84:Modules/edf_fan.c ****     {
+  85:Modules/edf_fan.c ****         apply_throttle_pct(0U);
+  86:Modules/edf_fan.c ****         return;
+  87:Modules/edf_fan.c ****     }
+  88:Modules/edf_fan.c **** 
+  89:Modules/edf_fan.c ****     /* 加速/换挡平滑过渡，避免独立航模电池瞬间拉低电压 */
+  90:Modules/edf_fan.c ****     if (s_cur_pct < desired_pct)
+ 243              		.loc 1 90 5 is_stmt 1 view .LVU61
+ 244              		.loc 1 90 19 is_stmt 0 view .LVU62
+ 245 0016 0E4A     		ldr	r2, .L20+4
+ 246              	.LVL12:
+ 247              		.loc 1 90 19 view .LVU63
+ 248 0018 1078     		ldrb	r0, [r2]	@ zero_extendqisi2
+ 249              	.LVL13:
+ 250              		.loc 1 90 8 view .LVU64
+ 251 001a 9842     		cmp	r0, r3
+ 252 001c 0CD2     		bcs	.L15
+ 253              	.LBB3:
+  91:Modules/edf_fan.c ****     {
+  92:Modules/edf_fan.c ****         uint16_t next = (uint16_t)s_cur_pct + EDF_RAMP_STEP_PCT;
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\cc73YA3i.s 			page 7
+
+
+ 254              		.loc 1 92 9 is_stmt 1 view .LVU65
+ 255              		.loc 1 92 18 is_stmt 0 view .LVU66
+ 256 001e 1930     		adds	r0, r0, #25
+ 257              	.LVL14:
+  93:Modules/edf_fan.c ****         if (next > desired_pct) next = desired_pct;
+ 258              		.loc 1 93 9 is_stmt 1 view .LVU67
+ 259              		.loc 1 93 18 is_stmt 0 view .LVU68
+ 260 0020 1A46     		mov	r2, r3
+ 261              		.loc 1 93 12 view .LVU69
+ 262 0022 8342     		cmp	r3, r0
+ 263 0024 00D3     		bcc	.L16
+  92:Modules/edf_fan.c ****         if (next > desired_pct) next = desired_pct;
+ 264              		.loc 1 92 18 view .LVU70
+ 265 0026 0246     		mov	r2, r0
+ 266              	.L16:
+ 267              	.LVL15:
+  94:Modules/edf_fan.c ****         apply_throttle_pct((uint8_t)next);
+ 268              		.loc 1 94 9 is_stmt 1 view .LVU71
+ 269 0028 D0B2     		uxtb	r0, r2
+ 270 002a FFF7FEFF 		bl	apply_throttle_pct
+ 271              	.LVL16:
+ 272              		.loc 1 94 9 is_stmt 0 view .LVU72
+ 273              	.LBE3:
+ 274 002e 02E0     		b	.L10
+ 275              	.LVL17:
+ 276              	.L11:
+  85:Modules/edf_fan.c ****         return;
+ 277              		.loc 1 85 9 is_stmt 1 view .LVU73
+ 278 0030 0020     		movs	r0, #0
+ 279 0032 FFF7FEFF 		bl	apply_throttle_pct
+ 280              	.LVL18:
+  86:Modules/edf_fan.c ****     }
+ 281              		.loc 1 86 9 view .LVU74
+ 282              	.L10:
+  95:Modules/edf_fan.c ****     }
+  96:Modules/edf_fan.c ****     else if (s_cur_pct > desired_pct)
+  97:Modules/edf_fan.c ****     {
+  98:Modules/edf_fan.c ****         int16_t next = (int16_t)s_cur_pct - (int16_t)EDF_RAMP_STEP_PCT;
+  99:Modules/edf_fan.c ****         if (next < (int16_t)desired_pct) next = (int16_t)desired_pct;
+ 100:Modules/edf_fan.c ****         apply_throttle_pct((uint8_t)next);
+ 101:Modules/edf_fan.c ****     }
+ 102:Modules/edf_fan.c **** }
+ 283              		.loc 1 102 1 is_stmt 0 view .LVU75
+ 284 0036 08BD     		pop	{r3, pc}
+ 285              	.LVL19:
+ 286              	.L15:
+  96:Modules/edf_fan.c ****     {
+ 287              		.loc 1 96 10 is_stmt 1 view .LVU76
+  96:Modules/edf_fan.c ****     {
+ 288              		.loc 1 96 13 is_stmt 0 view .LVU77
+ 289 0038 9842     		cmp	r0, r3
+ 290 003a FCD9     		bls	.L10
+ 291              	.LBB4:
+  98:Modules/edf_fan.c ****         if (next < (int16_t)desired_pct) next = (int16_t)desired_pct;
+ 292              		.loc 1 98 9 is_stmt 1 view .LVU78
+  98:Modules/edf_fan.c ****         if (next < (int16_t)desired_pct) next = (int16_t)desired_pct;
+ 293              		.loc 1 98 17 is_stmt 0 view .LVU79
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\cc73YA3i.s 			page 8
+
+
+ 294 003c 1938     		subs	r0, r0, #25
+ 295              	.LVL20:
+  99:Modules/edf_fan.c ****         apply_throttle_pct((uint8_t)next);
+ 296              		.loc 1 99 9 is_stmt 1 view .LVU80
+  99:Modules/edf_fan.c ****         apply_throttle_pct((uint8_t)next);
+ 297              		.loc 1 99 12 is_stmt 0 view .LVU81
+ 298 003e 9842     		cmp	r0, r3
+ 299 0040 00DA     		bge	.L17
+  99:Modules/edf_fan.c ****         apply_throttle_pct((uint8_t)next);
+ 300              		.loc 1 99 42 is_stmt 1 discriminator 1 view .LVU82
+  99:Modules/edf_fan.c ****         apply_throttle_pct((uint8_t)next);
+ 301              		.loc 1 99 47 is_stmt 0 discriminator 1 view .LVU83
+ 302 0042 18B2     		sxth	r0, r3
+ 303              	.LVL21:
+ 304              	.L17:
+ 100:Modules/edf_fan.c ****     }
+ 305              		.loc 1 100 9 is_stmt 1 view .LVU84
+ 306 0044 C0B2     		uxtb	r0, r0
+ 307              	.LVL22:
+ 100:Modules/edf_fan.c ****     }
+ 308              		.loc 1 100 9 is_stmt 0 view .LVU85
+ 309 0046 FFF7FEFF 		bl	apply_throttle_pct
+ 310              	.LVL23:
+ 100:Modules/edf_fan.c ****     }
+ 311              		.loc 1 100 9 view .LVU86
+ 312 004a F4E7     		b	.L10
+ 313              	.L21:
+ 314              		.align	2
+ 315              	.L20:
+ 316 004c 00000000 		.word	s_gear_throttle_table
+ 317 0050 00000000 		.word	s_cur_pct
+ 318              	.LBE4:
+ 319              		.cfi_endproc
+ 320              	.LFE67:
+ 322              		.section	.text.EdfFan_EmergencyStop,"ax",%progbits
+ 323              		.align	1
+ 324              		.global	EdfFan_EmergencyStop
+ 325              		.syntax unified
+ 326              		.thumb
+ 327              		.thumb_func
+ 329              	EdfFan_EmergencyStop:
+ 330              	.LFB68:
+ 103:Modules/edf_fan.c **** 
+ 104:Modules/edf_fan.c **** void EdfFan_EmergencyStop(void)
+ 105:Modules/edf_fan.c **** {
+ 331              		.loc 1 105 1 is_stmt 1 view -0
+ 332              		.cfi_startproc
+ 333              		@ args = 0, pretend = 0, frame = 0
+ 334              		@ frame_needed = 0, uses_anonymous_args = 0
+ 335 0000 08B5     		push	{r3, lr}
+ 336              	.LCFI4:
+ 337              		.cfi_def_cfa_offset 8
+ 338              		.cfi_offset 3, -8
+ 339              		.cfi_offset 14, -4
+ 106:Modules/edf_fan.c ****     apply_throttle_pct(0U);
+ 340              		.loc 1 106 5 view .LVU88
+ 341 0002 0020     		movs	r0, #0
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\cc73YA3i.s 			page 9
+
+
+ 342 0004 FFF7FEFF 		bl	apply_throttle_pct
+ 343              	.LVL24:
+ 107:Modules/edf_fan.c **** }
+ 344              		.loc 1 107 1 is_stmt 0 view .LVU89
+ 345 0008 08BD     		pop	{r3, pc}
+ 346              		.cfi_endproc
+ 347              	.LFE68:
+ 349              		.section	.text.EdfFan_GetThrottlePct,"ax",%progbits
+ 350              		.align	1
+ 351              		.global	EdfFan_GetThrottlePct
+ 352              		.syntax unified
+ 353              		.thumb
+ 354              		.thumb_func
+ 356              	EdfFan_GetThrottlePct:
+ 357              	.LFB69:
+ 108:Modules/edf_fan.c **** 
+ 109:Modules/edf_fan.c **** uint8_t EdfFan_GetThrottlePct(void)
+ 110:Modules/edf_fan.c **** {
+ 358              		.loc 1 110 1 is_stmt 1 view -0
+ 359              		.cfi_startproc
+ 360              		@ args = 0, pretend = 0, frame = 0
+ 361              		@ frame_needed = 0, uses_anonymous_args = 0
+ 362              		@ link register save eliminated.
+ 111:Modules/edf_fan.c ****     return s_cur_pct;
+ 363              		.loc 1 111 5 view .LVU91
+ 112:Modules/edf_fan.c **** }
+ 364              		.loc 1 112 1 is_stmt 0 view .LVU92
+ 365 0000 014B     		ldr	r3, .L25
+ 366 0002 1878     		ldrb	r0, [r3]	@ zero_extendqisi2
+ 367 0004 7047     		bx	lr
+ 368              	.L26:
+ 369 0006 00BF     		.align	2
+ 370              	.L25:
+ 371 0008 00000000 		.word	s_cur_pct
+ 372              		.cfi_endproc
+ 373              	.LFE69:
+ 375              		.section	.text.EdfFan_Tim4IsrTick,"ax",%progbits
+ 376              		.align	1
+ 377              		.global	EdfFan_Tim4IsrTick
+ 378              		.syntax unified
+ 379              		.thumb
+ 380              		.thumb_func
+ 382              	EdfFan_Tim4IsrTick:
+ 383              	.LFB70:
+ 113:Modules/edf_fan.c **** 
+ 114:Modules/edf_fan.c **** void EdfFan_Tim4IsrTick(void)
+ 115:Modules/edf_fan.c **** {
+ 384              		.loc 1 115 1 is_stmt 1 view -0
+ 385              		.cfi_startproc
+ 386              		@ args = 0, pretend = 0, frame = 0
+ 387              		@ frame_needed = 0, uses_anonymous_args = 0
+ 388              		@ link register save eliminated.
+ 116:Modules/edf_fan.c ****     if (s_tick_idx == 0U)
+ 389              		.loc 1 116 5 view .LVU94
+ 390              		.loc 1 116 20 is_stmt 0 view .LVU95
+ 391 0000 144B     		ldr	r3, .L31
+ 392 0002 1B88     		ldrh	r3, [r3]
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\cc73YA3i.s 			page 10
+
+
+ 393 0004 9BB2     		uxth	r3, r3
+ 394              		.loc 1 116 8 view .LVU96
+ 395 0006 BBB9     		cbnz	r3, .L28
+ 117:Modules/edf_fan.c ****     {
+ 118:Modules/edf_fan.c ****         s_active_ticks = s_target_ticks;
+ 396              		.loc 1 118 9 is_stmt 1 view .LVU97
+ 397              		.loc 1 118 24 is_stmt 0 view .LVU98
+ 398 0008 134B     		ldr	r3, .L31+4
+ 399 000a 1B88     		ldrh	r3, [r3]
+ 400 000c 9BB2     		uxth	r3, r3
+ 401 000e 134A     		ldr	r2, .L31+8
+ 402 0010 1380     		strh	r3, [r2]	@ movhi
+ 119:Modules/edf_fan.c ****         EDF_FAN_GPIO_Port->BSRR = EDF_FAN_Pin;
+ 403              		.loc 1 119 9 is_stmt 1 view .LVU99
+ 404              		.loc 1 119 33 is_stmt 0 view .LVU100
+ 405 0012 134B     		ldr	r3, .L31+12
+ 406 0014 4FF40072 		mov	r2, #512
+ 407 0018 1A61     		str	r2, [r3, #16]
+ 408              	.L29:
+ 120:Modules/edf_fan.c ****     }
+ 121:Modules/edf_fan.c ****     else if (s_tick_idx == s_active_ticks)
+ 122:Modules/edf_fan.c ****     {
+ 123:Modules/edf_fan.c ****         EDF_FAN_GPIO_Port->BRR = EDF_FAN_Pin;
+ 124:Modules/edf_fan.c ****     }
+ 125:Modules/edf_fan.c **** 
+ 126:Modules/edf_fan.c ****     s_tick_idx++;
+ 409              		.loc 1 126 5 is_stmt 1 view .LVU101
+ 410              		.loc 1 126 15 is_stmt 0 view .LVU102
+ 411 001a 0E4A     		ldr	r2, .L31
+ 412 001c 1388     		ldrh	r3, [r2]
+ 413 001e 9BB2     		uxth	r3, r3
+ 414 0020 0133     		adds	r3, r3, #1
+ 415 0022 9BB2     		uxth	r3, r3
+ 416 0024 1380     		strh	r3, [r2]	@ movhi
+ 127:Modules/edf_fan.c ****     if (s_tick_idx >= EDF_PWM_PERIOD_TICKS)
+ 417              		.loc 1 127 5 is_stmt 1 view .LVU103
+ 418              		.loc 1 127 20 is_stmt 0 view .LVU104
+ 419 0026 1388     		ldrh	r3, [r2]
+ 420 0028 9BB2     		uxth	r3, r3
+ 421              		.loc 1 127 8 view .LVU105
+ 422 002a B3F5B47F 		cmp	r3, #360
+ 423 002e 02D3     		bcc	.L27
+ 128:Modules/edf_fan.c ****     {
+ 129:Modules/edf_fan.c ****         s_tick_idx = 0U;
+ 424              		.loc 1 129 9 is_stmt 1 view .LVU106
+ 425              		.loc 1 129 20 is_stmt 0 view .LVU107
+ 426 0030 1346     		mov	r3, r2
+ 427 0032 0022     		movs	r2, #0
+ 428 0034 1A80     		strh	r2, [r3]	@ movhi
+ 429              	.L27:
+ 130:Modules/edf_fan.c ****     }
+ 131:Modules/edf_fan.c **** }
+ 430              		.loc 1 131 1 view .LVU108
+ 431 0036 7047     		bx	lr
+ 432              	.L28:
+ 121:Modules/edf_fan.c ****     {
+ 433              		.loc 1 121 10 is_stmt 1 view .LVU109
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\cc73YA3i.s 			page 11
+
+
+ 121:Modules/edf_fan.c ****     {
+ 434              		.loc 1 121 25 is_stmt 0 view .LVU110
+ 435 0038 064B     		ldr	r3, .L31
+ 436 003a 1A88     		ldrh	r2, [r3]
+ 437 003c 92B2     		uxth	r2, r2
+ 438 003e 074B     		ldr	r3, .L31+8
+ 439 0040 1B88     		ldrh	r3, [r3]
+ 440 0042 9BB2     		uxth	r3, r3
+ 121:Modules/edf_fan.c ****     {
+ 441              		.loc 1 121 13 view .LVU111
+ 442 0044 9A42     		cmp	r2, r3
+ 443 0046 E8D1     		bne	.L29
+ 123:Modules/edf_fan.c ****     }
+ 444              		.loc 1 123 9 is_stmt 1 view .LVU112
+ 123:Modules/edf_fan.c ****     }
+ 445              		.loc 1 123 32 is_stmt 0 view .LVU113
+ 446 0048 054B     		ldr	r3, .L31+12
+ 447 004a 4FF40072 		mov	r2, #512
+ 448 004e 5A61     		str	r2, [r3, #20]
+ 449 0050 E3E7     		b	.L29
+ 450              	.L32:
+ 451 0052 00BF     		.align	2
+ 452              	.L31:
+ 453 0054 00000000 		.word	s_tick_idx
+ 454 0058 00000000 		.word	s_target_ticks
+ 455 005c 00000000 		.word	s_active_ticks
+ 456 0060 000C0140 		.word	1073810432
+ 457              		.cfi_endproc
+ 458              	.LFE70:
+ 460              		.section	.bss.s_cur_pct,"aw",%nobits
+ 463              	s_cur_pct:
+ 464 0000 00       		.space	1
+ 465              		.section	.data.s_target_ticks,"aw"
+ 466              		.align	1
+ 469              	s_target_ticks:
+ 470 0000 1200     		.short	18
+ 471              		.section	.data.s_active_ticks,"aw"
+ 472              		.align	1
+ 475              	s_active_ticks:
+ 476 0000 1200     		.short	18
+ 477              		.section	.bss.s_tick_idx,"aw",%nobits
+ 478              		.align	1
+ 481              	s_tick_idx:
+ 482 0000 0000     		.space	2
+ 483              		.section	.rodata.s_gear_throttle_table,"a"
+ 484              		.align	2
+ 487              	s_gear_throttle_table:
+ 488 0000 0019324B 		.ascii	"\000\0312Kd"
+ 488      64
+ 489              		.text
+ 490              	.Letext0:
+ 491              		.file 2 "E:\\STM32\\STM32CubeIDE_1.19.0\\STM32CubeIDE\\plugins\\com.st.stm32cube.ide.mcu.externalt
+ 492              		.file 3 "E:\\STM32\\STM32CubeIDE_1.19.0\\STM32CubeIDE\\plugins\\com.st.stm32cube.ide.mcu.externalt
+ 493              		.file 4 "Drivers/CMSIS/Device/ST/STM32F1xx/Include/stm32f103xb.h"
+ 494              		.file 5 "Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_def.h"
+ 495              		.file 6 "Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_gpio.h"
+ 496              		.file 7 "Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_dma.h"
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\cc73YA3i.s 			page 12
+
+
+ 497              		.file 8 "Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_tim.h"
+ 498              		.file 9 "Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_cortex.h"
+ 499              		.file 10 "Inc/tim.h"
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\cc73YA3i.s 			page 13
+
+
+DEFINED SYMBOLS
+                            *ABS*:00000000 edf_fan.c
+C:\Users\Rephon\AppData\Local\Temp\cc73YA3i.s:19     .text.apply_throttle_pct:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\cc73YA3i.s:24     .text.apply_throttle_pct:00000000 apply_throttle_pct
+C:\Users\Rephon\AppData\Local\Temp\cc73YA3i.s:68     .text.apply_throttle_pct:00000028 $d
+C:\Users\Rephon\AppData\Local\Temp\cc73YA3i.s:463    .bss.s_cur_pct:00000000 s_cur_pct
+C:\Users\Rephon\AppData\Local\Temp\cc73YA3i.s:469    .data.s_target_ticks:00000000 s_target_ticks
+C:\Users\Rephon\AppData\Local\Temp\cc73YA3i.s:75     .text.EdfFan_Init:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\cc73YA3i.s:81     .text.EdfFan_Init:00000000 EdfFan_Init
+C:\Users\Rephon\AppData\Local\Temp\cc73YA3i.s:186    .text.EdfFan_Init:00000074 $d
+C:\Users\Rephon\AppData\Local\Temp\cc73YA3i.s:481    .bss.s_tick_idx:00000000 s_tick_idx
+C:\Users\Rephon\AppData\Local\Temp\cc73YA3i.s:475    .data.s_active_ticks:00000000 s_active_ticks
+C:\Users\Rephon\AppData\Local\Temp\cc73YA3i.s:197    .text.EdfFan_Update:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\cc73YA3i.s:203    .text.EdfFan_Update:00000000 EdfFan_Update
+C:\Users\Rephon\AppData\Local\Temp\cc73YA3i.s:316    .text.EdfFan_Update:0000004c $d
+C:\Users\Rephon\AppData\Local\Temp\cc73YA3i.s:487    .rodata.s_gear_throttle_table:00000000 s_gear_throttle_table
+C:\Users\Rephon\AppData\Local\Temp\cc73YA3i.s:323    .text.EdfFan_EmergencyStop:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\cc73YA3i.s:329    .text.EdfFan_EmergencyStop:00000000 EdfFan_EmergencyStop
+C:\Users\Rephon\AppData\Local\Temp\cc73YA3i.s:350    .text.EdfFan_GetThrottlePct:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\cc73YA3i.s:356    .text.EdfFan_GetThrottlePct:00000000 EdfFan_GetThrottlePct
+C:\Users\Rephon\AppData\Local\Temp\cc73YA3i.s:371    .text.EdfFan_GetThrottlePct:00000008 $d
+C:\Users\Rephon\AppData\Local\Temp\cc73YA3i.s:376    .text.EdfFan_Tim4IsrTick:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\cc73YA3i.s:382    .text.EdfFan_Tim4IsrTick:00000000 EdfFan_Tim4IsrTick
+C:\Users\Rephon\AppData\Local\Temp\cc73YA3i.s:453    .text.EdfFan_Tim4IsrTick:00000054 $d
+C:\Users\Rephon\AppData\Local\Temp\cc73YA3i.s:464    .bss.s_cur_pct:00000000 $d
+C:\Users\Rephon\AppData\Local\Temp\cc73YA3i.s:466    .data.s_target_ticks:00000000 $d
+C:\Users\Rephon\AppData\Local\Temp\cc73YA3i.s:472    .data.s_active_ticks:00000000 $d
+C:\Users\Rephon\AppData\Local\Temp\cc73YA3i.s:478    .bss.s_tick_idx:00000000 $d
+C:\Users\Rephon\AppData\Local\Temp\cc73YA3i.s:484    .rodata.s_gear_throttle_table:00000000 $d
+
+UNDEFINED SYMBOLS
+HAL_GPIO_WritePin
+HAL_GPIO_Init
+HAL_NVIC_SetPriority
+HAL_NVIC_EnableIRQ
+HAL_TIM_Base_Start_IT
+htim4

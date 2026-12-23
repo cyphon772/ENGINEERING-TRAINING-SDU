@@ -1,0 +1,5 @@
+../Modules/excavator_ui.c:16:13:draw_retro_frame	1
+../Modules/excavator_ui.c:25:6:ExcavatorUI_ShowStartingUp	6
+../Modules/excavator_ui.c:54:6:ExcavatorUI_ShowReadyFlash	1
+../Modules/excavator_ui.c:75:6:ExcavatorUI_RenderMain	11
+../Modules/excavator_ui.c:177:6:ExcavatorUI_ShowSignalLost	2

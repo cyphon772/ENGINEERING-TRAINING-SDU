@@ -1,0 +1,739 @@
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccQr7Quh.s 			page 1
+
+
+   1              		.cpu cortex-m3
+   2              		.arch armv7-m
+   3              		.fpu softvfp
+   4              		.eabi_attribute 20, 1
+   5              		.eabi_attribute 21, 1
+   6              		.eabi_attribute 23, 3
+   7              		.eabi_attribute 24, 1
+   8              		.eabi_attribute 25, 1
+   9              		.eabi_attribute 26, 1
+  10              		.eabi_attribute 30, 1
+  11              		.eabi_attribute 34, 1
+  12              		.eabi_attribute 18, 4
+  13              		.file	"arm_control.c"
+  14              		.text
+  15              	.Ltext0:
+  16              		.cfi_sections	.debug_frame
+  17              		.file 1 "Modules/arm_control.c"
+  18              		.section	.text.drive_actuator_with_limit,"ax",%progbits
+  19              		.align	1
+  20              		.syntax unified
+  21              		.thumb
+  22              		.thumb_func
+  24              	drive_actuator_with_limit:
+  25              	.LVL0:
+  26              	.LFB0:
+   1:Modules/arm_control.c **** /**
+   2:Modules/arm_control.c ****  ******************************************************************************
+   3:Modules/arm_control.c ****  * @file    arm_control.c
+   4:Modules/arm_control.c ****  * @brief   挖掘机三推杆（大臂/小臂/挖斗）协同挖土与抬起控制实现（STM32F1
+   5:Modules/arm_control.c ****  ******************************************************************************
+   6:Modules/arm_control.c ****  */
+   7:Modules/arm_control.c **** 
+   8:Modules/arm_control.c **** #include "arm_control.h"
+   9:Modules/arm_control.c **** 
+  10:Modules/arm_control.c **** static ArmState_t s_arm;
+  11:Modules/arm_control.c **** 
+  12:Modules/arm_control.c **** static void drive_actuator_with_limit(LinearActuatorId_t id, int16_t signed_spd, uint32_t dt_ms)
+  13:Modules/arm_control.c **** {
+  27              		.loc 1 13 1 view -0
+  28              		.cfi_startproc
+  29              		@ args = 0, pretend = 0, frame = 0
+  30              		@ frame_needed = 0, uses_anonymous_args = 0
+  31              		.loc 1 13 1 is_stmt 0 view .LVU1
+  32 0000 70B5     		push	{r4, r5, r6, lr}
+  33              	.LCFI0:
+  34              		.cfi_def_cfa_offset 16
+  35              		.cfi_offset 4, -16
+  36              		.cfi_offset 5, -12
+  37              		.cfi_offset 6, -8
+  38              		.cfi_offset 14, -4
+  39 0002 0546     		mov	r5, r0
+  40 0004 0E46     		mov	r6, r1
+  41 0006 1446     		mov	r4, r2
+  14:Modules/arm_control.c ****     uint16_t min_pm = (uint16_t)s_arm.limit_min[id] * 10U;
+  42              		.loc 1 14 5 is_stmt 1 view .LVU2
+  43              		.loc 1 14 48 is_stmt 0 view .LVU3
+  44 0008 2849     		ldr	r1, .L13
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccQr7Quh.s 			page 2
+
+
+  45              	.LVL1:
+  46              		.loc 1 14 48 view .LVU4
+  47 000a 0818     		adds	r0, r1, r0
+  48              	.LVL2:
+  49              		.loc 1 14 48 view .LVU5
+  50 000c 837B     		ldrb	r3, [r0, #14]	@ zero_extendqisi2
+  51              		.loc 1 14 14 view .LVU6
+  52 000e 03EB8303 		add	r3, r3, r3, lsl #2
+  53 0012 5A00     		lsls	r2, r3, #1
+  54              	.LVL3:
+  15:Modules/arm_control.c ****     uint16_t max_pm = (uint16_t)s_arm.limit_max[id] * 10U;
+  55              		.loc 1 15 5 is_stmt 1 view .LVU7
+  56              		.loc 1 15 48 is_stmt 0 view .LVU8
+  57 0014 437C     		ldrb	r3, [r0, #17]	@ zero_extendqisi2
+  58              		.loc 1 15 14 view .LVU9
+  59 0016 03EB8303 		add	r3, r3, r3, lsl #2
+  60              	.LVL4:
+  16:Modules/arm_control.c **** 
+  17:Modules/arm_control.c ****     if (s_arm.soft_limit_enabled)
+  61              		.loc 1 17 5 is_stmt 1 view .LVU10
+  62              		.loc 1 17 14 is_stmt 0 view .LVU11
+  63 001a 897E     		ldrb	r1, [r1, #26]	@ zero_extendqisi2
+  64              		.loc 1 17 8 view .LVU12
+  65 001c 61B1     		cbz	r1, .L2
+  66 001e 5B00     		lsls	r3, r3, #1
+  67              	.LVL5:
+  18:Modules/arm_control.c ****     {
+  19:Modules/arm_control.c ****         if (signed_spd > 0 && s_arm.pos_permille[id] >= max_pm)
+  68              		.loc 1 19 9 is_stmt 1 view .LVU13
+  69              		.loc 1 19 12 is_stmt 0 view .LVU14
+  70 0020 002E     		cmp	r6, #0
+  71 0022 07DD     		ble	.L3
+  72              		.loc 1 19 49 discriminator 1 view .LVU15
+  73 0024 05F10800 		add	r0, r5, #8
+  74              	.LVL6:
+  75              		.loc 1 19 49 discriminator 1 view .LVU16
+  76 0028 2049     		ldr	r1, .L13
+  77              	.LVL7:
+  78              		.loc 1 19 49 discriminator 1 view .LVU17
+  79 002a 01EB4001 		add	r1, r1, r0, lsl #1
+  80              	.LVL8:
+  81              		.loc 1 19 49 discriminator 1 view .LVU18
+  82 002e 8988     		ldrh	r1, [r1, #4]
+  83              		.loc 1 19 28 discriminator 1 view .LVU19
+  84 0030 9942     		cmp	r1, r3
+  85 0032 20D2     		bcs	.L11
+  86              	.L3:
+  20:Modules/arm_control.c ****         {
+  21:Modules/arm_control.c ****             LinearActuator_Brake(id);
+  22:Modules/arm_control.c ****             return;
+  23:Modules/arm_control.c ****         }
+  24:Modules/arm_control.c ****         if (signed_spd < 0 && s_arm.pos_permille[id] <= min_pm)
+  87              		.loc 1 24 9 is_stmt 1 view .LVU20
+  88              		.loc 1 24 12 is_stmt 0 view .LVU21
+  89 0034 002E     		cmp	r6, #0
+  90 0036 22DB     		blt	.L12
+  91              	.L2:
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccQr7Quh.s 			page 3
+
+
+  25:Modules/arm_control.c ****         {
+  26:Modules/arm_control.c ****             LinearActuator_Brake(id);
+  27:Modules/arm_control.c ****             return;
+  28:Modules/arm_control.c ****         }
+  29:Modules/arm_control.c ****     }
+  30:Modules/arm_control.c **** 
+  31:Modules/arm_control.c ****     LinearActuator_SetSpeed(id, signed_spd);
+  92              		.loc 1 31 5 is_stmt 1 view .LVU22
+  93 0038 3146     		mov	r1, r6
+  94 003a 2846     		mov	r0, r5
+  95 003c FFF7FEFF 		bl	LinearActuator_SetSpeed
+  96              	.LVL9:
+  32:Modules/arm_control.c **** 
+  33:Modules/arm_control.c ****     int32_t delta_pm = ((int32_t)signed_spd * (int32_t)dt_ms) / (int32_t)ARM_FULL_STROKE_MS;
+  97              		.loc 1 33 5 view .LVU23
+  98              		.loc 1 33 45 is_stmt 0 view .LVU24
+  99 0040 04FB06F2 		mul	r2, r4, r6
+ 100              		.loc 1 33 13 view .LVU25
+ 101 0044 1A4B     		ldr	r3, .L13+4
+ 102 0046 83FB0213 		smull	r1, r3, r3, r2
+ 103 004a D217     		asrs	r2, r2, #31
+ 104              	.LVL10:
+  34:Modules/arm_control.c ****     if (delta_pm == 0 && signed_spd != 0)
+ 105              		.loc 1 34 5 is_stmt 1 view .LVU26
+ 106              		.loc 1 34 8 is_stmt 0 view .LVU27
+ 107 004c D2EB2332 		rsbs	r2, r2, r3, asr #12
+ 108              	.LVL11:
+ 109              		.loc 1 34 8 view .LVU28
+ 110 0050 03D1     		bne	.L5
+ 111              		.loc 1 34 23 discriminator 1 view .LVU29
+ 112 0052 16B1     		cbz	r6, .L5
+  35:Modules/arm_control.c ****     {
+  36:Modules/arm_control.c ****         delta_pm = (signed_spd > 0) ? 1 : -1;
+ 113              		.loc 1 36 9 is_stmt 1 view .LVU30
+ 114              		.loc 1 36 41 is_stmt 0 view .LVU31
+ 115 0054 002E     		cmp	r6, #0
+ 116 0056 1EDD     		ble	.L7
+ 117              		.loc 1 36 41 discriminator 1 view .LVU32
+ 118 0058 0122     		movs	r2, #1
+ 119              	.LVL12:
+ 120              	.L5:
+  37:Modules/arm_control.c ****     }
+  38:Modules/arm_control.c **** 
+  39:Modules/arm_control.c ****     int32_t next_pos = (int32_t)s_arm.pos_permille[id] + delta_pm;
+ 121              		.loc 1 39 5 is_stmt 1 view .LVU33
+ 122              		.loc 1 39 51 is_stmt 0 view .LVU34
+ 123 005a 05F10801 		add	r1, r5, #8
+ 124 005e 134B     		ldr	r3, .L13
+ 125 0060 03EB4103 		add	r3, r3, r1, lsl #1
+ 126 0064 9B88     		ldrh	r3, [r3, #4]
+ 127              	.LVL13:
+  40:Modules/arm_control.c ****     if (next_pos < 0)    next_pos = 0;
+ 128              		.loc 1 40 5 is_stmt 1 view .LVU35
+ 129              		.loc 1 40 8 is_stmt 0 view .LVU36
+ 130 0066 9B18     		adds	r3, r3, r2
+ 131              	.LVL14:
+ 132              		.loc 1 40 8 view .LVU37
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccQr7Quh.s 			page 4
+
+
+ 133 0068 18D4     		bmi	.L8
+  41:Modules/arm_control.c ****     if (next_pos > 1000) next_pos = 1000;
+ 134              		.loc 1 41 5 is_stmt 1 view .LVU38
+ 135              		.loc 1 41 8 is_stmt 0 view .LVU39
+ 136 006a B3F57A7F 		cmp	r3, #1000
+ 137 006e 16DD     		ble	.L6
+ 138              		.loc 1 41 35 discriminator 1 view .LVU40
+ 139 0070 4FF47A73 		mov	r3, #1000
+ 140              	.LVL15:
+ 141              		.loc 1 41 35 discriminator 1 view .LVU41
+ 142 0074 13E0     		b	.L6
+ 143              	.LVL16:
+ 144              	.L11:
+  21:Modules/arm_control.c ****             return;
+ 145              		.loc 1 21 13 is_stmt 1 view .LVU42
+ 146 0076 2846     		mov	r0, r5
+ 147 0078 FFF7FEFF 		bl	LinearActuator_Brake
+ 148              	.LVL17:
+  22:Modules/arm_control.c ****         }
+ 149              		.loc 1 22 13 view .LVU43
+ 150 007c 14E0     		b	.L1
+ 151              	.LVL18:
+ 152              	.L12:
+  24:Modules/arm_control.c ****         {
+ 153              		.loc 1 24 49 is_stmt 0 discriminator 1 view .LVU44
+ 154 007e 05F10801 		add	r1, r5, #8
+ 155 0082 0A4B     		ldr	r3, .L13
+ 156              	.LVL19:
+  24:Modules/arm_control.c ****         {
+ 157              		.loc 1 24 49 discriminator 1 view .LVU45
+ 158 0084 03EB4103 		add	r3, r3, r1, lsl #1
+ 159              	.LVL20:
+  24:Modules/arm_control.c ****         {
+ 160              		.loc 1 24 49 discriminator 1 view .LVU46
+ 161 0088 9B88     		ldrh	r3, [r3, #4]
+  24:Modules/arm_control.c ****         {
+ 162              		.loc 1 24 28 discriminator 1 view .LVU47
+ 163 008a 9342     		cmp	r3, r2
+ 164 008c D4D8     		bhi	.L2
+  26:Modules/arm_control.c ****             return;
+ 165              		.loc 1 26 13 is_stmt 1 view .LVU48
+ 166 008e 2846     		mov	r0, r5
+ 167 0090 FFF7FEFF 		bl	LinearActuator_Brake
+ 168              	.LVL21:
+  27:Modules/arm_control.c ****         }
+ 169              		.loc 1 27 13 view .LVU49
+ 170 0094 08E0     		b	.L1
+ 171              	.LVL22:
+ 172              	.L7:
+  36:Modules/arm_control.c ****     }
+ 173              		.loc 1 36 41 is_stmt 0 discriminator 2 view .LVU50
+ 174 0096 4FF0FF32 		mov	r2, #-1
+ 175              	.LVL23:
+  36:Modules/arm_control.c ****     }
+ 176              		.loc 1 36 41 discriminator 2 view .LVU51
+ 177 009a DEE7     		b	.L5
+ 178              	.LVL24:
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccQr7Quh.s 			page 5
+
+
+ 179              	.L8:
+  40:Modules/arm_control.c ****     if (next_pos > 1000) next_pos = 1000;
+ 180              		.loc 1 40 35 discriminator 1 view .LVU52
+ 181 009c 0023     		movs	r3, #0
+ 182              	.LVL25:
+ 183              	.L6:
+  42:Modules/arm_control.c ****     s_arm.pos_permille[id] = (uint16_t)next_pos;
+ 184              		.loc 1 42 5 is_stmt 1 view .LVU53
+ 185              		.loc 1 42 28 is_stmt 0 view .LVU54
+ 186 009e 0835     		adds	r5, r5, #8
+ 187              	.LVL26:
+ 188              		.loc 1 42 28 view .LVU55
+ 189 00a0 024A     		ldr	r2, .L13
+ 190              	.LVL27:
+ 191              		.loc 1 42 28 view .LVU56
+ 192 00a2 02EB4502 		add	r2, r2, r5, lsl #1
+ 193 00a6 9380     		strh	r3, [r2, #4]	@ movhi
+ 194              	.LVL28:
+ 195              	.L1:
+  43:Modules/arm_control.c **** }
+ 196              		.loc 1 43 1 view .LVU57
+ 197 00a8 70BD     		pop	{r4, r5, r6, pc}
+ 198              	.LVL29:
+ 199              	.L14:
+ 200              		.loc 1 43 1 view .LVU58
+ 201 00aa 00BF     		.align	2
+ 202              	.L13:
+ 203 00ac 00000000 		.word	s_arm
+ 204 00b0 73B2E745 		.word	1172812403
+ 205              		.cfi_endproc
+ 206              	.LFE0:
+ 208              		.section	.text.ArmControl_Init,"ax",%progbits
+ 209              		.align	1
+ 210              		.global	ArmControl_Init
+ 211              		.syntax unified
+ 212              		.thumb
+ 213              		.thumb_func
+ 215              	ArmControl_Init:
+ 216              	.LFB1:
+  44:Modules/arm_control.c **** 
+  45:Modules/arm_control.c **** void ArmControl_Init(void)
+  46:Modules/arm_control.c **** {
+ 217              		.loc 1 46 1 is_stmt 1 view -0
+ 218              		.cfi_startproc
+ 219              		@ args = 0, pretend = 0, frame = 0
+ 220              		@ frame_needed = 0, uses_anonymous_args = 0
+ 221 0000 08B5     		push	{r3, lr}
+ 222              	.LCFI1:
+ 223              		.cfi_def_cfa_offset 8
+ 224              		.cfi_offset 3, -8
+ 225              		.cfi_offset 14, -4
+  47:Modules/arm_control.c ****     s_arm.mode = ARM_PROG_IDLE;
+ 226              		.loc 1 47 5 view .LVU60
+ 227              		.loc 1 47 16 is_stmt 0 view .LVU61
+ 228 0002 124B     		ldr	r3, .L17
+ 229 0004 0022     		movs	r2, #0
+ 230 0006 1A70     		strb	r2, [r3]
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccQr7Quh.s 			page 6
+
+
+  48:Modules/arm_control.c ****     s_arm.soft_limit_enabled = (ARM_SOFT_LIMIT_ENABLE != 0);
+ 231              		.loc 1 48 5 is_stmt 1 view .LVU62
+ 232              		.loc 1 48 30 is_stmt 0 view .LVU63
+ 233 0008 0122     		movs	r2, #1
+ 234 000a 9A76     		strb	r2, [r3, #26]
+  49:Modules/arm_control.c **** 
+  50:Modules/arm_control.c ****     s_arm.dig_speed[ACTUATOR_1]  = ARM_DIG_SPEED_1;
+ 235              		.loc 1 50 5 is_stmt 1 view .LVU64
+ 236              		.loc 1 50 34 is_stmt 0 view .LVU65
+ 237 000c 40F2EE22 		movw	r2, #750
+ 238 0010 5A80     		strh	r2, [r3, #2]	@ movhi
+  51:Modules/arm_control.c ****     s_arm.dig_speed[ACTUATOR_2]  = ARM_DIG_SPEED_2;
+ 239              		.loc 1 51 5 is_stmt 1 view .LVU66
+ 240              		.loc 1 51 34 is_stmt 0 view .LVU67
+ 241 0012 40F25231 		movw	r1, #850
+ 242 0016 9980     		strh	r1, [r3, #4]	@ movhi
+  52:Modules/arm_control.c ****     s_arm.dig_speed[ACTUATOR_3]  = ARM_DIG_SPEED_3;
+ 243              		.loc 1 52 5 is_stmt 1 view .LVU68
+ 244              		.loc 1 52 34 is_stmt 0 view .LVU69
+ 245 0018 4FF46171 		mov	r1, #900
+ 246 001c D980     		strh	r1, [r3, #6]	@ movhi
+  53:Modules/arm_control.c **** 
+  54:Modules/arm_control.c ****     s_arm.lift_speed[ACTUATOR_1] = ARM_LIFT_SPEED_1;
+ 247              		.loc 1 54 5 is_stmt 1 view .LVU70
+ 248              		.loc 1 54 34 is_stmt 0 view .LVU71
+ 249 001e 40F2B631 		movw	r1, #950
+ 250 0022 1981     		strh	r1, [r3, #8]	@ movhi
+  55:Modules/arm_control.c ****     s_arm.lift_speed[ACTUATOR_2] = ARM_LIFT_SPEED_2;
+ 251              		.loc 1 55 5 is_stmt 1 view .LVU72
+ 252              		.loc 1 55 34 is_stmt 0 view .LVU73
+ 253 0024 4FF44871 		mov	r1, #800
+ 254 0028 5981     		strh	r1, [r3, #10]	@ movhi
+  56:Modules/arm_control.c ****     s_arm.lift_speed[ACTUATOR_3] = ARM_LIFT_SPEED_3;
+ 255              		.loc 1 56 5 is_stmt 1 view .LVU74
+ 256              		.loc 1 56 34 is_stmt 0 view .LVU75
+ 257 002a 9A81     		strh	r2, [r3, #12]	@ movhi
+  57:Modules/arm_control.c **** 
+  58:Modules/arm_control.c ****     s_arm.limit_min[ACTUATOR_1]  = ARM_LIMIT_MIN_1;
+ 258              		.loc 1 58 5 is_stmt 1 view .LVU76
+ 259              		.loc 1 58 34 is_stmt 0 view .LVU77
+ 260 002c 0521     		movs	r1, #5
+ 261 002e 9973     		strb	r1, [r3, #14]
+  59:Modules/arm_control.c ****     s_arm.limit_max[ACTUATOR_1]  = ARM_LIMIT_MAX_1;
+ 262              		.loc 1 59 5 is_stmt 1 view .LVU78
+ 263              		.loc 1 59 34 is_stmt 0 view .LVU79
+ 264 0030 5F22     		movs	r2, #95
+ 265 0032 5A74     		strb	r2, [r3, #17]
+  60:Modules/arm_control.c ****     s_arm.limit_min[ACTUATOR_2]  = ARM_LIMIT_MIN_2;
+ 266              		.loc 1 60 5 is_stmt 1 view .LVU80
+ 267              		.loc 1 60 34 is_stmt 0 view .LVU81
+ 268 0034 D973     		strb	r1, [r3, #15]
+  61:Modules/arm_control.c ****     s_arm.limit_max[ACTUATOR_2]  = ARM_LIMIT_MAX_2;
+ 269              		.loc 1 61 5 is_stmt 1 view .LVU82
+ 270              		.loc 1 61 34 is_stmt 0 view .LVU83
+ 271 0036 9A74     		strb	r2, [r3, #18]
+  62:Modules/arm_control.c ****     s_arm.limit_min[ACTUATOR_3]  = ARM_LIMIT_MIN_3;
+ 272              		.loc 1 62 5 is_stmt 1 view .LVU84
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccQr7Quh.s 			page 7
+
+
+ 273              		.loc 1 62 34 is_stmt 0 view .LVU85
+ 274 0038 1974     		strb	r1, [r3, #16]
+  63:Modules/arm_control.c ****     s_arm.limit_max[ACTUATOR_3]  = ARM_LIMIT_MAX_3;
+ 275              		.loc 1 63 5 is_stmt 1 view .LVU86
+ 276              		.loc 1 63 34 is_stmt 0 view .LVU87
+ 277 003a DA74     		strb	r2, [r3, #19]
+  64:Modules/arm_control.c **** 
+  65:Modules/arm_control.c ****     s_arm.pos_permille[ACTUATOR_1] = 500U;
+ 278              		.loc 1 65 5 is_stmt 1 view .LVU88
+ 279              		.loc 1 65 36 is_stmt 0 view .LVU89
+ 280 003c 4FF4FA72 		mov	r2, #500
+ 281 0040 9A82     		strh	r2, [r3, #20]	@ movhi
+  66:Modules/arm_control.c ****     s_arm.pos_permille[ACTUATOR_2] = 500U;
+ 282              		.loc 1 66 5 is_stmt 1 view .LVU90
+ 283              		.loc 1 66 36 is_stmt 0 view .LVU91
+ 284 0042 DA82     		strh	r2, [r3, #22]	@ movhi
+  67:Modules/arm_control.c ****     s_arm.pos_permille[ACTUATOR_3] = 500U;
+ 285              		.loc 1 67 5 is_stmt 1 view .LVU92
+ 286              		.loc 1 67 36 is_stmt 0 view .LVU93
+ 287 0044 1A83     		strh	r2, [r3, #24]	@ movhi
+  68:Modules/arm_control.c **** 
+  69:Modules/arm_control.c ****     LinearActuator_StopAll();
+ 288              		.loc 1 69 5 is_stmt 1 view .LVU94
+ 289 0046 FFF7FEFF 		bl	LinearActuator_StopAll
+ 290              	.LVL30:
+  70:Modules/arm_control.c **** }
+ 291              		.loc 1 70 1 is_stmt 0 view .LVU95
+ 292 004a 08BD     		pop	{r3, pc}
+ 293              	.L18:
+ 294              		.align	2
+ 295              	.L17:
+ 296 004c 00000000 		.word	s_arm
+ 297              		.cfi_endproc
+ 298              	.LFE1:
+ 300              		.section	.text.ArmControl_Update,"ax",%progbits
+ 301              		.align	1
+ 302              		.global	ArmControl_Update
+ 303              		.syntax unified
+ 304              		.thumb
+ 305              		.thumb_func
+ 307              	ArmControl_Update:
+ 308              	.LVL31:
+ 309              	.LFB2:
+  71:Modules/arm_control.c **** 
+  72:Modules/arm_control.c **** void ArmControl_Update(bool lift_pressed, bool dig_pressed, uint32_t dt_ms)
+  73:Modules/arm_control.c **** {
+ 310              		.loc 1 73 1 is_stmt 1 view -0
+ 311              		.cfi_startproc
+ 312              		@ args = 0, pretend = 0, frame = 0
+ 313              		@ frame_needed = 0, uses_anonymous_args = 0
+ 314              		.loc 1 73 1 is_stmt 0 view .LVU97
+ 315 0000 70B5     		push	{r4, r5, r6, lr}
+ 316              	.LCFI2:
+ 317              		.cfi_def_cfa_offset 16
+ 318              		.cfi_offset 4, -16
+ 319              		.cfi_offset 5, -12
+ 320              		.cfi_offset 6, -8
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccQr7Quh.s 			page 8
+
+
+ 321              		.cfi_offset 14, -4
+ 322 0002 1446     		mov	r4, r2
+  74:Modules/arm_control.c ****     if (lift_pressed && dig_pressed)
+ 323              		.loc 1 74 5 is_stmt 1 view .LVU98
+ 324              		.loc 1 74 8 is_stmt 0 view .LVU99
+ 325 0004 0346     		mov	r3, r0
+ 326 0006 60B1     		cbz	r0, .L20
+ 327              		.loc 1 74 22 discriminator 1 view .LVU100
+ 328 0008 29B9     		cbnz	r1, .L25
+ 329              	.L21:
+  75:Modules/arm_control.c ****     {
+  76:Modules/arm_control.c ****         s_arm.mode = ARM_PROG_IDLE;
+  77:Modules/arm_control.c ****         LinearActuator_BrakeAll();
+  78:Modules/arm_control.c ****         return;
+  79:Modules/arm_control.c ****     }
+  80:Modules/arm_control.c **** 
+  81:Modules/arm_control.c ****     if (dig_pressed)
+  82:Modules/arm_control.c ****     {
+  83:Modules/arm_control.c ****         s_arm.mode = ARM_PROG_DIG;
+  84:Modules/arm_control.c ****         drive_actuator_with_limit(ACTUATOR_1, (int16_t)(-(int16_t)s_arm.dig_speed[ACTUATOR_1]), dt_
+  85:Modules/arm_control.c ****         drive_actuator_with_limit(ACTUATOR_2, (int16_t)(s_arm.dig_speed[ACTUATOR_2]),             d
+  86:Modules/arm_control.c ****         drive_actuator_with_limit(ACTUATOR_3, (int16_t)(s_arm.dig_speed[ACTUATOR_3]),             d
+  87:Modules/arm_control.c ****     }
+  88:Modules/arm_control.c ****     else if (lift_pressed)
+ 330              		.loc 1 88 10 is_stmt 1 view .LVU101
+ 331              		.loc 1 88 13 is_stmt 0 view .LVU102
+ 332 000a 13BB     		cbnz	r3, .L26
+  89:Modules/arm_control.c ****     {
+  90:Modules/arm_control.c ****         s_arm.mode = ARM_PROG_LIFT;
+  91:Modules/arm_control.c ****         drive_actuator_with_limit(ACTUATOR_1, (int16_t)(s_arm.lift_speed[ACTUATOR_1]),             
+  92:Modules/arm_control.c ****         drive_actuator_with_limit(ACTUATOR_2, (int16_t)(-(int16_t)s_arm.lift_speed[ACTUATOR_2]),   
+  93:Modules/arm_control.c ****         drive_actuator_with_limit(ACTUATOR_3, (int16_t)(-(int16_t)s_arm.lift_speed[ACTUATOR_3]),   
+  94:Modules/arm_control.c ****     }
+  95:Modules/arm_control.c ****     else
+  96:Modules/arm_control.c ****     {
+  97:Modules/arm_control.c ****         if (s_arm.mode != ARM_PROG_IDLE)
+ 333              		.loc 1 97 9 is_stmt 1 view .LVU103
+ 334              		.loc 1 97 18 is_stmt 0 view .LVU104
+ 335 000c 204B     		ldr	r3, .L28
+ 336 000e 1B78     		ldrb	r3, [r3]	@ zero_extendqisi2
+ 337              		.loc 1 97 12 view .LVU105
+ 338 0010 002B     		cmp	r3, #0
+ 339 0012 36D1     		bne	.L27
+ 340              	.LVL32:
+ 341              	.L19:
+  98:Modules/arm_control.c ****         {
+  99:Modules/arm_control.c ****             s_arm.mode = ARM_PROG_IDLE;
+ 100:Modules/arm_control.c ****             LinearActuator_BrakeAll();
+ 101:Modules/arm_control.c ****         }
+ 102:Modules/arm_control.c ****     }
+ 103:Modules/arm_control.c **** }
+ 342              		.loc 1 103 1 view .LVU106
+ 343 0014 70BD     		pop	{r4, r5, r6, pc}
+ 344              	.LVL33:
+ 345              	.L25:
+  76:Modules/arm_control.c ****         LinearActuator_BrakeAll();
+ 346              		.loc 1 76 9 is_stmt 1 view .LVU107
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccQr7Quh.s 			page 9
+
+
+  76:Modules/arm_control.c ****         LinearActuator_BrakeAll();
+ 347              		.loc 1 76 20 is_stmt 0 view .LVU108
+ 348 0016 1E4B     		ldr	r3, .L28
+ 349 0018 0022     		movs	r2, #0
+ 350              	.LVL34:
+  76:Modules/arm_control.c ****         LinearActuator_BrakeAll();
+ 351              		.loc 1 76 20 view .LVU109
+ 352 001a 1A70     		strb	r2, [r3]
+  77:Modules/arm_control.c ****         return;
+ 353              		.loc 1 77 9 is_stmt 1 view .LVU110
+ 354 001c FFF7FEFF 		bl	LinearActuator_BrakeAll
+ 355              	.LVL35:
+  78:Modules/arm_control.c ****     }
+ 356              		.loc 1 78 9 view .LVU111
+ 357 0020 F8E7     		b	.L19
+ 358              	.LVL36:
+ 359              	.L20:
+  81:Modules/arm_control.c ****     {
+ 360              		.loc 1 81 5 view .LVU112
+  81:Modules/arm_control.c ****     {
+ 361              		.loc 1 81 8 is_stmt 0 view .LVU113
+ 362 0022 0029     		cmp	r1, #0
+ 363 0024 F1D0     		beq	.L21
+  83:Modules/arm_control.c ****         drive_actuator_with_limit(ACTUATOR_1, (int16_t)(-(int16_t)s_arm.dig_speed[ACTUATOR_1]), dt_
+ 364              		.loc 1 83 9 is_stmt 1 view .LVU114
+  83:Modules/arm_control.c ****         drive_actuator_with_limit(ACTUATOR_1, (int16_t)(-(int16_t)s_arm.dig_speed[ACTUATOR_1]), dt_
+ 365              		.loc 1 83 20 is_stmt 0 view .LVU115
+ 366 0026 1A4D     		ldr	r5, .L28
+ 367 0028 0126     		movs	r6, #1
+ 368 002a 2E70     		strb	r6, [r5]
+  84:Modules/arm_control.c ****         drive_actuator_with_limit(ACTUATOR_2, (int16_t)(s_arm.dig_speed[ACTUATOR_2]),             d
+ 369              		.loc 1 84 9 is_stmt 1 view .LVU116
+  84:Modules/arm_control.c ****         drive_actuator_with_limit(ACTUATOR_2, (int16_t)(s_arm.dig_speed[ACTUATOR_2]),             d
+ 370              		.loc 1 84 82 is_stmt 0 view .LVU117
+ 371 002c 6988     		ldrh	r1, [r5, #2]
+ 372              	.LVL37:
+  84:Modules/arm_control.c ****         drive_actuator_with_limit(ACTUATOR_2, (int16_t)(s_arm.dig_speed[ACTUATOR_2]),             d
+ 373              		.loc 1 84 9 view .LVU118
+ 374 002e 4942     		rsbs	r1, r1, #0
+ 375 0030 09B2     		sxth	r1, r1
+ 376 0032 0020     		movs	r0, #0
+ 377              	.LVL38:
+  84:Modules/arm_control.c ****         drive_actuator_with_limit(ACTUATOR_2, (int16_t)(s_arm.dig_speed[ACTUATOR_2]),             d
+ 378              		.loc 1 84 9 view .LVU119
+ 379 0034 FFF7FEFF 		bl	drive_actuator_with_limit
+ 380              	.LVL39:
+  85:Modules/arm_control.c ****         drive_actuator_with_limit(ACTUATOR_3, (int16_t)(s_arm.dig_speed[ACTUATOR_3]),             d
+ 381              		.loc 1 85 9 is_stmt 1 view .LVU120
+ 382 0038 2246     		mov	r2, r4
+ 383 003a B5F90410 		ldrsh	r1, [r5, #4]
+ 384 003e 3046     		mov	r0, r6
+ 385 0040 FFF7FEFF 		bl	drive_actuator_with_limit
+ 386              	.LVL40:
+  86:Modules/arm_control.c ****     }
+ 387              		.loc 1 86 9 view .LVU121
+ 388 0044 2246     		mov	r2, r4
+ 389 0046 B5F90610 		ldrsh	r1, [r5, #6]
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccQr7Quh.s 			page 10
+
+
+ 390 004a 0220     		movs	r0, #2
+ 391 004c FFF7FEFF 		bl	drive_actuator_with_limit
+ 392              	.LVL41:
+ 393 0050 E0E7     		b	.L19
+ 394              	.LVL42:
+ 395              	.L26:
+  90:Modules/arm_control.c ****         drive_actuator_with_limit(ACTUATOR_1, (int16_t)(s_arm.lift_speed[ACTUATOR_1]),             
+ 396              		.loc 1 90 9 view .LVU122
+  90:Modules/arm_control.c ****         drive_actuator_with_limit(ACTUATOR_1, (int16_t)(s_arm.lift_speed[ACTUATOR_1]),             
+ 397              		.loc 1 90 20 is_stmt 0 view .LVU123
+ 398 0052 0F4D     		ldr	r5, .L28
+ 399 0054 0226     		movs	r6, #2
+ 400 0056 2E70     		strb	r6, [r5]
+  91:Modules/arm_control.c ****         drive_actuator_with_limit(ACTUATOR_2, (int16_t)(-(int16_t)s_arm.lift_speed[ACTUATOR_2]),   
+ 401              		.loc 1 91 9 is_stmt 1 view .LVU124
+ 402 0058 2246     		mov	r2, r4
+ 403              	.LVL43:
+  91:Modules/arm_control.c ****         drive_actuator_with_limit(ACTUATOR_2, (int16_t)(-(int16_t)s_arm.lift_speed[ACTUATOR_2]),   
+ 404              		.loc 1 91 9 is_stmt 0 view .LVU125
+ 405 005a B5F90810 		ldrsh	r1, [r5, #8]
+ 406              	.LVL44:
+  91:Modules/arm_control.c ****         drive_actuator_with_limit(ACTUATOR_2, (int16_t)(-(int16_t)s_arm.lift_speed[ACTUATOR_2]),   
+ 407              		.loc 1 91 9 view .LVU126
+ 408 005e 0020     		movs	r0, #0
+ 409              	.LVL45:
+  91:Modules/arm_control.c ****         drive_actuator_with_limit(ACTUATOR_2, (int16_t)(-(int16_t)s_arm.lift_speed[ACTUATOR_2]),   
+ 410              		.loc 1 91 9 view .LVU127
+ 411 0060 FFF7FEFF 		bl	drive_actuator_with_limit
+ 412              	.LVL46:
+  92:Modules/arm_control.c ****         drive_actuator_with_limit(ACTUATOR_3, (int16_t)(-(int16_t)s_arm.lift_speed[ACTUATOR_3]),   
+ 413              		.loc 1 92 9 is_stmt 1 view .LVU128
+  92:Modules/arm_control.c ****         drive_actuator_with_limit(ACTUATOR_3, (int16_t)(-(int16_t)s_arm.lift_speed[ACTUATOR_3]),   
+ 414              		.loc 1 92 83 is_stmt 0 view .LVU129
+ 415 0064 6989     		ldrh	r1, [r5, #10]
+  92:Modules/arm_control.c ****         drive_actuator_with_limit(ACTUATOR_3, (int16_t)(-(int16_t)s_arm.lift_speed[ACTUATOR_3]),   
+ 416              		.loc 1 92 9 view .LVU130
+ 417 0066 4942     		rsbs	r1, r1, #0
+ 418 0068 2246     		mov	r2, r4
+ 419 006a 09B2     		sxth	r1, r1
+ 420 006c 0120     		movs	r0, #1
+ 421 006e FFF7FEFF 		bl	drive_actuator_with_limit
+ 422              	.LVL47:
+  93:Modules/arm_control.c ****     }
+ 423              		.loc 1 93 9 is_stmt 1 view .LVU131
+  93:Modules/arm_control.c ****     }
+ 424              		.loc 1 93 83 is_stmt 0 view .LVU132
+ 425 0072 A989     		ldrh	r1, [r5, #12]
+  93:Modules/arm_control.c ****     }
+ 426              		.loc 1 93 9 view .LVU133
+ 427 0074 4942     		rsbs	r1, r1, #0
+ 428 0076 2246     		mov	r2, r4
+ 429 0078 09B2     		sxth	r1, r1
+ 430 007a 3046     		mov	r0, r6
+ 431 007c FFF7FEFF 		bl	drive_actuator_with_limit
+ 432              	.LVL48:
+ 433 0080 C8E7     		b	.L19
+ 434              	.LVL49:
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccQr7Quh.s 			page 11
+
+
+ 435              	.L27:
+  99:Modules/arm_control.c ****             LinearActuator_BrakeAll();
+ 436              		.loc 1 99 13 is_stmt 1 view .LVU134
+  99:Modules/arm_control.c ****             LinearActuator_BrakeAll();
+ 437              		.loc 1 99 24 is_stmt 0 view .LVU135
+ 438 0082 034B     		ldr	r3, .L28
+ 439 0084 0022     		movs	r2, #0
+ 440              	.LVL50:
+  99:Modules/arm_control.c ****             LinearActuator_BrakeAll();
+ 441              		.loc 1 99 24 view .LVU136
+ 442 0086 1A70     		strb	r2, [r3]
+ 100:Modules/arm_control.c ****         }
+ 443              		.loc 1 100 13 is_stmt 1 view .LVU137
+ 444 0088 FFF7FEFF 		bl	LinearActuator_BrakeAll
+ 445              	.LVL51:
+ 100:Modules/arm_control.c ****         }
+ 446              		.loc 1 100 13 is_stmt 0 view .LVU138
+ 447 008c C2E7     		b	.L19
+ 448              	.L29:
+ 449 008e 00BF     		.align	2
+ 450              	.L28:
+ 451 0090 00000000 		.word	s_arm
+ 452              		.cfi_endproc
+ 453              	.LFE2:
+ 455              		.section	.text.ArmControl_EmergencyStop,"ax",%progbits
+ 456              		.align	1
+ 457              		.global	ArmControl_EmergencyStop
+ 458              		.syntax unified
+ 459              		.thumb
+ 460              		.thumb_func
+ 462              	ArmControl_EmergencyStop:
+ 463              	.LFB3:
+ 104:Modules/arm_control.c **** 
+ 105:Modules/arm_control.c **** void ArmControl_EmergencyStop(void)
+ 106:Modules/arm_control.c **** {
+ 464              		.loc 1 106 1 is_stmt 1 view -0
+ 465              		.cfi_startproc
+ 466              		@ args = 0, pretend = 0, frame = 0
+ 467              		@ frame_needed = 0, uses_anonymous_args = 0
+ 468 0000 08B5     		push	{r3, lr}
+ 469              	.LCFI3:
+ 470              		.cfi_def_cfa_offset 8
+ 471              		.cfi_offset 3, -8
+ 472              		.cfi_offset 14, -4
+ 107:Modules/arm_control.c ****     s_arm.mode = ARM_PROG_IDLE;
+ 473              		.loc 1 107 5 view .LVU140
+ 474              		.loc 1 107 16 is_stmt 0 view .LVU141
+ 475 0002 034B     		ldr	r3, .L32
+ 476 0004 0022     		movs	r2, #0
+ 477 0006 1A70     		strb	r2, [r3]
+ 108:Modules/arm_control.c ****     LinearActuator_StopAll();
+ 478              		.loc 1 108 5 is_stmt 1 view .LVU142
+ 479 0008 FFF7FEFF 		bl	LinearActuator_StopAll
+ 480              	.LVL52:
+ 109:Modules/arm_control.c **** }
+ 481              		.loc 1 109 1 is_stmt 0 view .LVU143
+ 482 000c 08BD     		pop	{r3, pc}
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccQr7Quh.s 			page 12
+
+
+ 483              	.L33:
+ 484 000e 00BF     		.align	2
+ 485              	.L32:
+ 486 0010 00000000 		.word	s_arm
+ 487              		.cfi_endproc
+ 488              	.LFE3:
+ 490              		.section	.text.ArmControl_GetState,"ax",%progbits
+ 491              		.align	1
+ 492              		.global	ArmControl_GetState
+ 493              		.syntax unified
+ 494              		.thumb
+ 495              		.thumb_func
+ 497              	ArmControl_GetState:
+ 498              	.LFB4:
+ 110:Modules/arm_control.c **** 
+ 111:Modules/arm_control.c **** const ArmState_t *ArmControl_GetState(void)
+ 112:Modules/arm_control.c **** {
+ 499              		.loc 1 112 1 is_stmt 1 view -0
+ 500              		.cfi_startproc
+ 501              		@ args = 0, pretend = 0, frame = 0
+ 502              		@ frame_needed = 0, uses_anonymous_args = 0
+ 503              		@ link register save eliminated.
+ 113:Modules/arm_control.c ****     return &s_arm;
+ 504              		.loc 1 113 5 view .LVU145
+ 114:Modules/arm_control.c **** }
+ 505              		.loc 1 114 1 is_stmt 0 view .LVU146
+ 506 0000 0048     		ldr	r0, .L35
+ 507 0002 7047     		bx	lr
+ 508              	.L36:
+ 509              		.align	2
+ 510              	.L35:
+ 511 0004 00000000 		.word	s_arm
+ 512              		.cfi_endproc
+ 513              	.LFE4:
+ 515              		.section	.bss.s_arm,"aw",%nobits
+ 516              		.align	2
+ 519              	s_arm:
+ 520 0000 00000000 		.space	28
+ 520      00000000 
+ 520      00000000 
+ 520      00000000 
+ 520      00000000 
+ 521              		.text
+ 522              	.Letext0:
+ 523              		.file 2 "E:\\STM32\\STM32CubeIDE_1.19.0\\STM32CubeIDE\\plugins\\com.st.stm32cube.ide.mcu.externalt
+ 524              		.file 3 "E:\\STM32\\STM32CubeIDE_1.19.0\\STM32CubeIDE\\plugins\\com.st.stm32cube.ide.mcu.externalt
+ 525              		.file 4 "Modules/linear_actuator.h"
+ 526              		.file 5 "Modules/arm_control.h"
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccQr7Quh.s 			page 13
+
+
+DEFINED SYMBOLS
+                            *ABS*:00000000 arm_control.c
+C:\Users\Rephon\AppData\Local\Temp\ccQr7Quh.s:19     .text.drive_actuator_with_limit:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\ccQr7Quh.s:24     .text.drive_actuator_with_limit:00000000 drive_actuator_with_limit
+C:\Users\Rephon\AppData\Local\Temp\ccQr7Quh.s:203    .text.drive_actuator_with_limit:000000ac $d
+C:\Users\Rephon\AppData\Local\Temp\ccQr7Quh.s:519    .bss.s_arm:00000000 s_arm
+C:\Users\Rephon\AppData\Local\Temp\ccQr7Quh.s:209    .text.ArmControl_Init:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\ccQr7Quh.s:215    .text.ArmControl_Init:00000000 ArmControl_Init
+C:\Users\Rephon\AppData\Local\Temp\ccQr7Quh.s:296    .text.ArmControl_Init:0000004c $d
+C:\Users\Rephon\AppData\Local\Temp\ccQr7Quh.s:301    .text.ArmControl_Update:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\ccQr7Quh.s:307    .text.ArmControl_Update:00000000 ArmControl_Update
+C:\Users\Rephon\AppData\Local\Temp\ccQr7Quh.s:451    .text.ArmControl_Update:00000090 $d
+C:\Users\Rephon\AppData\Local\Temp\ccQr7Quh.s:456    .text.ArmControl_EmergencyStop:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\ccQr7Quh.s:462    .text.ArmControl_EmergencyStop:00000000 ArmControl_EmergencyStop
+C:\Users\Rephon\AppData\Local\Temp\ccQr7Quh.s:486    .text.ArmControl_EmergencyStop:00000010 $d
+C:\Users\Rephon\AppData\Local\Temp\ccQr7Quh.s:491    .text.ArmControl_GetState:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\ccQr7Quh.s:497    .text.ArmControl_GetState:00000000 ArmControl_GetState
+C:\Users\Rephon\AppData\Local\Temp\ccQr7Quh.s:511    .text.ArmControl_GetState:00000004 $d
+C:\Users\Rephon\AppData\Local\Temp\ccQr7Quh.s:516    .bss.s_arm:00000000 $d
+
+UNDEFINED SYMBOLS
+LinearActuator_SetSpeed
+LinearActuator_Brake
+LinearActuator_StopAll
+LinearActuator_BrakeAll

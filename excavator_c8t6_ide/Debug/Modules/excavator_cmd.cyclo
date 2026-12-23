@@ -1,0 +1,3 @@
+../Modules/excavator_cmd.c:14:6:ExcavatorCmd_Init	1
+../Modules/excavator_cmd.c:21:6:ExcavatorCmd_Execute	11
+../Modules/excavator_cmd.c:75:6:ExcavatorCmd_EmergencyStop	1

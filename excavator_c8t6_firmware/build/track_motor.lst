@@ -1,0 +1,879 @@
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccgnzD9Z.s 			page 1
+
+
+   1              		.cpu cortex-m3
+   2              		.arch armv7-m
+   3              		.fpu softvfp
+   4              		.eabi_attribute 20, 1
+   5              		.eabi_attribute 21, 1
+   6              		.eabi_attribute 23, 3
+   7              		.eabi_attribute 24, 1
+   8              		.eabi_attribute 25, 1
+   9              		.eabi_attribute 26, 1
+  10              		.eabi_attribute 30, 1
+  11              		.eabi_attribute 34, 1
+  12              		.eabi_attribute 18, 4
+  13              		.file	"track_motor.c"
+  14              		.text
+  15              	.Ltext0:
+  16              		.cfi_sections	.debug_frame
+  17              		.file 1 "Modules/track_motor.c"
+  18              		.section	.text.TrackMotor_SetLeft,"ax",%progbits
+  19              		.align	1
+  20              		.global	TrackMotor_SetLeft
+  21              		.syntax unified
+  22              		.thumb
+  23              		.thumb_func
+  25              	TrackMotor_SetLeft:
+  26              	.LVL0:
+  27              	.LFB66:
+   1:Modules/track_motor.c **** /**
+   2:Modules/track_motor.c ****  ******************************************************************************
+   3:Modules/track_motor.c ****  * @file    track_motor.c
+   4:Modules/track_motor.c ****  * @brief   挖掘机左右履带减速电机驱动实现（STM32F103C8T6 版）
+   5:Modules/track_motor.c ****  ******************************************************************************
+   6:Modules/track_motor.c ****  */
+   7:Modules/track_motor.c **** 
+   8:Modules/track_motor.c **** #include "track_motor.h"
+   9:Modules/track_motor.c **** #include "tb6612_channel.h"
+  10:Modules/track_motor.c **** #include "tim.h"
+  11:Modules/track_motor.c **** #include "main.h"
+  12:Modules/track_motor.c **** 
+  13:Modules/track_motor.c **** /* 左履带：D24A #1 Motor A (PA6 TIM3_CH1, PA2/PA3, 编码器 PA0/PA1 TIM2) */
+  14:Modules/track_motor.c **** static TB6612_Channel_t s_left_track = {
+  15:Modules/track_motor.c ****     .htim          = &htim3,
+  16:Modules/track_motor.c ****     .tim_channel   = TIM_CHANNEL_1,
+  17:Modules/track_motor.c ****     .in1_port      = LEFT_TRACK_IN1_GPIO_Port,
+  18:Modules/track_motor.c ****     .in1_pin       = LEFT_TRACK_IN1_Pin,   /* PA2 */
+  19:Modules/track_motor.c ****     .in2_port      = LEFT_TRACK_IN2_GPIO_Port,
+  20:Modules/track_motor.c ****     .in2_pin       = LEFT_TRACK_IN2_Pin,   /* PA3 */
+  21:Modules/track_motor.c ****     .invert_dir    = (TRACK_LEFT_INVERT_DIR != 0),
+  22:Modules/track_motor.c ****     .current_speed = 0
+  23:Modules/track_motor.c **** };
+  24:Modules/track_motor.c **** 
+  25:Modules/track_motor.c **** /* 右履带：D24A #1 Motor B (PA7 TIM3_CH2, PA4/PA5, 编码器 PA8/PA9 TIM1) */
+  26:Modules/track_motor.c **** static TB6612_Channel_t s_right_track = {
+  27:Modules/track_motor.c ****     .htim          = &htim3,
+  28:Modules/track_motor.c ****     .tim_channel   = TIM_CHANNEL_2,
+  29:Modules/track_motor.c ****     .in1_port      = RIGHT_TRACK_IN1_GPIO_Port,
+  30:Modules/track_motor.c ****     .in1_pin       = RIGHT_TRACK_IN1_Pin,  /* PA4 */
+  31:Modules/track_motor.c ****     .in2_port      = RIGHT_TRACK_IN2_GPIO_Port,
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccgnzD9Z.s 			page 2
+
+
+  32:Modules/track_motor.c ****     .in2_pin       = RIGHT_TRACK_IN2_Pin,  /* PA5 */
+  33:Modules/track_motor.c ****     .invert_dir    = (TRACK_RIGHT_INVERT_DIR != 0),
+  34:Modules/track_motor.c ****     .current_speed = 0
+  35:Modules/track_motor.c **** };
+  36:Modules/track_motor.c **** 
+  37:Modules/track_motor.c **** static int32_t s_left_total_count  = 0;
+  38:Modules/track_motor.c **** static int32_t s_right_total_count = 0;
+  39:Modules/track_motor.c **** 
+  40:Modules/track_motor.c **** void TrackMotor_Init(void)
+  41:Modules/track_motor.c **** {
+  42:Modules/track_motor.c ****     TB6612_Init(&s_left_track);
+  43:Modules/track_motor.c ****     TB6612_Init(&s_right_track);
+  44:Modules/track_motor.c **** 
+  45:Modules/track_motor.c ****     HAL_TIM_Encoder_Start(&htim2, TIM_CHANNEL_ALL);
+  46:Modules/track_motor.c ****     HAL_TIM_Encoder_Start(&htim1, TIM_CHANNEL_ALL);
+  47:Modules/track_motor.c ****     TrackMotor_ResetEncoders();
+  48:Modules/track_motor.c **** }
+  49:Modules/track_motor.c **** 
+  50:Modules/track_motor.c **** void TrackMotor_SetLeft(int16_t speed)
+  51:Modules/track_motor.c **** {
+  28              		.loc 1 51 1 view -0
+  29              		.cfi_startproc
+  30              		@ args = 0, pretend = 0, frame = 0
+  31              		@ frame_needed = 0, uses_anonymous_args = 0
+  32              		.loc 1 51 1 is_stmt 0 view .LVU1
+  33 0000 08B5     		push	{r3, lr}
+  34              	.LCFI0:
+  35              		.cfi_def_cfa_offset 8
+  36              		.cfi_offset 3, -8
+  37              		.cfi_offset 14, -4
+  38 0002 0146     		mov	r1, r0
+  52:Modules/track_motor.c ****     TB6612_SetSpeed(&s_left_track, speed);
+  39              		.loc 1 52 5 is_stmt 1 view .LVU2
+  40 0004 0148     		ldr	r0, .L3
+  41              	.LVL1:
+  42              		.loc 1 52 5 is_stmt 0 view .LVU3
+  43 0006 FFF7FEFF 		bl	TB6612_SetSpeed
+  44              	.LVL2:
+  53:Modules/track_motor.c **** }
+  45              		.loc 1 53 1 view .LVU4
+  46 000a 08BD     		pop	{r3, pc}
+  47              	.L4:
+  48              		.align	2
+  49              	.L3:
+  50 000c 00000000 		.word	s_left_track
+  51              		.cfi_endproc
+  52              	.LFE66:
+  54              		.section	.text.TrackMotor_SetRight,"ax",%progbits
+  55              		.align	1
+  56              		.global	TrackMotor_SetRight
+  57              		.syntax unified
+  58              		.thumb
+  59              		.thumb_func
+  61              	TrackMotor_SetRight:
+  62              	.LVL3:
+  63              	.LFB67:
+  54:Modules/track_motor.c **** 
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccgnzD9Z.s 			page 3
+
+
+  55:Modules/track_motor.c **** void TrackMotor_SetRight(int16_t speed)
+  56:Modules/track_motor.c **** {
+  64              		.loc 1 56 1 is_stmt 1 view -0
+  65              		.cfi_startproc
+  66              		@ args = 0, pretend = 0, frame = 0
+  67              		@ frame_needed = 0, uses_anonymous_args = 0
+  68              		.loc 1 56 1 is_stmt 0 view .LVU6
+  69 0000 08B5     		push	{r3, lr}
+  70              	.LCFI1:
+  71              		.cfi_def_cfa_offset 8
+  72              		.cfi_offset 3, -8
+  73              		.cfi_offset 14, -4
+  74 0002 0146     		mov	r1, r0
+  57:Modules/track_motor.c ****     TB6612_SetSpeed(&s_right_track, speed);
+  75              		.loc 1 57 5 is_stmt 1 view .LVU7
+  76 0004 0148     		ldr	r0, .L7
+  77              	.LVL4:
+  78              		.loc 1 57 5 is_stmt 0 view .LVU8
+  79 0006 FFF7FEFF 		bl	TB6612_SetSpeed
+  80              	.LVL5:
+  58:Modules/track_motor.c **** }
+  81              		.loc 1 58 1 view .LVU9
+  82 000a 08BD     		pop	{r3, pc}
+  83              	.L8:
+  84              		.align	2
+  85              	.L7:
+  86 000c 00000000 		.word	s_right_track
+  87              		.cfi_endproc
+  88              	.LFE67:
+  90              		.section	.text.TrackMotor_SetBoth,"ax",%progbits
+  91              		.align	1
+  92              		.global	TrackMotor_SetBoth
+  93              		.syntax unified
+  94              		.thumb
+  95              		.thumb_func
+  97              	TrackMotor_SetBoth:
+  98              	.LVL6:
+  99              	.LFB68:
+  59:Modules/track_motor.c **** 
+  60:Modules/track_motor.c **** void TrackMotor_SetBoth(int16_t left_speed, int16_t right_speed)
+  61:Modules/track_motor.c **** {
+ 100              		.loc 1 61 1 is_stmt 1 view -0
+ 101              		.cfi_startproc
+ 102              		@ args = 0, pretend = 0, frame = 0
+ 103              		@ frame_needed = 0, uses_anonymous_args = 0
+ 104              		.loc 1 61 1 is_stmt 0 view .LVU11
+ 105 0000 10B5     		push	{r4, lr}
+ 106              	.LCFI2:
+ 107              		.cfi_def_cfa_offset 8
+ 108              		.cfi_offset 4, -8
+ 109              		.cfi_offset 14, -4
+ 110 0002 0C46     		mov	r4, r1
+  62:Modules/track_motor.c ****     TB6612_SetSpeed(&s_left_track, left_speed);
+ 111              		.loc 1 62 5 is_stmt 1 view .LVU12
+ 112 0004 0146     		mov	r1, r0
+ 113              	.LVL7:
+ 114              		.loc 1 62 5 is_stmt 0 view .LVU13
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccgnzD9Z.s 			page 4
+
+
+ 115 0006 0448     		ldr	r0, .L11
+ 116              	.LVL8:
+ 117              		.loc 1 62 5 view .LVU14
+ 118 0008 FFF7FEFF 		bl	TB6612_SetSpeed
+ 119              	.LVL9:
+  63:Modules/track_motor.c ****     TB6612_SetSpeed(&s_right_track, right_speed);
+ 120              		.loc 1 63 5 is_stmt 1 view .LVU15
+ 121 000c 2146     		mov	r1, r4
+ 122 000e 0348     		ldr	r0, .L11+4
+ 123 0010 FFF7FEFF 		bl	TB6612_SetSpeed
+ 124              	.LVL10:
+  64:Modules/track_motor.c **** }
+ 125              		.loc 1 64 1 is_stmt 0 view .LVU16
+ 126 0014 10BD     		pop	{r4, pc}
+ 127              	.LVL11:
+ 128              	.L12:
+ 129              		.loc 1 64 1 view .LVU17
+ 130 0016 00BF     		.align	2
+ 131              	.L11:
+ 132 0018 00000000 		.word	s_left_track
+ 133 001c 00000000 		.word	s_right_track
+ 134              		.cfi_endproc
+ 135              	.LFE68:
+ 137              		.section	.text.TrackMotor_Drive,"ax",%progbits
+ 138              		.align	1
+ 139              		.global	TrackMotor_Drive
+ 140              		.syntax unified
+ 141              		.thumb
+ 142              		.thumb_func
+ 144              	TrackMotor_Drive:
+ 145              	.LVL12:
+ 146              	.LFB69:
+  65:Modules/track_motor.c **** 
+  66:Modules/track_motor.c **** void TrackMotor_Drive(int16_t throttle, int16_t turn)
+  67:Modules/track_motor.c **** {
+ 147              		.loc 1 67 1 is_stmt 1 view -0
+ 148              		.cfi_startproc
+ 149              		@ args = 0, pretend = 0, frame = 0
+ 150              		@ frame_needed = 0, uses_anonymous_args = 0
+ 151              		.loc 1 67 1 is_stmt 0 view .LVU19
+ 152 0000 08B5     		push	{r3, lr}
+ 153              	.LCFI3:
+ 154              		.cfi_def_cfa_offset 8
+ 155              		.cfi_offset 3, -8
+ 156              		.cfi_offset 14, -4
+  68:Modules/track_motor.c ****     int32_t left  = (int32_t)throttle + (int32_t)turn;
+ 157              		.loc 1 68 5 is_stmt 1 view .LVU20
+ 158              		.loc 1 68 13 is_stmt 0 view .LVU21
+ 159 0002 4318     		adds	r3, r0, r1
+ 160              	.LVL13:
+  69:Modules/track_motor.c ****     int32_t right = (int32_t)throttle - (int32_t)turn;
+ 161              		.loc 1 69 5 is_stmt 1 view .LVU22
+ 162              		.loc 1 69 13 is_stmt 0 view .LVU23
+ 163 0004 411A     		subs	r1, r0, r1
+ 164              	.LVL14:
+  70:Modules/track_motor.c **** 
+  71:Modules/track_motor.c ****     if (left > TB6612_SPEED_MAX)   left  = TB6612_SPEED_MAX;
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccgnzD9Z.s 			page 5
+
+
+ 165              		.loc 1 71 5 is_stmt 1 view .LVU24
+ 166              		.loc 1 71 8 is_stmt 0 view .LVU25
+ 167 0006 B3F57A7F 		cmp	r3, #1000
+ 168 000a 04DC     		bgt	.L16
+  72:Modules/track_motor.c ****     if (left < -TB6612_SPEED_MAX)  left  = -TB6612_SPEED_MAX;
+ 169              		.loc 1 72 5 is_stmt 1 view .LVU26
+ 170              		.loc 1 72 8 is_stmt 0 view .LVU27
+ 171 000c 13F57A7F 		cmn	r3, #1000
+ 172 0010 03DA     		bge	.L14
+ 173              		.loc 1 72 42 discriminator 1 view .LVU28
+ 174 0012 094B     		ldr	r3, .L21
+ 175              	.LVL15:
+ 176              		.loc 1 72 42 discriminator 1 view .LVU29
+ 177 0014 01E0     		b	.L14
+ 178              	.LVL16:
+ 179              	.L16:
+  71:Modules/track_motor.c ****     if (left < -TB6612_SPEED_MAX)  left  = -TB6612_SPEED_MAX;
+ 180              		.loc 1 71 42 discriminator 1 view .LVU30
+ 181 0016 4FF47A73 		mov	r3, #1000
+ 182              	.LVL17:
+ 183              	.L14:
+  73:Modules/track_motor.c ****     if (right > TB6612_SPEED_MAX)  right = TB6612_SPEED_MAX;
+ 184              		.loc 1 73 5 is_stmt 1 view .LVU31
+ 185              		.loc 1 73 8 is_stmt 0 view .LVU32
+ 186 001a B1F57A7F 		cmp	r1, #1000
+ 187 001e 04DC     		bgt	.L18
+  74:Modules/track_motor.c ****     if (right < -TB6612_SPEED_MAX) right = -TB6612_SPEED_MAX;
+ 188              		.loc 1 74 5 is_stmt 1 view .LVU33
+ 189              		.loc 1 74 8 is_stmt 0 view .LVU34
+ 190 0020 11F57A7F 		cmn	r1, #1000
+ 191 0024 03DA     		bge	.L15
+ 192              		.loc 1 74 42 discriminator 1 view .LVU35
+ 193 0026 0449     		ldr	r1, .L21
+ 194              	.LVL18:
+ 195              		.loc 1 74 42 discriminator 1 view .LVU36
+ 196 0028 01E0     		b	.L15
+ 197              	.LVL19:
+ 198              	.L18:
+  73:Modules/track_motor.c ****     if (right > TB6612_SPEED_MAX)  right = TB6612_SPEED_MAX;
+ 199              		.loc 1 73 42 discriminator 1 view .LVU37
+ 200 002a 4FF47A71 		mov	r1, #1000
+ 201              	.LVL20:
+ 202              	.L15:
+  75:Modules/track_motor.c **** 
+  76:Modules/track_motor.c ****     TrackMotor_SetBoth((int16_t)left, (int16_t)right);
+ 203              		.loc 1 76 5 is_stmt 1 view .LVU38
+ 204 002e 09B2     		sxth	r1, r1
+ 205              	.LVL21:
+ 206              		.loc 1 76 5 is_stmt 0 view .LVU39
+ 207 0030 18B2     		sxth	r0, r3
+ 208              	.LVL22:
+ 209              		.loc 1 76 5 view .LVU40
+ 210 0032 FFF7FEFF 		bl	TrackMotor_SetBoth
+ 211              	.LVL23:
+  77:Modules/track_motor.c **** }
+ 212              		.loc 1 77 1 view .LVU41
+ 213 0036 08BD     		pop	{r3, pc}
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccgnzD9Z.s 			page 6
+
+
+ 214              	.L22:
+ 215              		.align	2
+ 216              	.L21:
+ 217 0038 18FCFFFF 		.word	-1000
+ 218              		.cfi_endproc
+ 219              	.LFE69:
+ 221              		.section	.text.TrackMotor_StopAll,"ax",%progbits
+ 222              		.align	1
+ 223              		.global	TrackMotor_StopAll
+ 224              		.syntax unified
+ 225              		.thumb
+ 226              		.thumb_func
+ 228              	TrackMotor_StopAll:
+ 229              	.LFB70:
+  78:Modules/track_motor.c **** 
+  79:Modules/track_motor.c **** void TrackMotor_StopAll(void)
+  80:Modules/track_motor.c **** {
+ 230              		.loc 1 80 1 is_stmt 1 view -0
+ 231              		.cfi_startproc
+ 232              		@ args = 0, pretend = 0, frame = 0
+ 233              		@ frame_needed = 0, uses_anonymous_args = 0
+ 234 0000 08B5     		push	{r3, lr}
+ 235              	.LCFI4:
+ 236              		.cfi_def_cfa_offset 8
+ 237              		.cfi_offset 3, -8
+ 238              		.cfi_offset 14, -4
+  81:Modules/track_motor.c ****     TB6612_Stop(&s_left_track);
+ 239              		.loc 1 81 5 view .LVU43
+ 240 0002 0348     		ldr	r0, .L25
+ 241 0004 FFF7FEFF 		bl	TB6612_Stop
+ 242              	.LVL24:
+  82:Modules/track_motor.c ****     TB6612_Stop(&s_right_track);
+ 243              		.loc 1 82 5 view .LVU44
+ 244 0008 0248     		ldr	r0, .L25+4
+ 245 000a FFF7FEFF 		bl	TB6612_Stop
+ 246              	.LVL25:
+  83:Modules/track_motor.c **** }
+ 247              		.loc 1 83 1 is_stmt 0 view .LVU45
+ 248 000e 08BD     		pop	{r3, pc}
+ 249              	.L26:
+ 250              		.align	2
+ 251              	.L25:
+ 252 0010 00000000 		.word	s_left_track
+ 253 0014 00000000 		.word	s_right_track
+ 254              		.cfi_endproc
+ 255              	.LFE70:
+ 257              		.section	.text.TrackMotor_BrakeAll,"ax",%progbits
+ 258              		.align	1
+ 259              		.global	TrackMotor_BrakeAll
+ 260              		.syntax unified
+ 261              		.thumb
+ 262              		.thumb_func
+ 264              	TrackMotor_BrakeAll:
+ 265              	.LFB71:
+  84:Modules/track_motor.c **** 
+  85:Modules/track_motor.c **** void TrackMotor_BrakeAll(void)
+  86:Modules/track_motor.c **** {
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccgnzD9Z.s 			page 7
+
+
+ 266              		.loc 1 86 1 is_stmt 1 view -0
+ 267              		.cfi_startproc
+ 268              		@ args = 0, pretend = 0, frame = 0
+ 269              		@ frame_needed = 0, uses_anonymous_args = 0
+ 270 0000 08B5     		push	{r3, lr}
+ 271              	.LCFI5:
+ 272              		.cfi_def_cfa_offset 8
+ 273              		.cfi_offset 3, -8
+ 274              		.cfi_offset 14, -4
+  87:Modules/track_motor.c ****     TB6612_Brake(&s_left_track);
+ 275              		.loc 1 87 5 view .LVU47
+ 276 0002 0348     		ldr	r0, .L29
+ 277 0004 FFF7FEFF 		bl	TB6612_Brake
+ 278              	.LVL26:
+  88:Modules/track_motor.c ****     TB6612_Brake(&s_right_track);
+ 279              		.loc 1 88 5 view .LVU48
+ 280 0008 0248     		ldr	r0, .L29+4
+ 281 000a FFF7FEFF 		bl	TB6612_Brake
+ 282              	.LVL27:
+  89:Modules/track_motor.c **** }
+ 283              		.loc 1 89 1 is_stmt 0 view .LVU49
+ 284 000e 08BD     		pop	{r3, pc}
+ 285              	.L30:
+ 286              		.align	2
+ 287              	.L29:
+ 288 0010 00000000 		.word	s_left_track
+ 289 0014 00000000 		.word	s_right_track
+ 290              		.cfi_endproc
+ 291              	.LFE71:
+ 293              		.section	.text.TrackMotor_ReadLeftEncoderDelta,"ax",%progbits
+ 294              		.align	1
+ 295              		.global	TrackMotor_ReadLeftEncoderDelta
+ 296              		.syntax unified
+ 297              		.thumb
+ 298              		.thumb_func
+ 300              	TrackMotor_ReadLeftEncoderDelta:
+ 301              	.LFB72:
+  90:Modules/track_motor.c **** 
+  91:Modules/track_motor.c **** int16_t TrackMotor_ReadLeftEncoderDelta(void)
+  92:Modules/track_motor.c **** {
+ 302              		.loc 1 92 1 is_stmt 1 view -0
+ 303              		.cfi_startproc
+ 304              		@ args = 0, pretend = 0, frame = 0
+ 305              		@ frame_needed = 0, uses_anonymous_args = 0
+ 306              		@ link register save eliminated.
+  93:Modules/track_motor.c ****     int16_t delta = (int16_t)__HAL_TIM_GET_COUNTER(&htim2);
+ 307              		.loc 1 93 5 view .LVU51
+ 308              		.loc 1 93 30 is_stmt 0 view .LVU52
+ 309 0000 054B     		ldr	r3, .L32
+ 310 0002 1B68     		ldr	r3, [r3]
+ 311 0004 586A     		ldr	r0, [r3, #36]
+ 312              		.loc 1 93 13 view .LVU53
+ 313 0006 00B2     		sxth	r0, r0
+ 314              	.LVL28:
+  94:Modules/track_motor.c ****     __HAL_TIM_SET_COUNTER(&htim2, 0U);
+ 315              		.loc 1 94 5 is_stmt 1 view .LVU54
+ 316 0008 0022     		movs	r2, #0
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccgnzD9Z.s 			page 8
+
+
+ 317 000a 5A62     		str	r2, [r3, #36]
+  95:Modules/track_motor.c ****     delta = (int16_t)(delta * TRACK_LEFT_ENCODER_SIGN);
+ 318              		.loc 1 95 5 view .LVU55
+  96:Modules/track_motor.c ****     s_left_total_count += (int32_t)delta;
+ 319              		.loc 1 96 5 view .LVU56
+ 320              		.loc 1 96 24 is_stmt 0 view .LVU57
+ 321 000c 034A     		ldr	r2, .L32+4
+ 322 000e 1368     		ldr	r3, [r2]
+ 323 0010 0344     		add	r3, r3, r0
+ 324 0012 1360     		str	r3, [r2]
+  97:Modules/track_motor.c ****     return delta;
+ 325              		.loc 1 97 5 is_stmt 1 view .LVU58
+  98:Modules/track_motor.c **** }
+ 326              		.loc 1 98 1 is_stmt 0 view .LVU59
+ 327 0014 7047     		bx	lr
+ 328              	.L33:
+ 329 0016 00BF     		.align	2
+ 330              	.L32:
+ 331 0018 00000000 		.word	htim2
+ 332 001c 00000000 		.word	s_left_total_count
+ 333              		.cfi_endproc
+ 334              	.LFE72:
+ 336              		.section	.text.TrackMotor_ReadRightEncoderDelta,"ax",%progbits
+ 337              		.align	1
+ 338              		.global	TrackMotor_ReadRightEncoderDelta
+ 339              		.syntax unified
+ 340              		.thumb
+ 341              		.thumb_func
+ 343              	TrackMotor_ReadRightEncoderDelta:
+ 344              	.LFB73:
+  99:Modules/track_motor.c **** 
+ 100:Modules/track_motor.c **** int16_t TrackMotor_ReadRightEncoderDelta(void)
+ 101:Modules/track_motor.c **** {
+ 345              		.loc 1 101 1 is_stmt 1 view -0
+ 346              		.cfi_startproc
+ 347              		@ args = 0, pretend = 0, frame = 0
+ 348              		@ frame_needed = 0, uses_anonymous_args = 0
+ 349              		@ link register save eliminated.
+ 102:Modules/track_motor.c ****     int16_t delta = (int16_t)__HAL_TIM_GET_COUNTER(&htim1);
+ 350              		.loc 1 102 5 view .LVU61
+ 351              		.loc 1 102 30 is_stmt 0 view .LVU62
+ 352 0000 054B     		ldr	r3, .L35
+ 353 0002 1B68     		ldr	r3, [r3]
+ 354 0004 586A     		ldr	r0, [r3, #36]
+ 355              		.loc 1 102 13 view .LVU63
+ 356 0006 00B2     		sxth	r0, r0
+ 357              	.LVL29:
+ 103:Modules/track_motor.c ****     __HAL_TIM_SET_COUNTER(&htim1, 0U);
+ 358              		.loc 1 103 5 is_stmt 1 view .LVU64
+ 359 0008 0022     		movs	r2, #0
+ 360 000a 5A62     		str	r2, [r3, #36]
+ 104:Modules/track_motor.c ****     delta = (int16_t)(delta * TRACK_RIGHT_ENCODER_SIGN);
+ 361              		.loc 1 104 5 view .LVU65
+ 105:Modules/track_motor.c ****     s_right_total_count += (int32_t)delta;
+ 362              		.loc 1 105 5 view .LVU66
+ 363              		.loc 1 105 25 is_stmt 0 view .LVU67
+ 364 000c 034A     		ldr	r2, .L35+4
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccgnzD9Z.s 			page 9
+
+
+ 365 000e 1368     		ldr	r3, [r2]
+ 366 0010 0344     		add	r3, r3, r0
+ 367 0012 1360     		str	r3, [r2]
+ 106:Modules/track_motor.c ****     return delta;
+ 368              		.loc 1 106 5 is_stmt 1 view .LVU68
+ 107:Modules/track_motor.c **** }
+ 369              		.loc 1 107 1 is_stmt 0 view .LVU69
+ 370 0014 7047     		bx	lr
+ 371              	.L36:
+ 372 0016 00BF     		.align	2
+ 373              	.L35:
+ 374 0018 00000000 		.word	htim1
+ 375 001c 00000000 		.word	s_right_total_count
+ 376              		.cfi_endproc
+ 377              	.LFE73:
+ 379              		.section	.text.TrackMotor_GetLeftTotalCount,"ax",%progbits
+ 380              		.align	1
+ 381              		.global	TrackMotor_GetLeftTotalCount
+ 382              		.syntax unified
+ 383              		.thumb
+ 384              		.thumb_func
+ 386              	TrackMotor_GetLeftTotalCount:
+ 387              	.LFB74:
+ 108:Modules/track_motor.c **** 
+ 109:Modules/track_motor.c **** int32_t TrackMotor_GetLeftTotalCount(void)
+ 110:Modules/track_motor.c **** {
+ 388              		.loc 1 110 1 is_stmt 1 view -0
+ 389              		.cfi_startproc
+ 390              		@ args = 0, pretend = 0, frame = 0
+ 391              		@ frame_needed = 0, uses_anonymous_args = 0
+ 392 0000 08B5     		push	{r3, lr}
+ 393              	.LCFI6:
+ 394              		.cfi_def_cfa_offset 8
+ 395              		.cfi_offset 3, -8
+ 396              		.cfi_offset 14, -4
+ 111:Modules/track_motor.c ****     (void)TrackMotor_ReadLeftEncoderDelta();
+ 397              		.loc 1 111 5 view .LVU71
+ 398              		.loc 1 111 11 is_stmt 0 view .LVU72
+ 399 0002 FFF7FEFF 		bl	TrackMotor_ReadLeftEncoderDelta
+ 400              	.LVL30:
+ 112:Modules/track_motor.c ****     return s_left_total_count;
+ 401              		.loc 1 112 5 is_stmt 1 view .LVU73
+ 113:Modules/track_motor.c **** }
+ 402              		.loc 1 113 1 is_stmt 0 view .LVU74
+ 403 0006 014B     		ldr	r3, .L39
+ 404 0008 1868     		ldr	r0, [r3]
+ 405 000a 08BD     		pop	{r3, pc}
+ 406              	.L40:
+ 407              		.align	2
+ 408              	.L39:
+ 409 000c 00000000 		.word	s_left_total_count
+ 410              		.cfi_endproc
+ 411              	.LFE74:
+ 413              		.section	.text.TrackMotor_GetRightTotalCount,"ax",%progbits
+ 414              		.align	1
+ 415              		.global	TrackMotor_GetRightTotalCount
+ 416              		.syntax unified
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccgnzD9Z.s 			page 10
+
+
+ 417              		.thumb
+ 418              		.thumb_func
+ 420              	TrackMotor_GetRightTotalCount:
+ 421              	.LFB75:
+ 114:Modules/track_motor.c **** 
+ 115:Modules/track_motor.c **** int32_t TrackMotor_GetRightTotalCount(void)
+ 116:Modules/track_motor.c **** {
+ 422              		.loc 1 116 1 is_stmt 1 view -0
+ 423              		.cfi_startproc
+ 424              		@ args = 0, pretend = 0, frame = 0
+ 425              		@ frame_needed = 0, uses_anonymous_args = 0
+ 426 0000 08B5     		push	{r3, lr}
+ 427              	.LCFI7:
+ 428              		.cfi_def_cfa_offset 8
+ 429              		.cfi_offset 3, -8
+ 430              		.cfi_offset 14, -4
+ 117:Modules/track_motor.c ****     (void)TrackMotor_ReadRightEncoderDelta();
+ 431              		.loc 1 117 5 view .LVU76
+ 432              		.loc 1 117 11 is_stmt 0 view .LVU77
+ 433 0002 FFF7FEFF 		bl	TrackMotor_ReadRightEncoderDelta
+ 434              	.LVL31:
+ 118:Modules/track_motor.c ****     return s_right_total_count;
+ 435              		.loc 1 118 5 is_stmt 1 view .LVU78
+ 119:Modules/track_motor.c **** }
+ 436              		.loc 1 119 1 is_stmt 0 view .LVU79
+ 437 0006 014B     		ldr	r3, .L43
+ 438 0008 1868     		ldr	r0, [r3]
+ 439 000a 08BD     		pop	{r3, pc}
+ 440              	.L44:
+ 441              		.align	2
+ 442              	.L43:
+ 443 000c 00000000 		.word	s_right_total_count
+ 444              		.cfi_endproc
+ 445              	.LFE75:
+ 447              		.section	.text.TrackMotor_ResetEncoders,"ax",%progbits
+ 448              		.align	1
+ 449              		.global	TrackMotor_ResetEncoders
+ 450              		.syntax unified
+ 451              		.thumb
+ 452              		.thumb_func
+ 454              	TrackMotor_ResetEncoders:
+ 455              	.LFB76:
+ 120:Modules/track_motor.c **** 
+ 121:Modules/track_motor.c **** void TrackMotor_ResetEncoders(void)
+ 122:Modules/track_motor.c **** {
+ 456              		.loc 1 122 1 is_stmt 1 view -0
+ 457              		.cfi_startproc
+ 458              		@ args = 0, pretend = 0, frame = 0
+ 459              		@ frame_needed = 0, uses_anonymous_args = 0
+ 460              		@ link register save eliminated.
+ 123:Modules/track_motor.c ****     __HAL_TIM_SET_COUNTER(&htim2, 0U);
+ 461              		.loc 1 123 5 view .LVU81
+ 462 0000 054B     		ldr	r3, .L46
+ 463 0002 1A68     		ldr	r2, [r3]
+ 464 0004 0023     		movs	r3, #0
+ 465 0006 5362     		str	r3, [r2, #36]
+ 124:Modules/track_motor.c ****     __HAL_TIM_SET_COUNTER(&htim1, 0U);
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccgnzD9Z.s 			page 11
+
+
+ 466              		.loc 1 124 5 view .LVU82
+ 467 0008 044A     		ldr	r2, .L46+4
+ 468 000a 1268     		ldr	r2, [r2]
+ 469 000c 5362     		str	r3, [r2, #36]
+ 125:Modules/track_motor.c ****     s_left_total_count  = 0;
+ 470              		.loc 1 125 5 view .LVU83
+ 471              		.loc 1 125 25 is_stmt 0 view .LVU84
+ 472 000e 044A     		ldr	r2, .L46+8
+ 473 0010 1360     		str	r3, [r2]
+ 126:Modules/track_motor.c ****     s_right_total_count = 0;
+ 474              		.loc 1 126 5 is_stmt 1 view .LVU85
+ 475              		.loc 1 126 25 is_stmt 0 view .LVU86
+ 476 0012 044A     		ldr	r2, .L46+12
+ 477 0014 1360     		str	r3, [r2]
+ 127:Modules/track_motor.c **** }
+ 478              		.loc 1 127 1 view .LVU87
+ 479 0016 7047     		bx	lr
+ 480              	.L47:
+ 481              		.align	2
+ 482              	.L46:
+ 483 0018 00000000 		.word	htim2
+ 484 001c 00000000 		.word	htim1
+ 485 0020 00000000 		.word	s_left_total_count
+ 486 0024 00000000 		.word	s_right_total_count
+ 487              		.cfi_endproc
+ 488              	.LFE76:
+ 490              		.section	.text.TrackMotor_Init,"ax",%progbits
+ 491              		.align	1
+ 492              		.global	TrackMotor_Init
+ 493              		.syntax unified
+ 494              		.thumb
+ 495              		.thumb_func
+ 497              	TrackMotor_Init:
+ 498              	.LFB65:
+  41:Modules/track_motor.c ****     TB6612_Init(&s_left_track);
+ 499              		.loc 1 41 1 is_stmt 1 view -0
+ 500              		.cfi_startproc
+ 501              		@ args = 0, pretend = 0, frame = 0
+ 502              		@ frame_needed = 0, uses_anonymous_args = 0
+ 503 0000 08B5     		push	{r3, lr}
+ 504              	.LCFI8:
+ 505              		.cfi_def_cfa_offset 8
+ 506              		.cfi_offset 3, -8
+ 507              		.cfi_offset 14, -4
+  42:Modules/track_motor.c ****     TB6612_Init(&s_right_track);
+ 508              		.loc 1 42 5 view .LVU89
+ 509 0002 0848     		ldr	r0, .L50
+ 510 0004 FFF7FEFF 		bl	TB6612_Init
+ 511              	.LVL32:
+  43:Modules/track_motor.c **** 
+ 512              		.loc 1 43 5 view .LVU90
+ 513 0008 0748     		ldr	r0, .L50+4
+ 514 000a FFF7FEFF 		bl	TB6612_Init
+ 515              	.LVL33:
+  45:Modules/track_motor.c ****     HAL_TIM_Encoder_Start(&htim1, TIM_CHANNEL_ALL);
+ 516              		.loc 1 45 5 view .LVU91
+ 517 000e 3C21     		movs	r1, #60
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccgnzD9Z.s 			page 12
+
+
+ 518 0010 0648     		ldr	r0, .L50+8
+ 519 0012 FFF7FEFF 		bl	HAL_TIM_Encoder_Start
+ 520              	.LVL34:
+  46:Modules/track_motor.c ****     TrackMotor_ResetEncoders();
+ 521              		.loc 1 46 5 view .LVU92
+ 522 0016 3C21     		movs	r1, #60
+ 523 0018 0548     		ldr	r0, .L50+12
+ 524 001a FFF7FEFF 		bl	HAL_TIM_Encoder_Start
+ 525              	.LVL35:
+  47:Modules/track_motor.c **** }
+ 526              		.loc 1 47 5 view .LVU93
+ 527 001e FFF7FEFF 		bl	TrackMotor_ResetEncoders
+ 528              	.LVL36:
+  48:Modules/track_motor.c **** 
+ 529              		.loc 1 48 1 is_stmt 0 view .LVU94
+ 530 0022 08BD     		pop	{r3, pc}
+ 531              	.L51:
+ 532              		.align	2
+ 533              	.L50:
+ 534 0024 00000000 		.word	s_left_track
+ 535 0028 00000000 		.word	s_right_track
+ 536 002c 00000000 		.word	htim2
+ 537 0030 00000000 		.word	htim1
+ 538              		.cfi_endproc
+ 539              	.LFE65:
+ 541              		.section	.text.TrackMotor_GetLeftSpeed,"ax",%progbits
+ 542              		.align	1
+ 543              		.global	TrackMotor_GetLeftSpeed
+ 544              		.syntax unified
+ 545              		.thumb
+ 546              		.thumb_func
+ 548              	TrackMotor_GetLeftSpeed:
+ 549              	.LFB77:
+ 128:Modules/track_motor.c **** 
+ 129:Modules/track_motor.c **** int16_t TrackMotor_GetLeftSpeed(void)
+ 130:Modules/track_motor.c **** {
+ 550              		.loc 1 130 1 is_stmt 1 view -0
+ 551              		.cfi_startproc
+ 552              		@ args = 0, pretend = 0, frame = 0
+ 553              		@ frame_needed = 0, uses_anonymous_args = 0
+ 554 0000 08B5     		push	{r3, lr}
+ 555              	.LCFI9:
+ 556              		.cfi_def_cfa_offset 8
+ 557              		.cfi_offset 3, -8
+ 558              		.cfi_offset 14, -4
+ 131:Modules/track_motor.c ****     return TB6612_GetSpeed(&s_left_track);
+ 559              		.loc 1 131 5 view .LVU96
+ 560              		.loc 1 131 12 is_stmt 0 view .LVU97
+ 561 0002 0248     		ldr	r0, .L54
+ 562 0004 FFF7FEFF 		bl	TB6612_GetSpeed
+ 563              	.LVL37:
+ 132:Modules/track_motor.c **** }
+ 564              		.loc 1 132 1 view .LVU98
+ 565 0008 08BD     		pop	{r3, pc}
+ 566              	.L55:
+ 567 000a 00BF     		.align	2
+ 568              	.L54:
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccgnzD9Z.s 			page 13
+
+
+ 569 000c 00000000 		.word	s_left_track
+ 570              		.cfi_endproc
+ 571              	.LFE77:
+ 573              		.section	.text.TrackMotor_GetRightSpeed,"ax",%progbits
+ 574              		.align	1
+ 575              		.global	TrackMotor_GetRightSpeed
+ 576              		.syntax unified
+ 577              		.thumb
+ 578              		.thumb_func
+ 580              	TrackMotor_GetRightSpeed:
+ 581              	.LFB78:
+ 133:Modules/track_motor.c **** 
+ 134:Modules/track_motor.c **** int16_t TrackMotor_GetRightSpeed(void)
+ 135:Modules/track_motor.c **** {
+ 582              		.loc 1 135 1 is_stmt 1 view -0
+ 583              		.cfi_startproc
+ 584              		@ args = 0, pretend = 0, frame = 0
+ 585              		@ frame_needed = 0, uses_anonymous_args = 0
+ 586 0000 08B5     		push	{r3, lr}
+ 587              	.LCFI10:
+ 588              		.cfi_def_cfa_offset 8
+ 589              		.cfi_offset 3, -8
+ 590              		.cfi_offset 14, -4
+ 136:Modules/track_motor.c ****     return TB6612_GetSpeed(&s_right_track);
+ 591              		.loc 1 136 5 view .LVU100
+ 592              		.loc 1 136 12 is_stmt 0 view .LVU101
+ 593 0002 0248     		ldr	r0, .L58
+ 594 0004 FFF7FEFF 		bl	TB6612_GetSpeed
+ 595              	.LVL38:
+ 137:Modules/track_motor.c **** }
+ 596              		.loc 1 137 1 view .LVU102
+ 597 0008 08BD     		pop	{r3, pc}
+ 598              	.L59:
+ 599 000a 00BF     		.align	2
+ 600              	.L58:
+ 601 000c 00000000 		.word	s_right_track
+ 602              		.cfi_endproc
+ 603              	.LFE78:
+ 605              		.section	.bss.s_right_total_count,"aw",%nobits
+ 606              		.align	2
+ 609              	s_right_total_count:
+ 610 0000 00000000 		.space	4
+ 611              		.section	.bss.s_left_total_count,"aw",%nobits
+ 612              		.align	2
+ 615              	s_left_total_count:
+ 616 0000 00000000 		.space	4
+ 617              		.section	.data.s_right_track,"aw"
+ 618              		.align	2
+ 621              	s_right_track:
+ 622 0000 00000000 		.word	htim3
+ 623 0004 04000000 		.word	4
+ 624 0008 00080140 		.word	1073809408
+ 625 000c 1000     		.short	16
+ 626 000e 0000     		.space	2
+ 627 0010 00080140 		.word	1073809408
+ 628 0014 2000     		.short	32
+ 629 0016 00       		.byte	0
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccgnzD9Z.s 			page 14
+
+
+ 630 0017 00       		.space	1
+ 631 0018 0000     		.short	0
+ 632 001a 0000     		.space	2
+ 633              		.section	.data.s_left_track,"aw"
+ 634              		.align	2
+ 637              	s_left_track:
+ 638 0000 00000000 		.word	htim3
+ 639 0004 00000000 		.word	0
+ 640 0008 00080140 		.word	1073809408
+ 641 000c 0400     		.short	4
+ 642 000e 0000     		.space	2
+ 643 0010 00080140 		.word	1073809408
+ 644 0014 0800     		.short	8
+ 645 0016 00       		.byte	0
+ 646 0017 00       		.space	1
+ 647 0018 0000     		.short	0
+ 648 001a 0000     		.space	2
+ 649              		.text
+ 650              	.Letext0:
+ 651              		.file 2 "E:\\STM32\\STM32CubeIDE_1.19.0\\STM32CubeIDE\\plugins\\com.st.stm32cube.ide.mcu.externalt
+ 652              		.file 3 "E:\\STM32\\STM32CubeIDE_1.19.0\\STM32CubeIDE\\plugins\\com.st.stm32cube.ide.mcu.externalt
+ 653              		.file 4 "Drivers/CMSIS/Device/ST/STM32F1xx/Include/stm32f103xb.h"
+ 654              		.file 5 "Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_def.h"
+ 655              		.file 6 "Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_dma.h"
+ 656              		.file 7 "Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_tim.h"
+ 657              		.file 8 "Modules/tb6612_channel.h"
+ 658              		.file 9 "Inc/tim.h"
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccgnzD9Z.s 			page 15
+
+
+DEFINED SYMBOLS
+                            *ABS*:00000000 track_motor.c
+C:\Users\Rephon\AppData\Local\Temp\ccgnzD9Z.s:19     .text.TrackMotor_SetLeft:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\ccgnzD9Z.s:25     .text.TrackMotor_SetLeft:00000000 TrackMotor_SetLeft
+C:\Users\Rephon\AppData\Local\Temp\ccgnzD9Z.s:50     .text.TrackMotor_SetLeft:0000000c $d
+C:\Users\Rephon\AppData\Local\Temp\ccgnzD9Z.s:637    .data.s_left_track:00000000 s_left_track
+C:\Users\Rephon\AppData\Local\Temp\ccgnzD9Z.s:55     .text.TrackMotor_SetRight:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\ccgnzD9Z.s:61     .text.TrackMotor_SetRight:00000000 TrackMotor_SetRight
+C:\Users\Rephon\AppData\Local\Temp\ccgnzD9Z.s:86     .text.TrackMotor_SetRight:0000000c $d
+C:\Users\Rephon\AppData\Local\Temp\ccgnzD9Z.s:621    .data.s_right_track:00000000 s_right_track
+C:\Users\Rephon\AppData\Local\Temp\ccgnzD9Z.s:91     .text.TrackMotor_SetBoth:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\ccgnzD9Z.s:97     .text.TrackMotor_SetBoth:00000000 TrackMotor_SetBoth
+C:\Users\Rephon\AppData\Local\Temp\ccgnzD9Z.s:132    .text.TrackMotor_SetBoth:00000018 $d
+C:\Users\Rephon\AppData\Local\Temp\ccgnzD9Z.s:138    .text.TrackMotor_Drive:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\ccgnzD9Z.s:144    .text.TrackMotor_Drive:00000000 TrackMotor_Drive
+C:\Users\Rephon\AppData\Local\Temp\ccgnzD9Z.s:217    .text.TrackMotor_Drive:00000038 $d
+C:\Users\Rephon\AppData\Local\Temp\ccgnzD9Z.s:222    .text.TrackMotor_StopAll:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\ccgnzD9Z.s:228    .text.TrackMotor_StopAll:00000000 TrackMotor_StopAll
+C:\Users\Rephon\AppData\Local\Temp\ccgnzD9Z.s:252    .text.TrackMotor_StopAll:00000010 $d
+C:\Users\Rephon\AppData\Local\Temp\ccgnzD9Z.s:258    .text.TrackMotor_BrakeAll:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\ccgnzD9Z.s:264    .text.TrackMotor_BrakeAll:00000000 TrackMotor_BrakeAll
+C:\Users\Rephon\AppData\Local\Temp\ccgnzD9Z.s:288    .text.TrackMotor_BrakeAll:00000010 $d
+C:\Users\Rephon\AppData\Local\Temp\ccgnzD9Z.s:294    .text.TrackMotor_ReadLeftEncoderDelta:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\ccgnzD9Z.s:300    .text.TrackMotor_ReadLeftEncoderDelta:00000000 TrackMotor_ReadLeftEncoderDelta
+C:\Users\Rephon\AppData\Local\Temp\ccgnzD9Z.s:331    .text.TrackMotor_ReadLeftEncoderDelta:00000018 $d
+C:\Users\Rephon\AppData\Local\Temp\ccgnzD9Z.s:615    .bss.s_left_total_count:00000000 s_left_total_count
+C:\Users\Rephon\AppData\Local\Temp\ccgnzD9Z.s:337    .text.TrackMotor_ReadRightEncoderDelta:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\ccgnzD9Z.s:343    .text.TrackMotor_ReadRightEncoderDelta:00000000 TrackMotor_ReadRightEncoderDelta
+C:\Users\Rephon\AppData\Local\Temp\ccgnzD9Z.s:374    .text.TrackMotor_ReadRightEncoderDelta:00000018 $d
+C:\Users\Rephon\AppData\Local\Temp\ccgnzD9Z.s:609    .bss.s_right_total_count:00000000 s_right_total_count
+C:\Users\Rephon\AppData\Local\Temp\ccgnzD9Z.s:380    .text.TrackMotor_GetLeftTotalCount:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\ccgnzD9Z.s:386    .text.TrackMotor_GetLeftTotalCount:00000000 TrackMotor_GetLeftTotalCount
+C:\Users\Rephon\AppData\Local\Temp\ccgnzD9Z.s:409    .text.TrackMotor_GetLeftTotalCount:0000000c $d
+C:\Users\Rephon\AppData\Local\Temp\ccgnzD9Z.s:414    .text.TrackMotor_GetRightTotalCount:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\ccgnzD9Z.s:420    .text.TrackMotor_GetRightTotalCount:00000000 TrackMotor_GetRightTotalCount
+C:\Users\Rephon\AppData\Local\Temp\ccgnzD9Z.s:443    .text.TrackMotor_GetRightTotalCount:0000000c $d
+C:\Users\Rephon\AppData\Local\Temp\ccgnzD9Z.s:448    .text.TrackMotor_ResetEncoders:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\ccgnzD9Z.s:454    .text.TrackMotor_ResetEncoders:00000000 TrackMotor_ResetEncoders
+C:\Users\Rephon\AppData\Local\Temp\ccgnzD9Z.s:483    .text.TrackMotor_ResetEncoders:00000018 $d
+C:\Users\Rephon\AppData\Local\Temp\ccgnzD9Z.s:491    .text.TrackMotor_Init:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\ccgnzD9Z.s:497    .text.TrackMotor_Init:00000000 TrackMotor_Init
+C:\Users\Rephon\AppData\Local\Temp\ccgnzD9Z.s:534    .text.TrackMotor_Init:00000024 $d
+C:\Users\Rephon\AppData\Local\Temp\ccgnzD9Z.s:542    .text.TrackMotor_GetLeftSpeed:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\ccgnzD9Z.s:548    .text.TrackMotor_GetLeftSpeed:00000000 TrackMotor_GetLeftSpeed
+C:\Users\Rephon\AppData\Local\Temp\ccgnzD9Z.s:569    .text.TrackMotor_GetLeftSpeed:0000000c $d
+C:\Users\Rephon\AppData\Local\Temp\ccgnzD9Z.s:574    .text.TrackMotor_GetRightSpeed:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\ccgnzD9Z.s:580    .text.TrackMotor_GetRightSpeed:00000000 TrackMotor_GetRightSpeed
+C:\Users\Rephon\AppData\Local\Temp\ccgnzD9Z.s:601    .text.TrackMotor_GetRightSpeed:0000000c $d
+C:\Users\Rephon\AppData\Local\Temp\ccgnzD9Z.s:606    .bss.s_right_total_count:00000000 $d
+C:\Users\Rephon\AppData\Local\Temp\ccgnzD9Z.s:612    .bss.s_left_total_count:00000000 $d
+C:\Users\Rephon\AppData\Local\Temp\ccgnzD9Z.s:618    .data.s_right_track:00000000 $d
+C:\Users\Rephon\AppData\Local\Temp\ccgnzD9Z.s:634    .data.s_left_track:00000000 $d
+
+UNDEFINED SYMBOLS
+TB6612_SetSpeed
+TB6612_Stop
+TB6612_Brake
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccgnzD9Z.s 			page 16
+
+
+htim2
+htim1
+TB6612_Init
+HAL_TIM_Encoder_Start
+TB6612_GetSpeed
+htim3

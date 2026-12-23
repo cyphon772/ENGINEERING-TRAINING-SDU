@@ -1,0 +1,10 @@
+../Modules/chassis_control.c:21:15:abs_gear	2
+../Modules/chassis_control.c:26:6:Chassis_Init	1
+../Modules/chassis_control.c:37:6:Chassis_ShiftUp	5
+../Modules/chassis_control.c:50:6:Chassis_ShiftDown	5
+../Modules/chassis_control.c:63:6:Chassis_ForcePark	1
+../Modules/chassis_control.c:74:6:Chassis_Update	21
+../Modules/chassis_control.c:158:6:Chassis_EmergencyStop	1
+../Modules/chassis_control.c:168:23:Chassis_GetState	1
+../Modules/chassis_control.c:173:9:Chassis_GetCurrentAccelStep	1
+../Modules/chassis_control.c:178:13:Chassis_GearToString	10

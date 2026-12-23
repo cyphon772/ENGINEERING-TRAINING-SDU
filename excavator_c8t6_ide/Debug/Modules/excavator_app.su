@@ -1,0 +1,7 @@
+../Modules/ps2_controller.h:77:20:PS2_IsHeld	16	static
+../Modules/ps2_controller.h:82:20:PS2_JustPressed	16	static
+../Modules/excavator_app.c:26:20:status_led_on	8	static
+../Modules/excavator_app.c:27:20:status_led_toggle	8	static
+../Modules/excavator_app.c:32:13:check_power_channels_ready	16	static
+../Modules/excavator_app.c:41:6:ExcavatorApp_Init	24	static
+../Modules/excavator_app.c:95:6:ExcavatorApp_Loop	32	static

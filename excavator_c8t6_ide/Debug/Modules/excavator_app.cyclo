@@ -1,0 +1,7 @@
+../Modules/ps2_controller.h:77:20:PS2_IsHeld	4
+../Modules/ps2_controller.h:82:20:PS2_JustPressed	4
+../Modules/excavator_app.c:26:20:status_led_on	1
+../Modules/excavator_app.c:27:20:status_led_toggle	1
+../Modules/excavator_app.c:32:13:check_power_channels_ready	5
+../Modules/excavator_app.c:41:6:ExcavatorApp_Init	5
+../Modules/excavator_app.c:95:6:ExcavatorApp_Loop	8

@@ -1,0 +1,7 @@
+../Modules/turret_motor.c:25:6:TurretMotor_Init	1
+../Modules/turret_motor.c:30:6:TurretMotor_SetSpeed	1
+../Modules/turret_motor.c:35:6:TurretMotor_RotateCW	2
+../Modules/turret_motor.c:41:6:TurretMotor_RotateCCW	2
+../Modules/turret_motor.c:47:6:TurretMotor_Stop	1
+../Modules/turret_motor.c:52:6:TurretMotor_Brake	1
+../Modules/turret_motor.c:57:9:TurretMotor_GetSpeed	1

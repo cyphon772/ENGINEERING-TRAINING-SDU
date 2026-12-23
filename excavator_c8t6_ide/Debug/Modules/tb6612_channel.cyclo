@@ -1,0 +1,6 @@
+../Modules/tb6612_channel.c:10:16:clamp_speed	3
+../Modules/tb6612_channel.c:17:6:TB6612_Init	6
+../Modules/tb6612_channel.c:32:6:TB6612_SetSpeed	9
+../Modules/tb6612_channel.c:70:6:TB6612_Stop	6
+../Modules/tb6612_channel.c:80:6:TB6612_Brake	6
+../Modules/tb6612_channel.c:90:9:TB6612_GetSpeed	2

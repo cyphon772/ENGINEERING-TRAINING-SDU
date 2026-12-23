@@ -1,0 +1,5 @@
+../Modules/excavator_ui.c:16:13:draw_retro_frame	16	static
+../Modules/excavator_ui.c:25:6:ExcavatorUI_ShowStartingUp	40	static
+../Modules/excavator_ui.c:54:6:ExcavatorUI_ShowReadyFlash	16	static
+../Modules/excavator_ui.c:75:6:ExcavatorUI_RenderMain	128	static
+../Modules/excavator_ui.c:177:6:ExcavatorUI_ShowSignalLost	24	static

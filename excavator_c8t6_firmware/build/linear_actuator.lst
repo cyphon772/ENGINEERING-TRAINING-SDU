@@ -1,0 +1,720 @@
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\cc82kHr2.s 			page 1
+
+
+   1              		.cpu cortex-m3
+   2              		.arch armv7-m
+   3              		.fpu softvfp
+   4              		.eabi_attribute 20, 1
+   5              		.eabi_attribute 21, 1
+   6              		.eabi_attribute 23, 3
+   7              		.eabi_attribute 24, 1
+   8              		.eabi_attribute 25, 1
+   9              		.eabi_attribute 26, 1
+  10              		.eabi_attribute 30, 1
+  11              		.eabi_attribute 34, 1
+  12              		.eabi_attribute 18, 4
+  13              		.file	"linear_actuator.c"
+  14              		.text
+  15              	.Ltext0:
+  16              		.cfi_sections	.debug_frame
+  17              		.file 1 "Modules/linear_actuator.c"
+  18              		.section	.text.LinearActuator_Init,"ax",%progbits
+  19              		.align	1
+  20              		.global	LinearActuator_Init
+  21              		.syntax unified
+  22              		.thumb
+  23              		.thumb_func
+  25              	LinearActuator_Init:
+  26              	.LFB65:
+   1:Modules/linear_actuator.c **** /**
+   2:Modules/linear_actuator.c ****  ******************************************************************************
+   3:Modules/linear_actuator.c ****  * @file    linear_actuator.c
+   4:Modules/linear_actuator.c ****  * @brief   挖掘机 3 路电动推杆独立驱动实现（STM32F103C8T6 版）
+   5:Modules/linear_actuator.c ****  ******************************************************************************
+   6:Modules/linear_actuator.c ****  */
+   7:Modules/linear_actuator.c **** 
+   8:Modules/linear_actuator.c **** #include "linear_actuator.h"
+   9:Modules/linear_actuator.c **** #include "tb6612_channel.h"
+  10:Modules/linear_actuator.c **** #include "tim.h"
+  11:Modules/linear_actuator.c **** #include "main.h"
+  12:Modules/linear_actuator.c **** 
+  13:Modules/linear_actuator.c **** static TB6612_Channel_t s_actuators[ACTUATOR_COUNT] = {
+  14:Modules/linear_actuator.c ****     /* ACTUATOR_1 (大臂): D24A #1 Motor D (PB1 TIM3_CH4, PA12/PA15) */
+  15:Modules/linear_actuator.c ****     [ACTUATOR_1] = {
+  16:Modules/linear_actuator.c ****         .htim          = &htim3,
+  17:Modules/linear_actuator.c ****         .tim_channel   = TIM_CHANNEL_4,
+  18:Modules/linear_actuator.c ****         .in1_port      = ACTUATOR1_IN1_GPIO_Port,
+  19:Modules/linear_actuator.c ****         .in1_pin       = ACTUATOR1_IN1_Pin,    /* PA12 */
+  20:Modules/linear_actuator.c ****         .in2_port      = ACTUATOR1_IN2_GPIO_Port,
+  21:Modules/linear_actuator.c ****         .in2_pin       = ACTUATOR1_IN2_Pin,    /* PA15 */
+  22:Modules/linear_actuator.c ****         .invert_dir    = (ACTUATOR1_INVERT_DIR != 0),
+  23:Modules/linear_actuator.c ****         .current_speed = 0
+  24:Modules/linear_actuator.c ****     },
+  25:Modules/linear_actuator.c ****     /* ACTUATOR_2 (小臂): D24A #2 Motor A (PB6 TIM4_CH1, PB3/PB4) */
+  26:Modules/linear_actuator.c ****     [ACTUATOR_2] = {
+  27:Modules/linear_actuator.c ****         .htim          = &htim4,
+  28:Modules/linear_actuator.c ****         .tim_channel   = TIM_CHANNEL_1,
+  29:Modules/linear_actuator.c ****         .in1_port      = ACTUATOR2_IN1_GPIO_Port,
+  30:Modules/linear_actuator.c ****         .in1_pin       = ACTUATOR2_IN1_Pin,    /* PB3 */
+  31:Modules/linear_actuator.c ****         .in2_port      = ACTUATOR2_IN2_GPIO_Port,
+  32:Modules/linear_actuator.c ****         .in2_pin       = ACTUATOR2_IN2_Pin,    /* PB4 */
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\cc82kHr2.s 			page 2
+
+
+  33:Modules/linear_actuator.c ****         .invert_dir    = (ACTUATOR2_INVERT_DIR != 0),
+  34:Modules/linear_actuator.c ****         .current_speed = 0
+  35:Modules/linear_actuator.c ****     },
+  36:Modules/linear_actuator.c ****     /* ACTUATOR_3 (挖斗): D24A #2 Motor B (PB7 TIM4_CH2, PB5/PB8) */
+  37:Modules/linear_actuator.c ****     [ACTUATOR_3] = {
+  38:Modules/linear_actuator.c ****         .htim          = &htim4,
+  39:Modules/linear_actuator.c ****         .tim_channel   = TIM_CHANNEL_2,
+  40:Modules/linear_actuator.c ****         .in1_port      = ACTUATOR3_IN1_GPIO_Port,
+  41:Modules/linear_actuator.c ****         .in1_pin       = ACTUATOR3_IN1_Pin,    /* PB5 */
+  42:Modules/linear_actuator.c ****         .in2_port      = ACTUATOR3_IN2_GPIO_Port,
+  43:Modules/linear_actuator.c ****         .in2_pin       = ACTUATOR3_IN2_Pin,    /* PB8 */
+  44:Modules/linear_actuator.c ****         .invert_dir    = (ACTUATOR3_INVERT_DIR != 0),
+  45:Modules/linear_actuator.c ****         .current_speed = 0
+  46:Modules/linear_actuator.c ****     }
+  47:Modules/linear_actuator.c **** };
+  48:Modules/linear_actuator.c **** 
+  49:Modules/linear_actuator.c **** void LinearActuator_Init(void)
+  50:Modules/linear_actuator.c **** {
+  27              		.loc 1 50 1 view -0
+  28              		.cfi_startproc
+  29              		@ args = 0, pretend = 0, frame = 0
+  30              		@ frame_needed = 0, uses_anonymous_args = 0
+  31 0000 10B5     		push	{r4, lr}
+  32              	.LCFI0:
+  33              		.cfi_def_cfa_offset 8
+  34              		.cfi_offset 4, -8
+  35              		.cfi_offset 14, -4
+  51:Modules/linear_actuator.c ****     for (uint8_t i = 0U; i < (uint8_t)ACTUATOR_COUNT; i++)
+  36              		.loc 1 51 5 view .LVU1
+  37              	.LBB2:
+  38              		.loc 1 51 10 view .LVU2
+  39              	.LVL0:
+  40              		.loc 1 51 18 is_stmt 0 view .LVU3
+  41 0002 0024     		movs	r4, #0
+  42              		.loc 1 51 5 view .LVU4
+  43 0004 08E0     		b	.L2
+  44              	.LVL1:
+  45              	.L3:
+  52:Modules/linear_actuator.c ****     {
+  53:Modules/linear_actuator.c ****         TB6612_Init(&s_actuators[i]);
+  46              		.loc 1 53 9 is_stmt 1 view .LVU5
+  47 0006 C4EBC402 		rsb	r2, r4, r4, lsl #3
+  48 000a 9300     		lsls	r3, r2, #2
+  49 000c 0448     		ldr	r0, .L5
+  50 000e 1844     		add	r0, r0, r3
+  51 0010 FFF7FEFF 		bl	TB6612_Init
+  52              	.LVL2:
+  51:Modules/linear_actuator.c ****     for (uint8_t i = 0U; i < (uint8_t)ACTUATOR_COUNT; i++)
+  53              		.loc 1 51 56 discriminator 3 view .LVU6
+  54 0014 0134     		adds	r4, r4, #1
+  55              	.LVL3:
+  51:Modules/linear_actuator.c ****     for (uint8_t i = 0U; i < (uint8_t)ACTUATOR_COUNT; i++)
+  56              		.loc 1 51 56 is_stmt 0 discriminator 3 view .LVU7
+  57 0016 E4B2     		uxtb	r4, r4
+  58              	.LVL4:
+  59              	.L2:
+  51:Modules/linear_actuator.c ****     for (uint8_t i = 0U; i < (uint8_t)ACTUATOR_COUNT; i++)
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\cc82kHr2.s 			page 3
+
+
+  60              		.loc 1 51 28 is_stmt 1 discriminator 1 view .LVU8
+  61 0018 022C     		cmp	r4, #2
+  62 001a F4D9     		bls	.L3
+  63              	.LBE2:
+  54:Modules/linear_actuator.c ****     }
+  55:Modules/linear_actuator.c **** }
+  64              		.loc 1 55 1 is_stmt 0 view .LVU9
+  65 001c 10BD     		pop	{r4, pc}
+  66              	.LVL5:
+  67              	.L6:
+  68              		.loc 1 55 1 view .LVU10
+  69 001e 00BF     		.align	2
+  70              	.L5:
+  71 0020 00000000 		.word	s_actuators
+  72              		.cfi_endproc
+  73              	.LFE65:
+  75              		.section	.text.LinearActuator_SetSpeed,"ax",%progbits
+  76              		.align	1
+  77              		.global	LinearActuator_SetSpeed
+  78              		.syntax unified
+  79              		.thumb
+  80              		.thumb_func
+  82              	LinearActuator_SetSpeed:
+  83              	.LVL6:
+  84              	.LFB66:
+  56:Modules/linear_actuator.c **** 
+  57:Modules/linear_actuator.c **** void LinearActuator_SetSpeed(LinearActuatorId_t id, int16_t speed)
+  58:Modules/linear_actuator.c **** {
+  85              		.loc 1 58 1 is_stmt 1 view -0
+  86              		.cfi_startproc
+  87              		@ args = 0, pretend = 0, frame = 0
+  88              		@ frame_needed = 0, uses_anonymous_args = 0
+  59:Modules/linear_actuator.c ****     if (id >= ACTUATOR_COUNT) return;
+  89              		.loc 1 59 5 view .LVU12
+  90              		.loc 1 59 8 is_stmt 0 view .LVU13
+  91 0000 0228     		cmp	r0, #2
+  92 0002 00D9     		bls	.L13
+  93 0004 7047     		bx	lr
+  94              	.L13:
+  58:Modules/linear_actuator.c ****     if (id >= ACTUATOR_COUNT) return;
+  95              		.loc 1 58 1 view .LVU14
+  96 0006 08B5     		push	{r3, lr}
+  97              	.LCFI1:
+  98              		.cfi_def_cfa_offset 8
+  99              		.cfi_offset 3, -8
+ 100              		.cfi_offset 14, -4
+  60:Modules/linear_actuator.c ****     TB6612_SetSpeed(&s_actuators[id], speed);
+ 101              		.loc 1 60 5 is_stmt 1 view .LVU15
+ 102 0008 C0EBC000 		rsb	r0, r0, r0, lsl #3
+ 103              	.LVL7:
+ 104              		.loc 1 60 5 is_stmt 0 view .LVU16
+ 105 000c 024B     		ldr	r3, .L14
+ 106 000e 03EB8000 		add	r0, r3, r0, lsl #2
+ 107 0012 FFF7FEFF 		bl	TB6612_SetSpeed
+ 108              	.LVL8:
+  61:Modules/linear_actuator.c **** }
+ 109              		.loc 1 61 1 view .LVU17
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\cc82kHr2.s 			page 4
+
+
+ 110 0016 08BD     		pop	{r3, pc}
+ 111              	.L15:
+ 112              		.align	2
+ 113              	.L14:
+ 114 0018 00000000 		.word	s_actuators
+ 115              		.cfi_endproc
+ 116              	.LFE66:
+ 118              		.section	.text.LinearActuator_Extend,"ax",%progbits
+ 119              		.align	1
+ 120              		.global	LinearActuator_Extend
+ 121              		.syntax unified
+ 122              		.thumb
+ 123              		.thumb_func
+ 125              	LinearActuator_Extend:
+ 126              	.LVL9:
+ 127              	.LFB67:
+  62:Modules/linear_actuator.c **** 
+  63:Modules/linear_actuator.c **** void LinearActuator_Extend(LinearActuatorId_t id, uint16_t speed)
+  64:Modules/linear_actuator.c **** {
+ 128              		.loc 1 64 1 is_stmt 1 view -0
+ 129              		.cfi_startproc
+ 130              		@ args = 0, pretend = 0, frame = 0
+ 131              		@ frame_needed = 0, uses_anonymous_args = 0
+  65:Modules/linear_actuator.c ****     if (id >= ACTUATOR_COUNT) return;
+ 132              		.loc 1 65 5 view .LVU19
+ 133              		.loc 1 65 8 is_stmt 0 view .LVU20
+ 134 0000 0228     		cmp	r0, #2
+ 135 0002 0ED8     		bhi	.L21
+  64:Modules/linear_actuator.c ****     if (id >= ACTUATOR_COUNT) return;
+ 136              		.loc 1 64 1 view .LVU21
+ 137 0004 08B5     		push	{r3, lr}
+ 138              	.LCFI2:
+ 139              		.cfi_def_cfa_offset 8
+ 140              		.cfi_offset 3, -8
+ 141              		.cfi_offset 14, -4
+  66:Modules/linear_actuator.c ****     if (speed > TB6612_SPEED_MAX) speed = TB6612_SPEED_MAX;
+ 142              		.loc 1 66 5 is_stmt 1 view .LVU22
+ 143              		.loc 1 66 8 is_stmt 0 view .LVU23
+ 144 0006 B1F57A7F 		cmp	r1, #1000
+ 145 000a 01D9     		bls	.L18
+ 146              		.loc 1 66 41 discriminator 1 view .LVU24
+ 147 000c 4FF47A71 		mov	r1, #1000
+ 148              	.LVL10:
+ 149              	.L18:
+  67:Modules/linear_actuator.c ****     TB6612_SetSpeed(&s_actuators[id], (int16_t)speed);
+ 150              		.loc 1 67 5 is_stmt 1 view .LVU25
+ 151 0010 C0EBC000 		rsb	r0, r0, r0, lsl #3
+ 152              	.LVL11:
+ 153              		.loc 1 67 5 is_stmt 0 view .LVU26
+ 154 0014 09B2     		sxth	r1, r1
+ 155              		.loc 1 67 5 view .LVU27
+ 156 0016 034B     		ldr	r3, .L24
+ 157 0018 03EB8000 		add	r0, r3, r0, lsl #2
+ 158 001c FFF7FEFF 		bl	TB6612_SetSpeed
+ 159              	.LVL12:
+  68:Modules/linear_actuator.c **** }
+ 160              		.loc 1 68 1 view .LVU28
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\cc82kHr2.s 			page 5
+
+
+ 161 0020 08BD     		pop	{r3, pc}
+ 162              	.LVL13:
+ 163              	.L21:
+ 164              	.LCFI3:
+ 165              		.cfi_def_cfa_offset 0
+ 166              		.cfi_restore 3
+ 167              		.cfi_restore 14
+ 168              		.loc 1 68 1 view .LVU29
+ 169 0022 7047     		bx	lr
+ 170              	.L25:
+ 171              		.align	2
+ 172              	.L24:
+ 173 0024 00000000 		.word	s_actuators
+ 174              		.cfi_endproc
+ 175              	.LFE67:
+ 177              		.section	.text.LinearActuator_Retract,"ax",%progbits
+ 178              		.align	1
+ 179              		.global	LinearActuator_Retract
+ 180              		.syntax unified
+ 181              		.thumb
+ 182              		.thumb_func
+ 184              	LinearActuator_Retract:
+ 185              	.LVL14:
+ 186              	.LFB68:
+  69:Modules/linear_actuator.c **** 
+  70:Modules/linear_actuator.c **** void LinearActuator_Retract(LinearActuatorId_t id, uint16_t speed)
+  71:Modules/linear_actuator.c **** {
+ 187              		.loc 1 71 1 is_stmt 1 view -0
+ 188              		.cfi_startproc
+ 189              		@ args = 0, pretend = 0, frame = 0
+ 190              		@ frame_needed = 0, uses_anonymous_args = 0
+  72:Modules/linear_actuator.c ****     if (id >= ACTUATOR_COUNT) return;
+ 191              		.loc 1 72 5 view .LVU31
+ 192              		.loc 1 72 8 is_stmt 0 view .LVU32
+ 193 0000 0228     		cmp	r0, #2
+ 194 0002 0FD8     		bhi	.L31
+  71:Modules/linear_actuator.c ****     if (id >= ACTUATOR_COUNT) return;
+ 195              		.loc 1 71 1 view .LVU33
+ 196 0004 08B5     		push	{r3, lr}
+ 197              	.LCFI4:
+ 198              		.cfi_def_cfa_offset 8
+ 199              		.cfi_offset 3, -8
+ 200              		.cfi_offset 14, -4
+  73:Modules/linear_actuator.c ****     if (speed > TB6612_SPEED_MAX) speed = TB6612_SPEED_MAX;
+ 201              		.loc 1 73 5 is_stmt 1 view .LVU34
+ 202              		.loc 1 73 8 is_stmt 0 view .LVU35
+ 203 0006 B1F57A7F 		cmp	r1, #1000
+ 204 000a 01D9     		bls	.L28
+ 205              		.loc 1 73 41 discriminator 1 view .LVU36
+ 206 000c 4FF47A71 		mov	r1, #1000
+ 207              	.LVL15:
+ 208              	.L28:
+  74:Modules/linear_actuator.c ****     TB6612_SetSpeed(&s_actuators[id], (int16_t)(-(int16_t)speed));
+ 209              		.loc 1 74 5 is_stmt 1 view .LVU37
+ 210 0010 4942     		rsbs	r1, r1, #0
+ 211              	.LVL16:
+ 212              		.loc 1 74 5 is_stmt 0 view .LVU38
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\cc82kHr2.s 			page 6
+
+
+ 213 0012 C0EBC000 		rsb	r0, r0, r0, lsl #3
+ 214              	.LVL17:
+ 215              		.loc 1 74 5 view .LVU39
+ 216 0016 09B2     		sxth	r1, r1
+ 217              	.LVL18:
+ 218              		.loc 1 74 5 view .LVU40
+ 219 0018 034B     		ldr	r3, .L34
+ 220 001a 03EB8000 		add	r0, r3, r0, lsl #2
+ 221 001e FFF7FEFF 		bl	TB6612_SetSpeed
+ 222              	.LVL19:
+  75:Modules/linear_actuator.c **** }
+ 223              		.loc 1 75 1 view .LVU41
+ 224 0022 08BD     		pop	{r3, pc}
+ 225              	.LVL20:
+ 226              	.L31:
+ 227              	.LCFI5:
+ 228              		.cfi_def_cfa_offset 0
+ 229              		.cfi_restore 3
+ 230              		.cfi_restore 14
+ 231              		.loc 1 75 1 view .LVU42
+ 232 0024 7047     		bx	lr
+ 233              	.L35:
+ 234 0026 00BF     		.align	2
+ 235              	.L34:
+ 236 0028 00000000 		.word	s_actuators
+ 237              		.cfi_endproc
+ 238              	.LFE68:
+ 240              		.section	.text.LinearActuator_Stop,"ax",%progbits
+ 241              		.align	1
+ 242              		.global	LinearActuator_Stop
+ 243              		.syntax unified
+ 244              		.thumb
+ 245              		.thumb_func
+ 247              	LinearActuator_Stop:
+ 248              	.LVL21:
+ 249              	.LFB69:
+  76:Modules/linear_actuator.c **** 
+  77:Modules/linear_actuator.c **** void LinearActuator_Stop(LinearActuatorId_t id)
+  78:Modules/linear_actuator.c **** {
+ 250              		.loc 1 78 1 is_stmt 1 view -0
+ 251              		.cfi_startproc
+ 252              		@ args = 0, pretend = 0, frame = 0
+ 253              		@ frame_needed = 0, uses_anonymous_args = 0
+  79:Modules/linear_actuator.c ****     if (id >= ACTUATOR_COUNT) return;
+ 254              		.loc 1 79 5 view .LVU44
+ 255              		.loc 1 79 8 is_stmt 0 view .LVU45
+ 256 0000 0228     		cmp	r0, #2
+ 257 0002 00D9     		bls	.L42
+ 258 0004 7047     		bx	lr
+ 259              	.L42:
+  78:Modules/linear_actuator.c ****     if (id >= ACTUATOR_COUNT) return;
+ 260              		.loc 1 78 1 view .LVU46
+ 261 0006 08B5     		push	{r3, lr}
+ 262              	.LCFI6:
+ 263              		.cfi_def_cfa_offset 8
+ 264              		.cfi_offset 3, -8
+ 265              		.cfi_offset 14, -4
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\cc82kHr2.s 			page 7
+
+
+  80:Modules/linear_actuator.c ****     TB6612_Stop(&s_actuators[id]);
+ 266              		.loc 1 80 5 is_stmt 1 view .LVU47
+ 267 0008 C0EBC000 		rsb	r0, r0, r0, lsl #3
+ 268              	.LVL22:
+ 269              		.loc 1 80 5 is_stmt 0 view .LVU48
+ 270 000c 024B     		ldr	r3, .L43
+ 271 000e 03EB8000 		add	r0, r3, r0, lsl #2
+ 272 0012 FFF7FEFF 		bl	TB6612_Stop
+ 273              	.LVL23:
+  81:Modules/linear_actuator.c **** }
+ 274              		.loc 1 81 1 view .LVU49
+ 275 0016 08BD     		pop	{r3, pc}
+ 276              	.L44:
+ 277              		.align	2
+ 278              	.L43:
+ 279 0018 00000000 		.word	s_actuators
+ 280              		.cfi_endproc
+ 281              	.LFE69:
+ 283              		.section	.text.LinearActuator_Brake,"ax",%progbits
+ 284              		.align	1
+ 285              		.global	LinearActuator_Brake
+ 286              		.syntax unified
+ 287              		.thumb
+ 288              		.thumb_func
+ 290              	LinearActuator_Brake:
+ 291              	.LVL24:
+ 292              	.LFB70:
+  82:Modules/linear_actuator.c **** 
+  83:Modules/linear_actuator.c **** void LinearActuator_Brake(LinearActuatorId_t id)
+  84:Modules/linear_actuator.c **** {
+ 293              		.loc 1 84 1 is_stmt 1 view -0
+ 294              		.cfi_startproc
+ 295              		@ args = 0, pretend = 0, frame = 0
+ 296              		@ frame_needed = 0, uses_anonymous_args = 0
+  85:Modules/linear_actuator.c ****     if (id >= ACTUATOR_COUNT) return;
+ 297              		.loc 1 85 5 view .LVU51
+ 298              		.loc 1 85 8 is_stmt 0 view .LVU52
+ 299 0000 0228     		cmp	r0, #2
+ 300 0002 00D9     		bls	.L51
+ 301 0004 7047     		bx	lr
+ 302              	.L51:
+  84:Modules/linear_actuator.c ****     if (id >= ACTUATOR_COUNT) return;
+ 303              		.loc 1 84 1 view .LVU53
+ 304 0006 08B5     		push	{r3, lr}
+ 305              	.LCFI7:
+ 306              		.cfi_def_cfa_offset 8
+ 307              		.cfi_offset 3, -8
+ 308              		.cfi_offset 14, -4
+  86:Modules/linear_actuator.c ****     TB6612_Brake(&s_actuators[id]);
+ 309              		.loc 1 86 5 is_stmt 1 view .LVU54
+ 310 0008 C0EBC000 		rsb	r0, r0, r0, lsl #3
+ 311              	.LVL25:
+ 312              		.loc 1 86 5 is_stmt 0 view .LVU55
+ 313 000c 024B     		ldr	r3, .L52
+ 314 000e 03EB8000 		add	r0, r3, r0, lsl #2
+ 315 0012 FFF7FEFF 		bl	TB6612_Brake
+ 316              	.LVL26:
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\cc82kHr2.s 			page 8
+
+
+  87:Modules/linear_actuator.c **** }
+ 317              		.loc 1 87 1 view .LVU56
+ 318 0016 08BD     		pop	{r3, pc}
+ 319              	.L53:
+ 320              		.align	2
+ 321              	.L52:
+ 322 0018 00000000 		.word	s_actuators
+ 323              		.cfi_endproc
+ 324              	.LFE70:
+ 326              		.section	.text.LinearActuator_StopAll,"ax",%progbits
+ 327              		.align	1
+ 328              		.global	LinearActuator_StopAll
+ 329              		.syntax unified
+ 330              		.thumb
+ 331              		.thumb_func
+ 333              	LinearActuator_StopAll:
+ 334              	.LFB71:
+  88:Modules/linear_actuator.c **** 
+  89:Modules/linear_actuator.c **** void LinearActuator_StopAll(void)
+  90:Modules/linear_actuator.c **** {
+ 335              		.loc 1 90 1 is_stmt 1 view -0
+ 336              		.cfi_startproc
+ 337              		@ args = 0, pretend = 0, frame = 0
+ 338              		@ frame_needed = 0, uses_anonymous_args = 0
+ 339 0000 10B5     		push	{r4, lr}
+ 340              	.LCFI8:
+ 341              		.cfi_def_cfa_offset 8
+ 342              		.cfi_offset 4, -8
+ 343              		.cfi_offset 14, -4
+  91:Modules/linear_actuator.c ****     for (uint8_t i = 0U; i < (uint8_t)ACTUATOR_COUNT; i++)
+ 344              		.loc 1 91 5 view .LVU58
+ 345              	.LBB3:
+ 346              		.loc 1 91 10 view .LVU59
+ 347              	.LVL27:
+ 348              		.loc 1 91 18 is_stmt 0 view .LVU60
+ 349 0002 0024     		movs	r4, #0
+ 350              		.loc 1 91 5 view .LVU61
+ 351 0004 08E0     		b	.L55
+ 352              	.LVL28:
+ 353              	.L56:
+  92:Modules/linear_actuator.c ****     {
+  93:Modules/linear_actuator.c ****         TB6612_Stop(&s_actuators[i]);
+ 354              		.loc 1 93 9 is_stmt 1 view .LVU62
+ 355 0006 C4EBC402 		rsb	r2, r4, r4, lsl #3
+ 356 000a 9300     		lsls	r3, r2, #2
+ 357 000c 0448     		ldr	r0, .L58
+ 358 000e 1844     		add	r0, r0, r3
+ 359 0010 FFF7FEFF 		bl	TB6612_Stop
+ 360              	.LVL29:
+  91:Modules/linear_actuator.c ****     for (uint8_t i = 0U; i < (uint8_t)ACTUATOR_COUNT; i++)
+ 361              		.loc 1 91 56 discriminator 3 view .LVU63
+ 362 0014 0134     		adds	r4, r4, #1
+ 363              	.LVL30:
+  91:Modules/linear_actuator.c ****     for (uint8_t i = 0U; i < (uint8_t)ACTUATOR_COUNT; i++)
+ 364              		.loc 1 91 56 is_stmt 0 discriminator 3 view .LVU64
+ 365 0016 E4B2     		uxtb	r4, r4
+ 366              	.LVL31:
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\cc82kHr2.s 			page 9
+
+
+ 367              	.L55:
+  91:Modules/linear_actuator.c ****     for (uint8_t i = 0U; i < (uint8_t)ACTUATOR_COUNT; i++)
+ 368              		.loc 1 91 28 is_stmt 1 discriminator 1 view .LVU65
+ 369 0018 022C     		cmp	r4, #2
+ 370 001a F4D9     		bls	.L56
+ 371              	.LBE3:
+  94:Modules/linear_actuator.c ****     }
+  95:Modules/linear_actuator.c **** }
+ 372              		.loc 1 95 1 is_stmt 0 view .LVU66
+ 373 001c 10BD     		pop	{r4, pc}
+ 374              	.LVL32:
+ 375              	.L59:
+ 376              		.loc 1 95 1 view .LVU67
+ 377 001e 00BF     		.align	2
+ 378              	.L58:
+ 379 0020 00000000 		.word	s_actuators
+ 380              		.cfi_endproc
+ 381              	.LFE71:
+ 383              		.section	.text.LinearActuator_BrakeAll,"ax",%progbits
+ 384              		.align	1
+ 385              		.global	LinearActuator_BrakeAll
+ 386              		.syntax unified
+ 387              		.thumb
+ 388              		.thumb_func
+ 390              	LinearActuator_BrakeAll:
+ 391              	.LFB72:
+  96:Modules/linear_actuator.c **** 
+  97:Modules/linear_actuator.c **** void LinearActuator_BrakeAll(void)
+  98:Modules/linear_actuator.c **** {
+ 392              		.loc 1 98 1 is_stmt 1 view -0
+ 393              		.cfi_startproc
+ 394              		@ args = 0, pretend = 0, frame = 0
+ 395              		@ frame_needed = 0, uses_anonymous_args = 0
+ 396 0000 10B5     		push	{r4, lr}
+ 397              	.LCFI9:
+ 398              		.cfi_def_cfa_offset 8
+ 399              		.cfi_offset 4, -8
+ 400              		.cfi_offset 14, -4
+  99:Modules/linear_actuator.c ****     for (uint8_t i = 0U; i < (uint8_t)ACTUATOR_COUNT; i++)
+ 401              		.loc 1 99 5 view .LVU69
+ 402              	.LBB4:
+ 403              		.loc 1 99 10 view .LVU70
+ 404              	.LVL33:
+ 405              		.loc 1 99 18 is_stmt 0 view .LVU71
+ 406 0002 0024     		movs	r4, #0
+ 407              		.loc 1 99 5 view .LVU72
+ 408 0004 08E0     		b	.L61
+ 409              	.LVL34:
+ 410              	.L62:
+ 100:Modules/linear_actuator.c ****     {
+ 101:Modules/linear_actuator.c ****         TB6612_Brake(&s_actuators[i]);
+ 411              		.loc 1 101 9 is_stmt 1 view .LVU73
+ 412 0006 C4EBC402 		rsb	r2, r4, r4, lsl #3
+ 413 000a 9300     		lsls	r3, r2, #2
+ 414 000c 0448     		ldr	r0, .L64
+ 415 000e 1844     		add	r0, r0, r3
+ 416 0010 FFF7FEFF 		bl	TB6612_Brake
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\cc82kHr2.s 			page 10
+
+
+ 417              	.LVL35:
+  99:Modules/linear_actuator.c ****     for (uint8_t i = 0U; i < (uint8_t)ACTUATOR_COUNT; i++)
+ 418              		.loc 1 99 56 discriminator 3 view .LVU74
+ 419 0014 0134     		adds	r4, r4, #1
+ 420              	.LVL36:
+  99:Modules/linear_actuator.c ****     for (uint8_t i = 0U; i < (uint8_t)ACTUATOR_COUNT; i++)
+ 421              		.loc 1 99 56 is_stmt 0 discriminator 3 view .LVU75
+ 422 0016 E4B2     		uxtb	r4, r4
+ 423              	.LVL37:
+ 424              	.L61:
+  99:Modules/linear_actuator.c ****     for (uint8_t i = 0U; i < (uint8_t)ACTUATOR_COUNT; i++)
+ 425              		.loc 1 99 28 is_stmt 1 discriminator 1 view .LVU76
+ 426 0018 022C     		cmp	r4, #2
+ 427 001a F4D9     		bls	.L62
+ 428              	.LBE4:
+ 102:Modules/linear_actuator.c ****     }
+ 103:Modules/linear_actuator.c **** }
+ 429              		.loc 1 103 1 is_stmt 0 view .LVU77
+ 430 001c 10BD     		pop	{r4, pc}
+ 431              	.LVL38:
+ 432              	.L65:
+ 433              		.loc 1 103 1 view .LVU78
+ 434 001e 00BF     		.align	2
+ 435              	.L64:
+ 436 0020 00000000 		.word	s_actuators
+ 437              		.cfi_endproc
+ 438              	.LFE72:
+ 440              		.section	.text.LinearActuator_GetSpeed,"ax",%progbits
+ 441              		.align	1
+ 442              		.global	LinearActuator_GetSpeed
+ 443              		.syntax unified
+ 444              		.thumb
+ 445              		.thumb_func
+ 447              	LinearActuator_GetSpeed:
+ 448              	.LVL39:
+ 449              	.LFB73:
+ 104:Modules/linear_actuator.c **** 
+ 105:Modules/linear_actuator.c **** int16_t LinearActuator_GetSpeed(LinearActuatorId_t id)
+ 106:Modules/linear_actuator.c **** {
+ 450              		.loc 1 106 1 is_stmt 1 view -0
+ 451              		.cfi_startproc
+ 452              		@ args = 0, pretend = 0, frame = 0
+ 453              		@ frame_needed = 0, uses_anonymous_args = 0
+ 107:Modules/linear_actuator.c ****     return (id < ACTUATOR_COUNT) ? TB6612_GetSpeed(&s_actuators[id]) : 0;
+ 454              		.loc 1 107 5 view .LVU80
+ 455              		.loc 1 107 70 is_stmt 0 view .LVU81
+ 456 0000 0228     		cmp	r0, #2
+ 457 0002 01D9     		bls	.L73
+ 458              		.loc 1 107 70 discriminator 2 view .LVU82
+ 459 0004 0020     		movs	r0, #0
+ 460              	.LVL40:
+ 108:Modules/linear_actuator.c **** }
+ 461              		.loc 1 108 1 view .LVU83
+ 462 0006 7047     		bx	lr
+ 463              	.LVL41:
+ 464              	.L73:
+ 106:Modules/linear_actuator.c ****     return (id < ACTUATOR_COUNT) ? TB6612_GetSpeed(&s_actuators[id]) : 0;
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\cc82kHr2.s 			page 11
+
+
+ 465              		.loc 1 106 1 view .LVU84
+ 466 0008 08B5     		push	{r3, lr}
+ 467              	.LCFI10:
+ 468              		.cfi_def_cfa_offset 8
+ 469              		.cfi_offset 3, -8
+ 470              		.cfi_offset 14, -4
+ 107:Modules/linear_actuator.c ****     return (id < ACTUATOR_COUNT) ? TB6612_GetSpeed(&s_actuators[id]) : 0;
+ 471              		.loc 1 107 52 discriminator 1 view .LVU85
+ 472 000a C0EBC000 		rsb	r0, r0, r0, lsl #3
+ 473              	.LVL42:
+ 107:Modules/linear_actuator.c ****     return (id < ACTUATOR_COUNT) ? TB6612_GetSpeed(&s_actuators[id]) : 0;
+ 474              		.loc 1 107 36 discriminator 1 view .LVU86
+ 475 000e 034B     		ldr	r3, .L74
+ 476 0010 03EB8000 		add	r0, r3, r0, lsl #2
+ 477 0014 FFF7FEFF 		bl	TB6612_GetSpeed
+ 478              	.LVL43:
+ 479              		.loc 1 108 1 view .LVU87
+ 480 0018 08BD     		pop	{r3, pc}
+ 481              	.L75:
+ 482 001a 00BF     		.align	2
+ 483              	.L74:
+ 484 001c 00000000 		.word	s_actuators
+ 485              		.cfi_endproc
+ 486              	.LFE73:
+ 488              		.section	.data.s_actuators,"aw"
+ 489              		.align	2
+ 492              	s_actuators:
+ 493 0000 00000000 		.word	htim3
+ 494 0004 0C000000 		.word	12
+ 495 0008 00080140 		.word	1073809408
+ 496 000c 0010     		.short	4096
+ 497 000e 0000     		.space	2
+ 498 0010 00080140 		.word	1073809408
+ 499 0014 0080     		.short	-32768
+ 500 0016 00       		.byte	0
+ 501 0017 00       		.space	1
+ 502 0018 0000     		.short	0
+ 503 001a 0000     		.space	2
+ 504 001c 00000000 		.word	htim4
+ 505 0020 00000000 		.word	0
+ 506 0024 000C0140 		.word	1073810432
+ 507 0028 0800     		.short	8
+ 508 002a 0000     		.space	2
+ 509 002c 000C0140 		.word	1073810432
+ 510 0030 1000     		.short	16
+ 511 0032 00       		.byte	0
+ 512 0033 00       		.space	1
+ 513 0034 0000     		.short	0
+ 514 0036 0000     		.space	2
+ 515 0038 00000000 		.word	htim4
+ 516 003c 04000000 		.word	4
+ 517 0040 000C0140 		.word	1073810432
+ 518 0044 2000     		.short	32
+ 519 0046 0000     		.space	2
+ 520 0048 000C0140 		.word	1073810432
+ 521 004c 0001     		.short	256
+ 522 004e 00       		.byte	0
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\cc82kHr2.s 			page 12
+
+
+ 523 004f 00       		.space	1
+ 524 0050 0000     		.short	0
+ 525 0052 0000     		.space	2
+ 526              		.text
+ 527              	.Letext0:
+ 528              		.file 2 "E:\\STM32\\STM32CubeIDE_1.19.0\\STM32CubeIDE\\plugins\\com.st.stm32cube.ide.mcu.externalt
+ 529              		.file 3 "E:\\STM32\\STM32CubeIDE_1.19.0\\STM32CubeIDE\\plugins\\com.st.stm32cube.ide.mcu.externalt
+ 530              		.file 4 "Modules/linear_actuator.h"
+ 531              		.file 5 "Drivers/CMSIS/Device/ST/STM32F1xx/Include/stm32f103xb.h"
+ 532              		.file 6 "Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_def.h"
+ 533              		.file 7 "Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_dma.h"
+ 534              		.file 8 "Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_tim.h"
+ 535              		.file 9 "Modules/tb6612_channel.h"
+ 536              		.file 10 "Inc/tim.h"
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\cc82kHr2.s 			page 13
+
+
+DEFINED SYMBOLS
+                            *ABS*:00000000 linear_actuator.c
+C:\Users\Rephon\AppData\Local\Temp\cc82kHr2.s:19     .text.LinearActuator_Init:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\cc82kHr2.s:25     .text.LinearActuator_Init:00000000 LinearActuator_Init
+C:\Users\Rephon\AppData\Local\Temp\cc82kHr2.s:71     .text.LinearActuator_Init:00000020 $d
+C:\Users\Rephon\AppData\Local\Temp\cc82kHr2.s:492    .data.s_actuators:00000000 s_actuators
+C:\Users\Rephon\AppData\Local\Temp\cc82kHr2.s:76     .text.LinearActuator_SetSpeed:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\cc82kHr2.s:82     .text.LinearActuator_SetSpeed:00000000 LinearActuator_SetSpeed
+C:\Users\Rephon\AppData\Local\Temp\cc82kHr2.s:114    .text.LinearActuator_SetSpeed:00000018 $d
+C:\Users\Rephon\AppData\Local\Temp\cc82kHr2.s:119    .text.LinearActuator_Extend:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\cc82kHr2.s:125    .text.LinearActuator_Extend:00000000 LinearActuator_Extend
+C:\Users\Rephon\AppData\Local\Temp\cc82kHr2.s:173    .text.LinearActuator_Extend:00000024 $d
+C:\Users\Rephon\AppData\Local\Temp\cc82kHr2.s:178    .text.LinearActuator_Retract:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\cc82kHr2.s:184    .text.LinearActuator_Retract:00000000 LinearActuator_Retract
+C:\Users\Rephon\AppData\Local\Temp\cc82kHr2.s:236    .text.LinearActuator_Retract:00000028 $d
+C:\Users\Rephon\AppData\Local\Temp\cc82kHr2.s:241    .text.LinearActuator_Stop:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\cc82kHr2.s:247    .text.LinearActuator_Stop:00000000 LinearActuator_Stop
+C:\Users\Rephon\AppData\Local\Temp\cc82kHr2.s:279    .text.LinearActuator_Stop:00000018 $d
+C:\Users\Rephon\AppData\Local\Temp\cc82kHr2.s:284    .text.LinearActuator_Brake:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\cc82kHr2.s:290    .text.LinearActuator_Brake:00000000 LinearActuator_Brake
+C:\Users\Rephon\AppData\Local\Temp\cc82kHr2.s:322    .text.LinearActuator_Brake:00000018 $d
+C:\Users\Rephon\AppData\Local\Temp\cc82kHr2.s:327    .text.LinearActuator_StopAll:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\cc82kHr2.s:333    .text.LinearActuator_StopAll:00000000 LinearActuator_StopAll
+C:\Users\Rephon\AppData\Local\Temp\cc82kHr2.s:379    .text.LinearActuator_StopAll:00000020 $d
+C:\Users\Rephon\AppData\Local\Temp\cc82kHr2.s:384    .text.LinearActuator_BrakeAll:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\cc82kHr2.s:390    .text.LinearActuator_BrakeAll:00000000 LinearActuator_BrakeAll
+C:\Users\Rephon\AppData\Local\Temp\cc82kHr2.s:436    .text.LinearActuator_BrakeAll:00000020 $d
+C:\Users\Rephon\AppData\Local\Temp\cc82kHr2.s:441    .text.LinearActuator_GetSpeed:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\cc82kHr2.s:447    .text.LinearActuator_GetSpeed:00000000 LinearActuator_GetSpeed
+C:\Users\Rephon\AppData\Local\Temp\cc82kHr2.s:484    .text.LinearActuator_GetSpeed:0000001c $d
+C:\Users\Rephon\AppData\Local\Temp\cc82kHr2.s:489    .data.s_actuators:00000000 $d
+
+UNDEFINED SYMBOLS
+TB6612_Init
+TB6612_SetSpeed
+TB6612_Stop
+TB6612_Brake
+TB6612_GetSpeed
+htim3
+htim4

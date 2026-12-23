@@ -1,0 +1,1446 @@
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccK0c6Bb.s 			page 1
+
+
+   1              		.cpu cortex-m3
+   2              		.arch armv7-m
+   3              		.fpu softvfp
+   4              		.eabi_attribute 20, 1
+   5              		.eabi_attribute 21, 1
+   6              		.eabi_attribute 23, 3
+   7              		.eabi_attribute 24, 1
+   8              		.eabi_attribute 25, 1
+   9              		.eabi_attribute 26, 1
+  10              		.eabi_attribute 30, 1
+  11              		.eabi_attribute 34, 1
+  12              		.eabi_attribute 18, 4
+  13              		.file	"ps2_controller.c"
+  14              		.text
+  15              	.Ltext0:
+  16              		.cfi_sections	.debug_frame
+  17              		.file 1 "Modules/ps2_controller.c"
+  18              		.section	.text.ps2_delay_us,"ax",%progbits
+  19              		.align	1
+  20              		.syntax unified
+  21              		.thumb
+  22              		.thumb_func
+  24              	ps2_delay_us:
+  25              	.LVL0:
+  26              	.LFB67:
+   1:Modules/ps2_controller.c **** /**
+   2:Modules/ps2_controller.c ****  ******************************************************************************
+   3:Modules/ps2_controller.c ****  * @file    ps2_controller.c
+   4:Modules/ps2_controller.c ****  * @brief   2.4GHz 无线 PS2 手柄软件模拟 SPI 驱动实现（STM32F103C8T6 版）
+   5:Modules/ps2_controller.c ****  ******************************************************************************
+   6:Modules/ps2_controller.c ****  */
+   7:Modules/ps2_controller.c **** 
+   8:Modules/ps2_controller.c **** #include "ps2_controller.h"
+   9:Modules/ps2_controller.c **** #include "main.h"
+  10:Modules/ps2_controller.c **** 
+  11:Modules/ps2_controller.c **** static uint32_t s_last_valid_tick    = 0U;
+  12:Modules/ps2_controller.c **** static bool     s_ever_connected     = false;
+  13:Modules/ps2_controller.c **** static uint32_t s_last_reconfig_tick = 0U;
+  14:Modules/ps2_controller.c **** 
+  15:Modules/ps2_controller.c **** static void ps2_delay_us(uint32_t us)
+  16:Modules/ps2_controller.c **** {
+  27              		.loc 1 16 1 view -0
+  28              		.cfi_startproc
+  29              		@ args = 0, pretend = 0, frame = 8
+  30              		@ frame_needed = 0, uses_anonymous_args = 0
+  31              		@ link register save eliminated.
+  32              		.loc 1 16 1 is_stmt 0 view .LVU1
+  33 0000 82B0     		sub	sp, sp, #8
+  34              	.LCFI0:
+  35              		.cfi_def_cfa_offset 8
+  17:Modules/ps2_controller.c ****     volatile uint32_t count = us * 10U;
+  36              		.loc 1 17 5 is_stmt 1 view .LVU2
+  37              		.loc 1 17 34 is_stmt 0 view .LVU3
+  38 0002 00EB8000 		add	r0, r0, r0, lsl #2
+  39              	.LVL1:
+  40              		.loc 1 17 34 view .LVU4
+  41 0006 4000     		lsls	r0, r0, #1
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccK0c6Bb.s 			page 2
+
+
+  42              		.loc 1 17 23 view .LVU5
+  43 0008 0190     		str	r0, [sp, #4]
+  18:Modules/ps2_controller.c ****     while (count > 0U)
+  44              		.loc 1 18 5 is_stmt 1 view .LVU6
+  45              		.loc 1 18 11 is_stmt 0 view .LVU7
+  46 000a 02E0     		b	.L2
+  47              	.L3:
+  19:Modules/ps2_controller.c ****     {
+  20:Modules/ps2_controller.c ****         count--;
+  48              		.loc 1 20 9 is_stmt 1 view .LVU8
+  49              		.loc 1 20 14 is_stmt 0 view .LVU9
+  50 000c 019B     		ldr	r3, [sp, #4]
+  51 000e 013B     		subs	r3, r3, #1
+  52 0010 0193     		str	r3, [sp, #4]
+  53              	.L2:
+  18:Modules/ps2_controller.c ****     while (count > 0U)
+  54              		.loc 1 18 18 is_stmt 1 view .LVU10
+  55 0012 019B     		ldr	r3, [sp, #4]
+  56 0014 002B     		cmp	r3, #0
+  57 0016 F9D1     		bne	.L3
+  21:Modules/ps2_controller.c ****     }
+  22:Modules/ps2_controller.c **** }
+  58              		.loc 1 22 1 is_stmt 0 view .LVU11
+  59 0018 02B0     		add	sp, sp, #8
+  60              	.LCFI1:
+  61              		.cfi_def_cfa_offset 0
+  62              		@ sp needed
+  63 001a 7047     		bx	lr
+  64              		.cfi_endproc
+  65              	.LFE67:
+  67              		.section	.text.normalize_stick,"ax",%progbits
+  68              		.align	1
+  69              		.syntax unified
+  70              		.thumb
+  71              		.thumb_func
+  73              	normalize_stick:
+  74              	.LVL2:
+  75              	.LFB77:
+  23:Modules/ps2_controller.c **** 
+  24:Modules/ps2_controller.c **** static inline void ps2_cs_low(void)   { HAL_GPIO_WritePin(PS2_CS_GPIO_Port,  PS2_CS_Pin,  GPIO_PIN_
+  25:Modules/ps2_controller.c **** static inline void ps2_cs_high(void)  { HAL_GPIO_WritePin(PS2_CS_GPIO_Port,  PS2_CS_Pin,  GPIO_PIN_
+  26:Modules/ps2_controller.c **** static inline void ps2_clk_low(void)  { HAL_GPIO_WritePin(PS2_CLK_GPIO_Port, PS2_CLK_Pin, GPIO_PIN_
+  27:Modules/ps2_controller.c **** static inline void ps2_clk_high(void) { HAL_GPIO_WritePin(PS2_CLK_GPIO_Port, PS2_CLK_Pin, GPIO_PIN_
+  28:Modules/ps2_controller.c **** static inline void ps2_cmd_bit(bool b)
+  29:Modules/ps2_controller.c **** {
+  30:Modules/ps2_controller.c ****     HAL_GPIO_WritePin(PS2_CMD_GPIO_Port, PS2_CMD_Pin, b ? GPIO_PIN_SET : GPIO_PIN_RESET);
+  31:Modules/ps2_controller.c **** }
+  32:Modules/ps2_controller.c **** static inline bool ps2_read_dat(void)
+  33:Modules/ps2_controller.c **** {
+  34:Modules/ps2_controller.c ****     return (HAL_GPIO_ReadPin(PS2_DAT_GPIO_Port, PS2_DAT_Pin) == GPIO_PIN_SET);
+  35:Modules/ps2_controller.c **** }
+  36:Modules/ps2_controller.c **** 
+  37:Modules/ps2_controller.c **** static uint8_t ps2_xfer_byte(uint8_t tx_byte)
+  38:Modules/ps2_controller.c **** {
+  39:Modules/ps2_controller.c ****     uint8_t rx_byte = 0U;
+  40:Modules/ps2_controller.c **** 
+  41:Modules/ps2_controller.c ****     for (uint8_t bit = 0U; bit < 8U; bit++)
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccK0c6Bb.s 			page 3
+
+
+  42:Modules/ps2_controller.c ****     {
+  43:Modules/ps2_controller.c ****         ps2_cmd_bit(((tx_byte >> bit) & 0x01U) != 0U);
+  44:Modules/ps2_controller.c ****         ps2_clk_low();
+  45:Modules/ps2_controller.c ****         ps2_delay_us(4U);
+  46:Modules/ps2_controller.c **** 
+  47:Modules/ps2_controller.c ****         if (ps2_read_dat())
+  48:Modules/ps2_controller.c ****         {
+  49:Modules/ps2_controller.c ****             rx_byte |= (uint8_t)(1U << bit);
+  50:Modules/ps2_controller.c ****         }
+  51:Modules/ps2_controller.c **** 
+  52:Modules/ps2_controller.c ****         ps2_clk_high();
+  53:Modules/ps2_controller.c ****         ps2_delay_us(4U);
+  54:Modules/ps2_controller.c ****     }
+  55:Modules/ps2_controller.c **** 
+  56:Modules/ps2_controller.c ****     ps2_delay_us(12U);
+  57:Modules/ps2_controller.c ****     return rx_byte;
+  58:Modules/ps2_controller.c **** }
+  59:Modules/ps2_controller.c **** 
+  60:Modules/ps2_controller.c **** static void ps2_send_packet(const uint8_t *tx, uint8_t *rx, uint8_t len)
+  61:Modules/ps2_controller.c **** {
+  62:Modules/ps2_controller.c ****     ps2_cs_low();
+  63:Modules/ps2_controller.c ****     ps2_delay_us(15U);
+  64:Modules/ps2_controller.c **** 
+  65:Modules/ps2_controller.c ****     for (uint8_t i = 0U; i < len; i++)
+  66:Modules/ps2_controller.c ****     {
+  67:Modules/ps2_controller.c ****         uint8_t r = ps2_xfer_byte(tx[i]);
+  68:Modules/ps2_controller.c ****         if (rx != NULL)
+  69:Modules/ps2_controller.c ****         {
+  70:Modules/ps2_controller.c ****             rx[i] = r;
+  71:Modules/ps2_controller.c ****         }
+  72:Modules/ps2_controller.c ****     }
+  73:Modules/ps2_controller.c **** 
+  74:Modules/ps2_controller.c ****     ps2_cs_high();
+  75:Modules/ps2_controller.c ****     ps2_delay_us(15U);
+  76:Modules/ps2_controller.c **** }
+  77:Modules/ps2_controller.c **** 
+  78:Modules/ps2_controller.c **** static void ps2_configure_analog_mode(void)
+  79:Modules/ps2_controller.c **** {
+  80:Modules/ps2_controller.c ****     static const uint8_t cmd_enter_cfg[]  = { 0x01, 0x43, 0x00, 0x01, 0x00 };
+  81:Modules/ps2_controller.c ****     static const uint8_t cmd_set_analog[] = { 0x01, 0x44, 0x00, 0x01, 0x03, 0x00, 0x00, 0x00, 0x00 
+  82:Modules/ps2_controller.c ****     static const uint8_t cmd_exit_cfg[]   = { 0x01, 0x43, 0x00, 0x00, 0x5A, 0x5A, 0x5A, 0x5A, 0x5A 
+  83:Modules/ps2_controller.c **** 
+  84:Modules/ps2_controller.c ****     ps2_send_packet(cmd_enter_cfg,  NULL, sizeof(cmd_enter_cfg));
+  85:Modules/ps2_controller.c ****     HAL_Delay(2U);
+  86:Modules/ps2_controller.c ****     ps2_send_packet(cmd_set_analog, NULL, sizeof(cmd_set_analog));
+  87:Modules/ps2_controller.c ****     HAL_Delay(2U);
+  88:Modules/ps2_controller.c ****     ps2_send_packet(cmd_exit_cfg,   NULL, sizeof(cmd_exit_cfg));
+  89:Modules/ps2_controller.c ****     HAL_Delay(2U);
+  90:Modules/ps2_controller.c **** }
+  91:Modules/ps2_controller.c **** 
+  92:Modules/ps2_controller.c **** static int16_t normalize_stick(uint8_t raw)
+  93:Modules/ps2_controller.c **** {
+  76              		.loc 1 93 1 is_stmt 1 view -0
+  77              		.cfi_startproc
+  78              		@ args = 0, pretend = 0, frame = 0
+  79              		@ frame_needed = 0, uses_anonymous_args = 0
+  80              		@ link register save eliminated.
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccK0c6Bb.s 			page 4
+
+
+  94:Modules/ps2_controller.c ****     int32_t offset = (int32_t)raw - 128;
+  81              		.loc 1 94 5 view .LVU13
+  82              		.loc 1 94 13 is_stmt 0 view .LVU14
+  83 0000 A0F18002 		sub	r2, r0, #128
+  84              	.LVL3:
+  95:Modules/ps2_controller.c **** 
+  96:Modules/ps2_controller.c ****     if (offset > -PS2_STICK_DEADZONE && offset < PS2_STICK_DEADZONE)
+  85              		.loc 1 96 5 is_stmt 1 view .LVU15
+  86              		.loc 1 96 38 is_stmt 0 view .LVU16
+  87 0004 A0F17303 		sub	r3, r0, #115
+  88              		.loc 1 96 8 view .LVU17
+  89 0008 1A2B     		cmp	r3, #26
+  90 000a 27D9     		bls	.L10
+  97:Modules/ps2_controller.c ****     {
+  98:Modules/ps2_controller.c ****         return 0;
+  99:Modules/ps2_controller.c ****     }
+ 100:Modules/ps2_controller.c **** 
+ 101:Modules/ps2_controller.c ****     if (offset > 0)
+  91              		.loc 1 101 5 is_stmt 1 view .LVU18
+  92              		.loc 1 101 8 is_stmt 0 view .LVU19
+  93 000c 002A     		cmp	r2, #0
+  94 000e 12DD     		ble	.L7
+  95              	.LBB23:
+ 102:Modules/ps2_controller.c ****     {
+ 103:Modules/ps2_controller.c ****         int32_t span = 127 - PS2_STICK_DEADZONE;
+  96              		.loc 1 103 9 is_stmt 1 view .LVU20
+  97              	.LVL4:
+ 104:Modules/ps2_controller.c ****         int32_t val  = ((offset - PS2_STICK_DEADZONE) * 1000) / span;
+  98              		.loc 1 104 9 view .LVU21
+  99              		.loc 1 104 33 is_stmt 0 view .LVU22
+ 100 0010 8E38     		subs	r0, r0, #142
+ 101              	.LVL5:
+ 102              		.loc 1 104 55 view .LVU23
+ 103 0012 4FF47A73 		mov	r3, #1000
+ 104 0016 03FB00F0 		mul	r0, r3, r0
+ 105              	.LVL6:
+ 106              		.loc 1 104 17 view .LVU24
+ 107 001a 114A     		ldr	r2, .L13
+ 108              	.LVL7:
+ 109              		.loc 1 104 17 view .LVU25
+ 110 001c 82FB0032 		smull	r3, r2, r2, r0
+ 111 0020 C317     		asrs	r3, r0, #31
+ 112 0022 C3EB6213 		rsb	r3, r3, r2, asr #5
+ 113              	.LVL8:
+ 105:Modules/ps2_controller.c ****         return (val > 1000) ? 1000 : (int16_t)val;
+ 114              		.loc 1 105 9 is_stmt 1 view .LVU26
+ 115              		.loc 1 105 36 is_stmt 0 view .LVU27
+ 116 0026 0F4A     		ldr	r2, .L13+4
+ 117 0028 9042     		cmp	r0, r2
+ 118 002a 01DC     		bgt	.L11
+ 119              		.loc 1 105 36 discriminator 1 view .LVU28
+ 120 002c 18B2     		sxth	r0, r3
+ 121 002e 7047     		bx	lr
+ 122              	.L11:
+ 123              		.loc 1 105 36 discriminator 2 view .LVU29
+ 124 0030 4FF47A70 		mov	r0, #1000
+ 125              		.loc 1 105 36 view .LVU30
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccK0c6Bb.s 			page 5
+
+
+ 126 0034 7047     		bx	lr
+ 127              	.LVL9:
+ 128              	.L7:
+ 129              		.loc 1 105 36 view .LVU31
+ 130              	.LBE23:
+ 131              	.LBB24:
+ 106:Modules/ps2_controller.c ****     }
+ 107:Modules/ps2_controller.c ****     else
+ 108:Modules/ps2_controller.c ****     {
+ 109:Modules/ps2_controller.c ****         int32_t span = 128 - PS2_STICK_DEADZONE;
+ 132              		.loc 1 109 9 is_stmt 1 view .LVU32
+ 110:Modules/ps2_controller.c ****         int32_t val  = ((offset + PS2_STICK_DEADZONE) * 1000) / span;
+ 133              		.loc 1 110 9 view .LVU33
+ 134              		.loc 1 110 33 is_stmt 0 view .LVU34
+ 135 0036 7238     		subs	r0, r0, #114
+ 136              	.LVL10:
+ 137              		.loc 1 110 55 view .LVU35
+ 138 0038 4FF47A73 		mov	r3, #1000
+ 139 003c 03FB00F0 		mul	r0, r3, r0
+ 140              		.loc 1 110 17 view .LVU36
+ 141 0040 094A     		ldr	r2, .L13+8
+ 142              	.LVL11:
+ 143              		.loc 1 110 17 view .LVU37
+ 144 0042 82FB0032 		smull	r3, r2, r2, r0
+ 145 0046 0244     		add	r2, r2, r0
+ 146 0048 C317     		asrs	r3, r0, #31
+ 147 004a C3EBA213 		rsb	r3, r3, r2, asr #6
+ 148              	.LVL12:
+ 111:Modules/ps2_controller.c ****         return (val < -1000) ? -1000 : (int16_t)val;
+ 149              		.loc 1 111 9 is_stmt 1 view .LVU38
+ 150              		.loc 1 111 38 is_stmt 0 view .LVU39
+ 151 004e 074A     		ldr	r2, .L13+12
+ 152 0050 9042     		cmp	r0, r2
+ 153 0052 01DB     		blt	.L12
+ 154              		.loc 1 111 38 discriminator 1 view .LVU40
+ 155 0054 18B2     		sxth	r0, r3
+ 156 0056 7047     		bx	lr
+ 157              	.L12:
+ 158              		.loc 1 111 38 discriminator 2 view .LVU41
+ 159 0058 0548     		ldr	r0, .L13+16
+ 160              		.loc 1 111 38 view .LVU42
+ 161 005a 7047     		bx	lr
+ 162              	.LVL13:
+ 163              	.L10:
+ 164              		.loc 1 111 38 view .LVU43
+ 165              	.LBE24:
+  98:Modules/ps2_controller.c ****     }
+ 166              		.loc 1 98 16 view .LVU44
+ 167 005c 0020     		movs	r0, #0
+ 168              	.LVL14:
+ 112:Modules/ps2_controller.c ****     }
+ 113:Modules/ps2_controller.c **** }
+ 169              		.loc 1 113 1 view .LVU45
+ 170 005e 7047     		bx	lr
+ 171              	.L14:
+ 172              		.align	2
+ 173              	.L13:
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccK0c6Bb.s 			page 6
+
+
+ 174 0060 05DE7E48 		.word	1216273925
+ 175 0064 D8B90100 		.word	113112
+ 176 0068 EF23B88F 		.word	-1883757585
+ 177 006c 3F42FEFF 		.word	-114113
+ 178 0070 18FCFFFF 		.word	-1000
+ 179              		.cfi_endproc
+ 180              	.LFE77:
+ 182              		.section	.text.ps2_xfer_byte,"ax",%progbits
+ 183              		.align	1
+ 184              		.syntax unified
+ 185              		.thumb
+ 186              		.thumb_func
+ 188              	ps2_xfer_byte:
+ 189              	.LVL15:
+ 190              	.LFB74:
+  38:Modules/ps2_controller.c ****     uint8_t rx_byte = 0U;
+ 191              		.loc 1 38 1 is_stmt 1 view -0
+ 192              		.cfi_startproc
+ 193              		@ args = 0, pretend = 0, frame = 0
+ 194              		@ frame_needed = 0, uses_anonymous_args = 0
+  38:Modules/ps2_controller.c ****     uint8_t rx_byte = 0U;
+ 195              		.loc 1 38 1 is_stmt 0 view .LVU47
+ 196 0000 F8B5     		push	{r3, r4, r5, r6, r7, lr}
+ 197              	.LCFI2:
+ 198              		.cfi_def_cfa_offset 24
+ 199              		.cfi_offset 3, -24
+ 200              		.cfi_offset 4, -20
+ 201              		.cfi_offset 5, -16
+ 202              		.cfi_offset 6, -12
+ 203              		.cfi_offset 7, -8
+ 204              		.cfi_offset 14, -4
+ 205 0002 0646     		mov	r6, r0
+  39:Modules/ps2_controller.c **** 
+ 206              		.loc 1 39 5 is_stmt 1 view .LVU48
+ 207              	.LVL16:
+  41:Modules/ps2_controller.c ****     {
+ 208              		.loc 1 41 5 view .LVU49
+ 209              	.LBB25:
+  41:Modules/ps2_controller.c ****     {
+ 210              		.loc 1 41 10 view .LVU50
+  41:Modules/ps2_controller.c ****     {
+ 211              		.loc 1 41 18 is_stmt 0 view .LVU51
+ 212 0004 0024     		movs	r4, #0
+ 213              	.LBE25:
+  39:Modules/ps2_controller.c **** 
+ 214              		.loc 1 39 13 view .LVU52
+ 215 0006 2746     		mov	r7, r4
+ 216              	.LBB34:
+  41:Modules/ps2_controller.c ****     {
+ 217              		.loc 1 41 5 view .LVU53
+ 218 0008 0AE0     		b	.L16
+ 219              	.LVL17:
+ 220              	.L17:
+  52:Modules/ps2_controller.c ****         ps2_delay_us(4U);
+ 221              		.loc 1 52 9 is_stmt 1 view .LVU54
+ 222              	.LBB26:
+ 223              	.LBI26:
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccK0c6Bb.s 			page 7
+
+
+  27:Modules/ps2_controller.c **** static inline void ps2_cmd_bit(bool b)
+ 224              		.loc 1 27 20 view .LVU55
+ 225              	.LBB27:
+  27:Modules/ps2_controller.c **** static inline void ps2_cmd_bit(bool b)
+ 226              		.loc 1 27 41 view .LVU56
+ 227 000a 0122     		movs	r2, #1
+ 228 000c 4FF40051 		mov	r1, #8192
+ 229 0010 1648     		ldr	r0, .L21
+ 230 0012 FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 231              	.LVL18:
+ 232              	.LBE27:
+ 233              	.LBE26:
+  53:Modules/ps2_controller.c ****     }
+ 234              		.loc 1 53 9 view .LVU57
+ 235 0016 0420     		movs	r0, #4
+ 236 0018 FFF7FEFF 		bl	ps2_delay_us
+ 237              	.LVL19:
+  41:Modules/ps2_controller.c ****     {
+ 238              		.loc 1 41 41 discriminator 2 view .LVU58
+ 239 001c 0134     		adds	r4, r4, #1
+ 240              	.LVL20:
+  41:Modules/ps2_controller.c ****     {
+ 241              		.loc 1 41 41 is_stmt 0 discriminator 2 view .LVU59
+ 242 001e E4B2     		uxtb	r4, r4
+ 243              	.LVL21:
+ 244              	.L16:
+  41:Modules/ps2_controller.c ****     {
+ 245              		.loc 1 41 32 is_stmt 1 discriminator 1 view .LVU60
+ 246 0020 072C     		cmp	r4, #7
+ 247 0022 1ED8     		bhi	.L20
+  43:Modules/ps2_controller.c ****         ps2_clk_low();
+ 248              		.loc 1 43 9 view .LVU61
+  43:Modules/ps2_controller.c ****         ps2_clk_low();
+ 249              		.loc 1 43 31 is_stmt 0 view .LVU62
+ 250 0024 46FA04F2 		asr	r2, r6, r4
+ 251              	.LBB28:
+ 252              	.LBI28:
+  28:Modules/ps2_controller.c **** {
+ 253              		.loc 1 28 20 is_stmt 1 view .LVU63
+ 254              	.LBB29:
+  30:Modules/ps2_controller.c **** }
+ 255              		.loc 1 30 5 view .LVU64
+ 256 0028 104D     		ldr	r5, .L21
+ 257 002a 02F00102 		and	r2, r2, #1
+ 258 002e 4FF40061 		mov	r1, #2048
+ 259 0032 2846     		mov	r0, r5
+ 260 0034 FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 261              	.LVL22:
+ 262              	.LBE29:
+ 263              	.LBE28:
+  44:Modules/ps2_controller.c ****         ps2_delay_us(4U);
+ 264              		.loc 1 44 9 view .LVU65
+ 265              	.LBB30:
+ 266              	.LBI30:
+  26:Modules/ps2_controller.c **** static inline void ps2_clk_high(void) { HAL_GPIO_WritePin(PS2_CLK_GPIO_Port, PS2_CLK_Pin, GPIO_PIN_
+ 267              		.loc 1 26 20 view .LVU66
+ 268              	.LBB31:
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccK0c6Bb.s 			page 8
+
+
+  26:Modules/ps2_controller.c **** static inline void ps2_clk_high(void) { HAL_GPIO_WritePin(PS2_CLK_GPIO_Port, PS2_CLK_Pin, GPIO_PIN_
+ 269              		.loc 1 26 41 view .LVU67
+ 270 0038 0022     		movs	r2, #0
+ 271 003a 4FF40051 		mov	r1, #8192
+ 272 003e 2846     		mov	r0, r5
+ 273 0040 FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 274              	.LVL23:
+ 275              	.LBE31:
+ 276              	.LBE30:
+  45:Modules/ps2_controller.c **** 
+ 277              		.loc 1 45 9 view .LVU68
+ 278 0044 0420     		movs	r0, #4
+ 279 0046 FFF7FEFF 		bl	ps2_delay_us
+ 280              	.LVL24:
+  47:Modules/ps2_controller.c ****         {
+ 281              		.loc 1 47 9 view .LVU69
+ 282              	.LBB32:
+ 283              	.LBI32:
+  32:Modules/ps2_controller.c **** {
+ 284              		.loc 1 32 20 view .LVU70
+ 285              	.LBB33:
+  34:Modules/ps2_controller.c **** }
+ 286              		.loc 1 34 5 view .LVU71
+  34:Modules/ps2_controller.c **** }
+ 287              		.loc 1 34 13 is_stmt 0 view .LVU72
+ 288 004a 4FF48061 		mov	r1, #1024
+ 289 004e 2846     		mov	r0, r5
+ 290 0050 FFF7FEFF 		bl	HAL_GPIO_ReadPin
+ 291              	.LVL25:
+ 292              	.LBE33:
+ 293              	.LBE32:
+  47:Modules/ps2_controller.c ****         {
+ 294              		.loc 1 47 12 discriminator 1 view .LVU73
+ 295 0054 0128     		cmp	r0, #1
+ 296 0056 D8D1     		bne	.L17
+  49:Modules/ps2_controller.c ****         }
+ 297              		.loc 1 49 13 is_stmt 1 view .LVU74
+  49:Modules/ps2_controller.c ****         }
+ 298              		.loc 1 49 37 is_stmt 0 view .LVU75
+ 299 0058 0123     		movs	r3, #1
+ 300 005a A340     		lsls	r3, r3, r4
+  49:Modules/ps2_controller.c ****         }
+ 301              		.loc 1 49 24 view .LVU76
+ 302 005c DBB2     		uxtb	r3, r3
+  49:Modules/ps2_controller.c ****         }
+ 303              		.loc 1 49 21 view .LVU77
+ 304 005e 1F43     		orrs	r7, r7, r3
+ 305              	.LVL26:
+  49:Modules/ps2_controller.c ****         }
+ 306              		.loc 1 49 21 view .LVU78
+ 307 0060 D3E7     		b	.L17
+ 308              	.L20:
+  49:Modules/ps2_controller.c ****         }
+ 309              		.loc 1 49 21 view .LVU79
+ 310              	.LBE34:
+  56:Modules/ps2_controller.c ****     return rx_byte;
+ 311              		.loc 1 56 5 is_stmt 1 view .LVU80
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccK0c6Bb.s 			page 9
+
+
+ 312 0062 0C20     		movs	r0, #12
+ 313 0064 FFF7FEFF 		bl	ps2_delay_us
+ 314              	.LVL27:
+  57:Modules/ps2_controller.c **** }
+ 315              		.loc 1 57 5 view .LVU81
+  58:Modules/ps2_controller.c **** 
+ 316              		.loc 1 58 1 is_stmt 0 view .LVU82
+ 317 0068 3846     		mov	r0, r7
+ 318 006a F8BD     		pop	{r3, r4, r5, r6, r7, pc}
+ 319              	.LVL28:
+ 320              	.L22:
+  58:Modules/ps2_controller.c **** 
+ 321              		.loc 1 58 1 view .LVU83
+ 322              		.align	2
+ 323              	.L21:
+ 324 006c 000C0140 		.word	1073810432
+ 325              		.cfi_endproc
+ 326              	.LFE74:
+ 328              		.section	.text.ps2_send_packet,"ax",%progbits
+ 329              		.align	1
+ 330              		.syntax unified
+ 331              		.thumb
+ 332              		.thumb_func
+ 334              	ps2_send_packet:
+ 335              	.LVL29:
+ 336              	.LFB75:
+  61:Modules/ps2_controller.c ****     ps2_cs_low();
+ 337              		.loc 1 61 1 is_stmt 1 view -0
+ 338              		.cfi_startproc
+ 339              		@ args = 0, pretend = 0, frame = 0
+ 340              		@ frame_needed = 0, uses_anonymous_args = 0
+  61:Modules/ps2_controller.c ****     ps2_cs_low();
+ 341              		.loc 1 61 1 is_stmt 0 view .LVU85
+ 342 0000 F8B5     		push	{r3, r4, r5, r6, r7, lr}
+ 343              	.LCFI3:
+ 344              		.cfi_def_cfa_offset 24
+ 345              		.cfi_offset 3, -24
+ 346              		.cfi_offset 4, -20
+ 347              		.cfi_offset 5, -16
+ 348              		.cfi_offset 6, -12
+ 349              		.cfi_offset 7, -8
+ 350              		.cfi_offset 14, -4
+ 351 0002 0746     		mov	r7, r0
+ 352 0004 0D46     		mov	r5, r1
+ 353 0006 1646     		mov	r6, r2
+  62:Modules/ps2_controller.c ****     ps2_delay_us(15U);
+ 354              		.loc 1 62 5 is_stmt 1 view .LVU86
+ 355              	.LBB35:
+ 356              	.LBI35:
+  24:Modules/ps2_controller.c **** static inline void ps2_cs_high(void)  { HAL_GPIO_WritePin(PS2_CS_GPIO_Port,  PS2_CS_Pin,  GPIO_PIN_
+ 357              		.loc 1 24 20 view .LVU87
+ 358              	.LBB36:
+  24:Modules/ps2_controller.c **** static inline void ps2_cs_high(void)  { HAL_GPIO_WritePin(PS2_CS_GPIO_Port,  PS2_CS_Pin,  GPIO_PIN_
+ 359              		.loc 1 24 41 view .LVU88
+ 360 0008 0022     		movs	r2, #0
+ 361              	.LVL30:
+  24:Modules/ps2_controller.c **** static inline void ps2_cs_high(void)  { HAL_GPIO_WritePin(PS2_CS_GPIO_Port,  PS2_CS_Pin,  GPIO_PIN_
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccK0c6Bb.s 			page 10
+
+
+ 362              		.loc 1 24 41 is_stmt 0 view .LVU89
+ 363 000a 4FF48051 		mov	r1, #4096
+ 364              	.LVL31:
+  24:Modules/ps2_controller.c **** static inline void ps2_cs_high(void)  { HAL_GPIO_WritePin(PS2_CS_GPIO_Port,  PS2_CS_Pin,  GPIO_PIN_
+ 365              		.loc 1 24 41 view .LVU90
+ 366 000e 0E48     		ldr	r0, .L30
+ 367              	.LVL32:
+  24:Modules/ps2_controller.c **** static inline void ps2_cs_high(void)  { HAL_GPIO_WritePin(PS2_CS_GPIO_Port,  PS2_CS_Pin,  GPIO_PIN_
+ 368              		.loc 1 24 41 view .LVU91
+ 369 0010 FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 370              	.LVL33:
+ 371              	.LBE36:
+ 372              	.LBE35:
+  63:Modules/ps2_controller.c **** 
+ 373              		.loc 1 63 5 is_stmt 1 view .LVU92
+ 374 0014 0F20     		movs	r0, #15
+ 375 0016 FFF7FEFF 		bl	ps2_delay_us
+ 376              	.LVL34:
+  65:Modules/ps2_controller.c ****     {
+ 377              		.loc 1 65 5 view .LVU93
+ 378              	.LBB37:
+  65:Modules/ps2_controller.c ****     {
+ 379              		.loc 1 65 10 view .LVU94
+  65:Modules/ps2_controller.c ****     {
+ 380              		.loc 1 65 18 is_stmt 0 view .LVU95
+ 381 001a 0024     		movs	r4, #0
+  65:Modules/ps2_controller.c ****     {
+ 382              		.loc 1 65 5 view .LVU96
+ 383 001c 02E0     		b	.L24
+ 384              	.LVL35:
+ 385              	.L29:
+ 386              	.LBB38:
+  70:Modules/ps2_controller.c ****         }
+ 387              		.loc 1 70 13 is_stmt 1 view .LVU97
+  70:Modules/ps2_controller.c ****         }
+ 388              		.loc 1 70 19 is_stmt 0 view .LVU98
+ 389 001e 2855     		strb	r0, [r5, r4]
+ 390              	.L25:
+  70:Modules/ps2_controller.c ****         }
+ 391              		.loc 1 70 19 view .LVU99
+ 392              	.LBE38:
+  65:Modules/ps2_controller.c ****     {
+ 393              		.loc 1 65 36 is_stmt 1 discriminator 2 view .LVU100
+ 394 0020 0134     		adds	r4, r4, #1
+ 395              	.LVL36:
+  65:Modules/ps2_controller.c ****     {
+ 396              		.loc 1 65 36 is_stmt 0 discriminator 2 view .LVU101
+ 397 0022 E4B2     		uxtb	r4, r4
+ 398              	.LVL37:
+ 399              	.L24:
+  65:Modules/ps2_controller.c ****     {
+ 400              		.loc 1 65 28 is_stmt 1 discriminator 1 view .LVU102
+ 401 0024 B442     		cmp	r4, r6
+ 402 0026 05D2     		bcs	.L28
+ 403              	.LBB39:
+  67:Modules/ps2_controller.c ****         if (rx != NULL)
+ 404              		.loc 1 67 9 view .LVU103
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccK0c6Bb.s 			page 11
+
+
+  67:Modules/ps2_controller.c ****         if (rx != NULL)
+ 405              		.loc 1 67 21 is_stmt 0 view .LVU104
+ 406 0028 385D     		ldrb	r0, [r7, r4]	@ zero_extendqisi2
+ 407 002a FFF7FEFF 		bl	ps2_xfer_byte
+ 408              	.LVL38:
+  68:Modules/ps2_controller.c ****         {
+ 409              		.loc 1 68 9 is_stmt 1 view .LVU105
+  68:Modules/ps2_controller.c ****         {
+ 410              		.loc 1 68 12 is_stmt 0 view .LVU106
+ 411 002e 002D     		cmp	r5, #0
+ 412 0030 F5D1     		bne	.L29
+ 413 0032 F5E7     		b	.L25
+ 414              	.LVL39:
+ 415              	.L28:
+  68:Modules/ps2_controller.c ****         {
+ 416              		.loc 1 68 12 view .LVU107
+ 417              	.LBE39:
+ 418              	.LBE37:
+  74:Modules/ps2_controller.c ****     ps2_delay_us(15U);
+ 419              		.loc 1 74 5 is_stmt 1 view .LVU108
+ 420              	.LBB40:
+ 421              	.LBI40:
+  25:Modules/ps2_controller.c **** static inline void ps2_clk_low(void)  { HAL_GPIO_WritePin(PS2_CLK_GPIO_Port, PS2_CLK_Pin, GPIO_PIN_
+ 422              		.loc 1 25 20 view .LVU109
+ 423              	.LBB41:
+  25:Modules/ps2_controller.c **** static inline void ps2_clk_low(void)  { HAL_GPIO_WritePin(PS2_CLK_GPIO_Port, PS2_CLK_Pin, GPIO_PIN_
+ 424              		.loc 1 25 41 view .LVU110
+ 425 0034 0122     		movs	r2, #1
+ 426 0036 4FF48051 		mov	r1, #4096
+ 427 003a 0348     		ldr	r0, .L30
+ 428 003c FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 429              	.LVL40:
+ 430              	.LBE41:
+ 431              	.LBE40:
+  75:Modules/ps2_controller.c **** }
+ 432              		.loc 1 75 5 view .LVU111
+ 433 0040 0F20     		movs	r0, #15
+ 434 0042 FFF7FEFF 		bl	ps2_delay_us
+ 435              	.LVL41:
+  76:Modules/ps2_controller.c **** 
+ 436              		.loc 1 76 1 is_stmt 0 view .LVU112
+ 437 0046 F8BD     		pop	{r3, r4, r5, r6, r7, pc}
+ 438              	.LVL42:
+ 439              	.L31:
+  76:Modules/ps2_controller.c **** 
+ 440              		.loc 1 76 1 view .LVU113
+ 441              		.align	2
+ 442              	.L30:
+ 443 0048 000C0140 		.word	1073810432
+ 444              		.cfi_endproc
+ 445              	.LFE75:
+ 447              		.section	.text.ps2_configure_analog_mode,"ax",%progbits
+ 448              		.align	1
+ 449              		.syntax unified
+ 450              		.thumb
+ 451              		.thumb_func
+ 453              	ps2_configure_analog_mode:
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccK0c6Bb.s 			page 12
+
+
+ 454              	.LFB76:
+  79:Modules/ps2_controller.c ****     static const uint8_t cmd_enter_cfg[]  = { 0x01, 0x43, 0x00, 0x01, 0x00 };
+ 455              		.loc 1 79 1 is_stmt 1 view -0
+ 456              		.cfi_startproc
+ 457              		@ args = 0, pretend = 0, frame = 0
+ 458              		@ frame_needed = 0, uses_anonymous_args = 0
+ 459 0000 08B5     		push	{r3, lr}
+ 460              	.LCFI4:
+ 461              		.cfi_def_cfa_offset 8
+ 462              		.cfi_offset 3, -8
+ 463              		.cfi_offset 14, -4
+  80:Modules/ps2_controller.c ****     static const uint8_t cmd_set_analog[] = { 0x01, 0x44, 0x00, 0x01, 0x03, 0x00, 0x00, 0x00, 0x00 
+ 464              		.loc 1 80 5 view .LVU115
+  81:Modules/ps2_controller.c ****     static const uint8_t cmd_exit_cfg[]   = { 0x01, 0x43, 0x00, 0x00, 0x5A, 0x5A, 0x5A, 0x5A, 0x5A 
+ 465              		.loc 1 81 5 view .LVU116
+  82:Modules/ps2_controller.c **** 
+ 466              		.loc 1 82 5 view .LVU117
+  84:Modules/ps2_controller.c ****     HAL_Delay(2U);
+ 467              		.loc 1 84 5 view .LVU118
+ 468 0002 0522     		movs	r2, #5
+ 469 0004 0021     		movs	r1, #0
+ 470 0006 0B48     		ldr	r0, .L34
+ 471 0008 FFF7FEFF 		bl	ps2_send_packet
+ 472              	.LVL43:
+  85:Modules/ps2_controller.c ****     ps2_send_packet(cmd_set_analog, NULL, sizeof(cmd_set_analog));
+ 473              		.loc 1 85 5 view .LVU119
+ 474 000c 0220     		movs	r0, #2
+ 475 000e FFF7FEFF 		bl	HAL_Delay
+ 476              	.LVL44:
+  86:Modules/ps2_controller.c ****     HAL_Delay(2U);
+ 477              		.loc 1 86 5 view .LVU120
+ 478 0012 0922     		movs	r2, #9
+ 479 0014 0021     		movs	r1, #0
+ 480 0016 0848     		ldr	r0, .L34+4
+ 481 0018 FFF7FEFF 		bl	ps2_send_packet
+ 482              	.LVL45:
+  87:Modules/ps2_controller.c ****     ps2_send_packet(cmd_exit_cfg,   NULL, sizeof(cmd_exit_cfg));
+ 483              		.loc 1 87 5 view .LVU121
+ 484 001c 0220     		movs	r0, #2
+ 485 001e FFF7FEFF 		bl	HAL_Delay
+ 486              	.LVL46:
+  88:Modules/ps2_controller.c ****     HAL_Delay(2U);
+ 487              		.loc 1 88 5 view .LVU122
+ 488 0022 0922     		movs	r2, #9
+ 489 0024 0021     		movs	r1, #0
+ 490 0026 0548     		ldr	r0, .L34+8
+ 491 0028 FFF7FEFF 		bl	ps2_send_packet
+ 492              	.LVL47:
+  89:Modules/ps2_controller.c **** }
+ 493              		.loc 1 89 5 view .LVU123
+ 494 002c 0220     		movs	r0, #2
+ 495 002e FFF7FEFF 		bl	HAL_Delay
+ 496              	.LVL48:
+  90:Modules/ps2_controller.c **** 
+ 497              		.loc 1 90 1 is_stmt 0 view .LVU124
+ 498 0032 08BD     		pop	{r3, pc}
+ 499              	.L35:
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccK0c6Bb.s 			page 13
+
+
+ 500              		.align	2
+ 501              	.L34:
+ 502 0034 00000000 		.word	cmd_enter_cfg.3
+ 503 0038 00000000 		.word	cmd_set_analog.2
+ 504 003c 00000000 		.word	cmd_exit_cfg.1
+ 505              		.cfi_endproc
+ 506              	.LFE76:
+ 508              		.section	.text.PS2_Init,"ax",%progbits
+ 509              		.align	1
+ 510              		.global	PS2_Init
+ 511              		.syntax unified
+ 512              		.thumb
+ 513              		.thumb_func
+ 515              	PS2_Init:
+ 516              	.LFB78:
+ 114:Modules/ps2_controller.c **** 
+ 115:Modules/ps2_controller.c **** void PS2_Init(void)
+ 116:Modules/ps2_controller.c **** {
+ 517              		.loc 1 116 1 is_stmt 1 view -0
+ 518              		.cfi_startproc
+ 519              		@ args = 0, pretend = 0, frame = 0
+ 520              		@ frame_needed = 0, uses_anonymous_args = 0
+ 521 0000 10B5     		push	{r4, lr}
+ 522              	.LCFI5:
+ 523              		.cfi_def_cfa_offset 8
+ 524              		.cfi_offset 4, -8
+ 525              		.cfi_offset 14, -4
+ 117:Modules/ps2_controller.c ****     ps2_cs_high();
+ 526              		.loc 1 117 5 view .LVU126
+ 527              	.LBB42:
+ 528              	.LBI42:
+  25:Modules/ps2_controller.c **** static inline void ps2_clk_low(void)  { HAL_GPIO_WritePin(PS2_CLK_GPIO_Port, PS2_CLK_Pin, GPIO_PIN_
+ 529              		.loc 1 25 20 view .LVU127
+ 530              	.LBB43:
+  25:Modules/ps2_controller.c **** static inline void ps2_clk_low(void)  { HAL_GPIO_WritePin(PS2_CLK_GPIO_Port, PS2_CLK_Pin, GPIO_PIN_
+ 531              		.loc 1 25 41 view .LVU128
+ 532 0002 114C     		ldr	r4, .L38
+ 533 0004 0122     		movs	r2, #1
+ 534 0006 4FF48051 		mov	r1, #4096
+ 535 000a 2046     		mov	r0, r4
+ 536 000c FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 537              	.LVL49:
+ 538              	.LBE43:
+ 539              	.LBE42:
+ 118:Modules/ps2_controller.c ****     ps2_clk_high();
+ 540              		.loc 1 118 5 view .LVU129
+ 541              	.LBB44:
+ 542              	.LBI44:
+  27:Modules/ps2_controller.c **** static inline void ps2_cmd_bit(bool b)
+ 543              		.loc 1 27 20 view .LVU130
+ 544              	.LBB45:
+  27:Modules/ps2_controller.c **** static inline void ps2_cmd_bit(bool b)
+ 545              		.loc 1 27 41 view .LVU131
+ 546 0010 0122     		movs	r2, #1
+ 547 0012 4FF40051 		mov	r1, #8192
+ 548 0016 2046     		mov	r0, r4
+ 549 0018 FFF7FEFF 		bl	HAL_GPIO_WritePin
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccK0c6Bb.s 			page 14
+
+
+ 550              	.LVL50:
+ 551              	.LBE45:
+ 552              	.LBE44:
+ 119:Modules/ps2_controller.c ****     ps2_cmd_bit(false);
+ 553              		.loc 1 119 5 view .LVU132
+ 554              	.LBB46:
+ 555              	.LBI46:
+  28:Modules/ps2_controller.c **** {
+ 556              		.loc 1 28 20 view .LVU133
+ 557              	.LBB47:
+  30:Modules/ps2_controller.c **** }
+ 558              		.loc 1 30 5 view .LVU134
+ 559 001c 0022     		movs	r2, #0
+ 560 001e 4FF40061 		mov	r1, #2048
+ 561 0022 2046     		mov	r0, r4
+ 562 0024 FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 563              	.LVL51:
+  30:Modules/ps2_controller.c **** }
+ 564              		.loc 1 30 5 is_stmt 0 view .LVU135
+ 565              	.LBE47:
+ 566              	.LBE46:
+ 120:Modules/ps2_controller.c ****     HAL_Delay(20U);
+ 567              		.loc 1 120 5 is_stmt 1 view .LVU136
+ 568 0028 1420     		movs	r0, #20
+ 569 002a FFF7FEFF 		bl	HAL_Delay
+ 570              	.LVL52:
+ 121:Modules/ps2_controller.c **** 
+ 122:Modules/ps2_controller.c ****     ps2_configure_analog_mode();
+ 571              		.loc 1 122 5 view .LVU137
+ 572 002e FFF7FEFF 		bl	ps2_configure_analog_mode
+ 573              	.LVL53:
+ 123:Modules/ps2_controller.c **** 
+ 124:Modules/ps2_controller.c ****     s_last_valid_tick    = 0U;
+ 574              		.loc 1 124 5 view .LVU138
+ 575              		.loc 1 124 26 is_stmt 0 view .LVU139
+ 576 0032 0023     		movs	r3, #0
+ 577 0034 054A     		ldr	r2, .L38+4
+ 578 0036 1360     		str	r3, [r2]
+ 125:Modules/ps2_controller.c ****     s_ever_connected     = false;
+ 579              		.loc 1 125 5 is_stmt 1 view .LVU140
+ 580              		.loc 1 125 26 is_stmt 0 view .LVU141
+ 581 0038 054A     		ldr	r2, .L38+8
+ 582 003a 1370     		strb	r3, [r2]
+ 126:Modules/ps2_controller.c ****     s_last_reconfig_tick = HAL_GetTick();
+ 583              		.loc 1 126 5 is_stmt 1 view .LVU142
+ 584              		.loc 1 126 28 is_stmt 0 view .LVU143
+ 585 003c FFF7FEFF 		bl	HAL_GetTick
+ 586              	.LVL54:
+ 587              		.loc 1 126 26 discriminator 1 view .LVU144
+ 588 0040 044B     		ldr	r3, .L38+12
+ 589 0042 1860     		str	r0, [r3]
+ 127:Modules/ps2_controller.c **** }
+ 590              		.loc 1 127 1 view .LVU145
+ 591 0044 10BD     		pop	{r4, pc}
+ 592              	.L39:
+ 593 0046 00BF     		.align	2
+ 594              	.L38:
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccK0c6Bb.s 			page 15
+
+
+ 595 0048 000C0140 		.word	1073810432
+ 596 004c 00000000 		.word	s_last_valid_tick
+ 597 0050 00000000 		.word	s_ever_connected
+ 598 0054 00000000 		.word	s_last_reconfig_tick
+ 599              		.cfi_endproc
+ 600              	.LFE78:
+ 602              		.section	.text.PS2_Poll,"ax",%progbits
+ 603              		.align	1
+ 604              		.global	PS2_Poll
+ 605              		.syntax unified
+ 606              		.thumb
+ 607              		.thumb_func
+ 609              	PS2_Poll:
+ 610              	.LVL55:
+ 611              	.LFB79:
+ 128:Modules/ps2_controller.c **** 
+ 129:Modules/ps2_controller.c **** bool PS2_Poll(PS2_State_t *state)
+ 130:Modules/ps2_controller.c **** {
+ 612              		.loc 1 130 1 is_stmt 1 view -0
+ 613              		.cfi_startproc
+ 614              		@ args = 0, pretend = 0, frame = 16
+ 615              		@ frame_needed = 0, uses_anonymous_args = 0
+ 616              		.loc 1 130 1 is_stmt 0 view .LVU147
+ 617 0000 F0B5     		push	{r4, r5, r6, r7, lr}
+ 618              	.LCFI6:
+ 619              		.cfi_def_cfa_offset 20
+ 620              		.cfi_offset 4, -20
+ 621              		.cfi_offset 5, -16
+ 622              		.cfi_offset 6, -12
+ 623              		.cfi_offset 7, -8
+ 624              		.cfi_offset 14, -4
+ 625 0002 85B0     		sub	sp, sp, #20
+ 626              	.LCFI7:
+ 627              		.cfi_def_cfa_offset 40
+ 628 0004 0446     		mov	r4, r0
+ 131:Modules/ps2_controller.c ****     static const uint8_t cmd_poll[9] = { 0x01, 0x42, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 };
+ 629              		.loc 1 131 5 is_stmt 1 view .LVU148
+ 132:Modules/ps2_controller.c ****     uint8_t rx[9] = {0};
+ 630              		.loc 1 132 5 view .LVU149
+ 631              		.loc 1 132 13 is_stmt 0 view .LVU150
+ 632 0006 0023     		movs	r3, #0
+ 633 0008 0193     		str	r3, [sp, #4]
+ 634 000a 0293     		str	r3, [sp, #8]
+ 635 000c 8DF80C30 		strb	r3, [sp, #12]
+ 133:Modules/ps2_controller.c ****     uint32_t now = HAL_GetTick();
+ 636              		.loc 1 133 5 is_stmt 1 view .LVU151
+ 637              		.loc 1 133 20 is_stmt 0 view .LVU152
+ 638 0010 FFF7FEFF 		bl	HAL_GetTick
+ 639              	.LVL56:
+ 134:Modules/ps2_controller.c **** 
+ 135:Modules/ps2_controller.c ****     if (state == NULL)
+ 640              		.loc 1 135 5 is_stmt 1 view .LVU153
+ 641              		.loc 1 135 8 is_stmt 0 view .LVU154
+ 642 0014 002C     		cmp	r4, #0
+ 643 0016 7FD0     		beq	.L49
+ 644 0018 0546     		mov	r5, r0
+ 136:Modules/ps2_controller.c ****     {
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccK0c6Bb.s 			page 16
+
+
+ 137:Modules/ps2_controller.c ****         return false;
+ 138:Modules/ps2_controller.c ****     }
+ 139:Modules/ps2_controller.c **** 
+ 140:Modules/ps2_controller.c ****     ps2_send_packet(cmd_poll, rx, 9U);
+ 645              		.loc 1 140 5 is_stmt 1 view .LVU155
+ 646 001a 0922     		movs	r2, #9
+ 647 001c 01A9     		add	r1, sp, #4
+ 648 001e 3F48     		ldr	r0, .L54
+ 649              	.LVL57:
+ 650              		.loc 1 140 5 is_stmt 0 view .LVU156
+ 651 0020 FFF7FEFF 		bl	ps2_send_packet
+ 652              	.LVL58:
+ 141:Modules/ps2_controller.c **** 
+ 142:Modules/ps2_controller.c ****     bool packet_ok = (rx[2] == 0x5AU) && (rx[1] == 0x73U || rx[1] == 0x41U);
+ 653              		.loc 1 142 5 is_stmt 1 view .LVU157
+ 654              		.loc 1 142 25 is_stmt 0 view .LVU158
+ 655 0024 9DF80630 		ldrb	r3, [sp, #6]	@ zero_extendqisi2
+ 656              		.loc 1 142 39 view .LVU159
+ 657 0028 5A2B     		cmp	r3, #90
+ 658 002a 13D0     		beq	.L52
+ 659              	.L42:
+ 660              	.LVL59:
+ 143:Modules/ps2_controller.c **** 
+ 144:Modules/ps2_controller.c ****     if (packet_ok)
+ 661              		.loc 1 144 5 is_stmt 1 view .LVU160
+ 145:Modules/ps2_controller.c ****     {
+ 146:Modules/ps2_controller.c ****         s_last_valid_tick = now;
+ 147:Modules/ps2_controller.c ****         s_ever_connected  = true;
+ 148:Modules/ps2_controller.c **** 
+ 149:Modules/ps2_controller.c ****         state->connected   = true;
+ 150:Modules/ps2_controller.c ****         state->mode_id     = rx[1];
+ 151:Modules/ps2_controller.c ****         state->analog_mode = (rx[1] == 0x73U);
+ 152:Modules/ps2_controller.c **** 
+ 153:Modules/ps2_controller.c ****         /* 山寨手柄掉回绿灯数字模式时，每秒自动尝试切回红灯模拟模式 */
+ 154:Modules/ps2_controller.c ****         if (!state->analog_mode && ((now - s_last_reconfig_tick) >= 1000U))
+ 155:Modules/ps2_controller.c ****         {
+ 156:Modules/ps2_controller.c ****             s_last_reconfig_tick = now;
+ 157:Modules/ps2_controller.c ****             ps2_configure_analog_mode();
+ 158:Modules/ps2_controller.c ****         }
+ 159:Modules/ps2_controller.c **** 
+ 160:Modules/ps2_controller.c ****         uint16_t cur_btns = (uint16_t)(~(((uint16_t)rx[4] << 8) | (uint16_t)rx[3]));
+ 161:Modules/ps2_controller.c ****         state->prev_buttons = state->buttons;
+ 162:Modules/ps2_controller.c ****         state->buttons      = cur_btns;
+ 163:Modules/ps2_controller.c ****         state->pressed_edge = (uint16_t)(cur_btns & (~state->prev_buttons));
+ 164:Modules/ps2_controller.c **** 
+ 165:Modules/ps2_controller.c ****         if (state->analog_mode)
+ 166:Modules/ps2_controller.c ****         {
+ 167:Modules/ps2_controller.c ****             state->raw_rx = rx[5];
+ 168:Modules/ps2_controller.c ****             state->raw_ry = rx[6];
+ 169:Modules/ps2_controller.c ****             state->raw_lx = rx[7];
+ 170:Modules/ps2_controller.c ****             state->raw_ly = rx[8];
+ 171:Modules/ps2_controller.c **** 
+ 172:Modules/ps2_controller.c ****             state->rx = normalize_stick(rx[5]);
+ 173:Modules/ps2_controller.c ****             state->ry = normalize_stick(rx[6]);
+ 174:Modules/ps2_controller.c ****             state->lx = normalize_stick(rx[7]);
+ 175:Modules/ps2_controller.c ****             state->ly = normalize_stick(rx[8]);
+ 176:Modules/ps2_controller.c ****         }
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccK0c6Bb.s 			page 17
+
+
+ 177:Modules/ps2_controller.c ****         else
+ 178:Modules/ps2_controller.c ****         {
+ 179:Modules/ps2_controller.c ****             state->raw_rx = 128U;
+ 180:Modules/ps2_controller.c ****             state->raw_ry = 128U;
+ 181:Modules/ps2_controller.c ****             state->raw_lx = 128U;
+ 182:Modules/ps2_controller.c ****             state->raw_ly = 128U;
+ 183:Modules/ps2_controller.c ****             state->rx = 0;
+ 184:Modules/ps2_controller.c ****             state->ry = 0;
+ 185:Modules/ps2_controller.c ****             state->lx = 0;
+ 186:Modules/ps2_controller.c ****             state->ly = 0;
+ 187:Modules/ps2_controller.c ****         }
+ 188:Modules/ps2_controller.c **** 
+ 189:Modules/ps2_controller.c ****         return true;
+ 190:Modules/ps2_controller.c ****     }
+ 191:Modules/ps2_controller.c **** 
+ 192:Modules/ps2_controller.c ****     if (!s_ever_connected || ((now - s_last_valid_tick) >= PS2_SIGNAL_LOST_TIMEOUT_MS))
+ 662              		.loc 1 192 5 view .LVU161
+ 663              		.loc 1 192 9 is_stmt 0 view .LVU162
+ 664 002c 3C4B     		ldr	r3, .L54+4
+ 665 002e 1B78     		ldrb	r3, [r3]	@ zero_extendqisi2
+ 666              		.loc 1 192 8 view .LVU163
+ 667 0030 002B     		cmp	r3, #0
+ 668 0032 69D1     		bne	.L44
+ 669              	.L45:
+ 193:Modules/ps2_controller.c ****     {
+ 194:Modules/ps2_controller.c ****         state->connected    = false;
+ 670              		.loc 1 194 9 is_stmt 1 view .LVU164
+ 671              		.loc 1 194 29 is_stmt 0 view .LVU165
+ 672 0034 0020     		movs	r0, #0
+ 673 0036 2070     		strb	r0, [r4]
+ 195:Modules/ps2_controller.c ****         state->analog_mode  = false;
+ 674              		.loc 1 195 9 is_stmt 1 view .LVU166
+ 675              		.loc 1 195 29 is_stmt 0 view .LVU167
+ 676 0038 6070     		strb	r0, [r4, #1]
+ 196:Modules/ps2_controller.c ****         state->mode_id      = rx[1];
+ 677              		.loc 1 196 9 is_stmt 1 view .LVU168
+ 678              		.loc 1 196 33 is_stmt 0 view .LVU169
+ 679 003a 9DF80530 		ldrb	r3, [sp, #5]	@ zero_extendqisi2
+ 680              		.loc 1 196 29 view .LVU170
+ 681 003e A370     		strb	r3, [r4, #2]
+ 197:Modules/ps2_controller.c ****         state->prev_buttons = state->buttons;
+ 682              		.loc 1 197 9 is_stmt 1 view .LVU171
+ 683              		.loc 1 197 36 is_stmt 0 view .LVU172
+ 684 0040 A388     		ldrh	r3, [r4, #4]
+ 685              		.loc 1 197 29 view .LVU173
+ 686 0042 E380     		strh	r3, [r4, #6]	@ movhi
+ 198:Modules/ps2_controller.c ****         state->buttons      = 0U;
+ 687              		.loc 1 198 9 is_stmt 1 view .LVU174
+ 688              		.loc 1 198 29 is_stmt 0 view .LVU175
+ 689 0044 A080     		strh	r0, [r4, #4]	@ movhi
+ 199:Modules/ps2_controller.c ****         state->pressed_edge = 0U;
+ 690              		.loc 1 199 9 is_stmt 1 view .LVU176
+ 691              		.loc 1 199 29 is_stmt 0 view .LVU177
+ 692 0046 2081     		strh	r0, [r4, #8]	@ movhi
+ 200:Modules/ps2_controller.c ****         state->lx = 0;
+ 693              		.loc 1 200 9 is_stmt 1 view .LVU178
+ 694              		.loc 1 200 19 is_stmt 0 view .LVU179
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccK0c6Bb.s 			page 18
+
+
+ 695 0048 6081     		strh	r0, [r4, #10]	@ movhi
+ 201:Modules/ps2_controller.c ****         state->ly = 0;
+ 696              		.loc 1 201 9 is_stmt 1 view .LVU180
+ 697              		.loc 1 201 19 is_stmt 0 view .LVU181
+ 698 004a A081     		strh	r0, [r4, #12]	@ movhi
+ 202:Modules/ps2_controller.c ****         state->rx = 0;
+ 699              		.loc 1 202 9 is_stmt 1 view .LVU182
+ 700              		.loc 1 202 19 is_stmt 0 view .LVU183
+ 701 004c E081     		strh	r0, [r4, #14]	@ movhi
+ 203:Modules/ps2_controller.c ****         state->ry = 0;
+ 702              		.loc 1 203 9 is_stmt 1 view .LVU184
+ 703              		.loc 1 203 19 is_stmt 0 view .LVU185
+ 704 004e 2082     		strh	r0, [r4, #16]	@ movhi
+ 705              	.LVL60:
+ 706              	.L41:
+ 204:Modules/ps2_controller.c ****     }
+ 205:Modules/ps2_controller.c **** 
+ 206:Modules/ps2_controller.c ****     return false;
+ 207:Modules/ps2_controller.c **** }
+ 707              		.loc 1 207 1 view .LVU186
+ 708 0050 05B0     		add	sp, sp, #20
+ 709              	.LCFI8:
+ 710              		.cfi_remember_state
+ 711              		.cfi_def_cfa_offset 20
+ 712              		@ sp needed
+ 713 0052 F0BD     		pop	{r4, r5, r6, r7, pc}
+ 714              	.LVL61:
+ 715              	.L52:
+ 716              	.LCFI9:
+ 717              		.cfi_restore_state
+ 142:Modules/ps2_controller.c **** 
+ 718              		.loc 1 142 45 discriminator 1 view .LVU187
+ 719 0054 9DF80530 		ldrb	r3, [sp, #5]	@ zero_extendqisi2
+ 142:Modules/ps2_controller.c **** 
+ 720              		.loc 1 142 39 discriminator 1 view .LVU188
+ 721 0058 732B     		cmp	r3, #115
+ 722 005a 01D0     		beq	.L43
+ 142:Modules/ps2_controller.c **** 
+ 723              		.loc 1 142 58 discriminator 4 view .LVU189
+ 724 005c 412B     		cmp	r3, #65
+ 725 005e E5D1     		bne	.L42
+ 726              	.L43:
+ 727              	.LBB48:
+ 146:Modules/ps2_controller.c ****         s_ever_connected  = true;
+ 728              		.loc 1 146 9 is_stmt 1 view .LVU190
+ 146:Modules/ps2_controller.c ****         s_ever_connected  = true;
+ 729              		.loc 1 146 27 is_stmt 0 view .LVU191
+ 730 0060 304B     		ldr	r3, .L54+8
+ 731 0062 1D60     		str	r5, [r3]
+ 147:Modules/ps2_controller.c **** 
+ 732              		.loc 1 147 9 is_stmt 1 view .LVU192
+ 147:Modules/ps2_controller.c **** 
+ 733              		.loc 1 147 27 is_stmt 0 view .LVU193
+ 734 0064 0123     		movs	r3, #1
+ 735 0066 2E4A     		ldr	r2, .L54+4
+ 736 0068 1370     		strb	r3, [r2]
+ 149:Modules/ps2_controller.c ****         state->mode_id     = rx[1];
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccK0c6Bb.s 			page 19
+
+
+ 737              		.loc 1 149 9 is_stmt 1 view .LVU194
+ 149:Modules/ps2_controller.c ****         state->mode_id     = rx[1];
+ 738              		.loc 1 149 28 is_stmt 0 view .LVU195
+ 739 006a 2370     		strb	r3, [r4]
+ 150:Modules/ps2_controller.c ****         state->analog_mode = (rx[1] == 0x73U);
+ 740              		.loc 1 150 9 is_stmt 1 view .LVU196
+ 150:Modules/ps2_controller.c ****         state->analog_mode = (rx[1] == 0x73U);
+ 741              		.loc 1 150 32 is_stmt 0 view .LVU197
+ 742 006c 9DF80530 		ldrb	r3, [sp, #5]	@ zero_extendqisi2
+ 150:Modules/ps2_controller.c ****         state->analog_mode = (rx[1] == 0x73U);
+ 743              		.loc 1 150 28 view .LVU198
+ 744 0070 A370     		strb	r3, [r4, #2]
+ 151:Modules/ps2_controller.c **** 
+ 745              		.loc 1 151 9 is_stmt 1 view .LVU199
+ 151:Modules/ps2_controller.c **** 
+ 746              		.loc 1 151 37 is_stmt 0 view .LVU200
+ 747 0072 732B     		cmp	r3, #115
+ 748 0074 0CBF     		ite	eq
+ 749 0076 0123     		moveq	r3, #1
+ 750 0078 0023     		movne	r3, #0
+ 151:Modules/ps2_controller.c **** 
+ 751              		.loc 1 151 28 view .LVU201
+ 752 007a 6370     		strb	r3, [r4, #1]
+ 154:Modules/ps2_controller.c ****         {
+ 753              		.loc 1 154 9 is_stmt 1 view .LVU202
+ 154:Modules/ps2_controller.c ****         {
+ 754              		.loc 1 154 12 is_stmt 0 view .LVU203
+ 755 007c 05D0     		beq	.L46
+ 154:Modules/ps2_controller.c ****         {
+ 756              		.loc 1 154 42 discriminator 1 view .LVU204
+ 757 007e 2A4B     		ldr	r3, .L54+12
+ 758 0080 1B68     		ldr	r3, [r3]
+ 759 0082 EB1A     		subs	r3, r5, r3
+ 154:Modules/ps2_controller.c ****         {
+ 760              		.loc 1 154 33 discriminator 1 view .LVU205
+ 761 0084 B3F57A7F 		cmp	r3, #1000
+ 762 0088 2ED2     		bcs	.L53
+ 763              	.L46:
+ 160:Modules/ps2_controller.c ****         state->prev_buttons = state->buttons;
+ 764              		.loc 1 160 9 is_stmt 1 view .LVU206
+ 160:Modules/ps2_controller.c ****         state->prev_buttons = state->buttons;
+ 765              		.loc 1 160 55 is_stmt 0 view .LVU207
+ 766 008a 9DF80820 		ldrb	r2, [sp, #8]	@ zero_extendqisi2
+ 160:Modules/ps2_controller.c ****         state->prev_buttons = state->buttons;
+ 767              		.loc 1 160 79 view .LVU208
+ 768 008e 9DF80730 		ldrb	r3, [sp, #7]	@ zero_extendqisi2
+ 160:Modules/ps2_controller.c ****         state->prev_buttons = state->buttons;
+ 769              		.loc 1 160 65 view .LVU209
+ 770 0092 43EA0223 		orr	r3, r3, r2, lsl #8
+ 771 0096 1AB2     		sxth	r2, r3
+ 160:Modules/ps2_controller.c ****         state->prev_buttons = state->buttons;
+ 772              		.loc 1 160 18 view .LVU210
+ 773 0098 DB43     		mvns	r3, r3
+ 774              	.LVL62:
+ 161:Modules/ps2_controller.c ****         state->buttons      = cur_btns;
+ 775              		.loc 1 161 9 is_stmt 1 view .LVU211
+ 161:Modules/ps2_controller.c ****         state->buttons      = cur_btns;
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccK0c6Bb.s 			page 20
+
+
+ 776              		.loc 1 161 36 is_stmt 0 view .LVU212
+ 777 009a A188     		ldrh	r1, [r4, #4]
+ 161:Modules/ps2_controller.c ****         state->buttons      = cur_btns;
+ 778              		.loc 1 161 29 view .LVU213
+ 779 009c E180     		strh	r1, [r4, #6]	@ movhi
+ 162:Modules/ps2_controller.c ****         state->pressed_edge = (uint16_t)(cur_btns & (~state->prev_buttons));
+ 780              		.loc 1 162 9 is_stmt 1 view .LVU214
+ 162:Modules/ps2_controller.c ****         state->pressed_edge = (uint16_t)(cur_btns & (~state->prev_buttons));
+ 781              		.loc 1 162 29 is_stmt 0 view .LVU215
+ 782 009e A380     		strh	r3, [r4, #4]	@ movhi
+ 163:Modules/ps2_controller.c **** 
+ 783              		.loc 1 163 9 is_stmt 1 view .LVU216
+ 163:Modules/ps2_controller.c **** 
+ 784              		.loc 1 163 51 is_stmt 0 view .LVU217
+ 785 00a0 09B2     		sxth	r1, r1
+ 786 00a2 42EA0103 		orr	r3, r2, r1
+ 787              	.LVL63:
+ 163:Modules/ps2_controller.c **** 
+ 788              		.loc 1 163 51 view .LVU218
+ 789 00a6 DB43     		mvns	r3, r3
+ 163:Modules/ps2_controller.c **** 
+ 790              		.loc 1 163 29 view .LVU219
+ 791 00a8 2381     		strh	r3, [r4, #8]	@ movhi
+ 165:Modules/ps2_controller.c ****         {
+ 792              		.loc 1 165 9 is_stmt 1 view .LVU220
+ 165:Modules/ps2_controller.c ****         {
+ 793              		.loc 1 165 18 is_stmt 0 view .LVU221
+ 794 00aa 6378     		ldrb	r3, [r4, #1]	@ zero_extendqisi2
+ 165:Modules/ps2_controller.c ****         {
+ 795              		.loc 1 165 12 view .LVU222
+ 796 00ac 0BB3     		cbz	r3, .L47
+ 167:Modules/ps2_controller.c ****             state->raw_ry = rx[6];
+ 797              		.loc 1 167 13 is_stmt 1 view .LVU223
+ 167:Modules/ps2_controller.c ****             state->raw_ry = rx[6];
+ 798              		.loc 1 167 31 is_stmt 0 view .LVU224
+ 799 00ae 9DF80900 		ldrb	r0, [sp, #9]	@ zero_extendqisi2
+ 167:Modules/ps2_controller.c ****             state->raw_ry = rx[6];
+ 800              		.loc 1 167 27 view .LVU225
+ 801 00b2 A074     		strb	r0, [r4, #18]
+ 168:Modules/ps2_controller.c ****             state->raw_lx = rx[7];
+ 802              		.loc 1 168 13 is_stmt 1 view .LVU226
+ 168:Modules/ps2_controller.c ****             state->raw_lx = rx[7];
+ 803              		.loc 1 168 31 is_stmt 0 view .LVU227
+ 804 00b4 9DF80A70 		ldrb	r7, [sp, #10]	@ zero_extendqisi2
+ 168:Modules/ps2_controller.c ****             state->raw_lx = rx[7];
+ 805              		.loc 1 168 27 view .LVU228
+ 806 00b8 E774     		strb	r7, [r4, #19]
+ 169:Modules/ps2_controller.c ****             state->raw_ly = rx[8];
+ 807              		.loc 1 169 13 is_stmt 1 view .LVU229
+ 169:Modules/ps2_controller.c ****             state->raw_ly = rx[8];
+ 808              		.loc 1 169 31 is_stmt 0 view .LVU230
+ 809 00ba 9DF80B60 		ldrb	r6, [sp, #11]	@ zero_extendqisi2
+ 169:Modules/ps2_controller.c ****             state->raw_ly = rx[8];
+ 810              		.loc 1 169 27 view .LVU231
+ 811 00be 2675     		strb	r6, [r4, #20]
+ 170:Modules/ps2_controller.c **** 
+ 812              		.loc 1 170 13 is_stmt 1 view .LVU232
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccK0c6Bb.s 			page 21
+
+
+ 170:Modules/ps2_controller.c **** 
+ 813              		.loc 1 170 31 is_stmt 0 view .LVU233
+ 814 00c0 9DF80C50 		ldrb	r5, [sp, #12]	@ zero_extendqisi2
+ 815              	.LVL64:
+ 170:Modules/ps2_controller.c **** 
+ 816              		.loc 1 170 27 view .LVU234
+ 817 00c4 6575     		strb	r5, [r4, #21]
+ 172:Modules/ps2_controller.c ****             state->ry = normalize_stick(rx[6]);
+ 818              		.loc 1 172 13 is_stmt 1 view .LVU235
+ 172:Modules/ps2_controller.c ****             state->ry = normalize_stick(rx[6]);
+ 819              		.loc 1 172 25 is_stmt 0 view .LVU236
+ 820 00c6 FFF7FEFF 		bl	normalize_stick
+ 821              	.LVL65:
+ 172:Modules/ps2_controller.c ****             state->ry = normalize_stick(rx[6]);
+ 822              		.loc 1 172 23 discriminator 1 view .LVU237
+ 823 00ca E081     		strh	r0, [r4, #14]	@ movhi
+ 173:Modules/ps2_controller.c ****             state->lx = normalize_stick(rx[7]);
+ 824              		.loc 1 173 13 is_stmt 1 view .LVU238
+ 173:Modules/ps2_controller.c ****             state->lx = normalize_stick(rx[7]);
+ 825              		.loc 1 173 25 is_stmt 0 view .LVU239
+ 826 00cc 3846     		mov	r0, r7
+ 827 00ce FFF7FEFF 		bl	normalize_stick
+ 828              	.LVL66:
+ 173:Modules/ps2_controller.c ****             state->lx = normalize_stick(rx[7]);
+ 829              		.loc 1 173 23 discriminator 1 view .LVU240
+ 830 00d2 2082     		strh	r0, [r4, #16]	@ movhi
+ 174:Modules/ps2_controller.c ****             state->ly = normalize_stick(rx[8]);
+ 831              		.loc 1 174 13 is_stmt 1 view .LVU241
+ 174:Modules/ps2_controller.c ****             state->ly = normalize_stick(rx[8]);
+ 832              		.loc 1 174 25 is_stmt 0 view .LVU242
+ 833 00d4 3046     		mov	r0, r6
+ 834 00d6 FFF7FEFF 		bl	normalize_stick
+ 835              	.LVL67:
+ 174:Modules/ps2_controller.c ****             state->ly = normalize_stick(rx[8]);
+ 836              		.loc 1 174 23 discriminator 1 view .LVU243
+ 837 00da 6081     		strh	r0, [r4, #10]	@ movhi
+ 175:Modules/ps2_controller.c ****         }
+ 838              		.loc 1 175 13 is_stmt 1 view .LVU244
+ 175:Modules/ps2_controller.c ****         }
+ 839              		.loc 1 175 25 is_stmt 0 view .LVU245
+ 840 00dc 2846     		mov	r0, r5
+ 841 00de FFF7FEFF 		bl	normalize_stick
+ 842              	.LVL68:
+ 175:Modules/ps2_controller.c ****         }
+ 843              		.loc 1 175 23 discriminator 1 view .LVU246
+ 844 00e2 A081     		strh	r0, [r4, #12]	@ movhi
+ 845              	.L48:
+ 189:Modules/ps2_controller.c ****     }
+ 846              		.loc 1 189 9 is_stmt 1 view .LVU247
+ 189:Modules/ps2_controller.c ****     }
+ 847              		.loc 1 189 16 is_stmt 0 view .LVU248
+ 848 00e4 0120     		movs	r0, #1
+ 849 00e6 B3E7     		b	.L41
+ 850              	.LVL69:
+ 851              	.L53:
+ 156:Modules/ps2_controller.c ****             ps2_configure_analog_mode();
+ 852              		.loc 1 156 13 is_stmt 1 view .LVU249
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccK0c6Bb.s 			page 22
+
+
+ 156:Modules/ps2_controller.c ****             ps2_configure_analog_mode();
+ 853              		.loc 1 156 34 is_stmt 0 view .LVU250
+ 854 00e8 0F4B     		ldr	r3, .L54+12
+ 855 00ea 1D60     		str	r5, [r3]
+ 157:Modules/ps2_controller.c ****         }
+ 856              		.loc 1 157 13 is_stmt 1 view .LVU251
+ 857 00ec FFF7FEFF 		bl	ps2_configure_analog_mode
+ 858              	.LVL70:
+ 859 00f0 CBE7     		b	.L46
+ 860              	.LVL71:
+ 861              	.L47:
+ 179:Modules/ps2_controller.c ****             state->raw_ry = 128U;
+ 862              		.loc 1 179 13 view .LVU252
+ 179:Modules/ps2_controller.c ****             state->raw_ry = 128U;
+ 863              		.loc 1 179 27 is_stmt 0 view .LVU253
+ 864 00f2 8023     		movs	r3, #128
+ 865 00f4 A374     		strb	r3, [r4, #18]
+ 180:Modules/ps2_controller.c ****             state->raw_lx = 128U;
+ 866              		.loc 1 180 13 is_stmt 1 view .LVU254
+ 180:Modules/ps2_controller.c ****             state->raw_lx = 128U;
+ 867              		.loc 1 180 27 is_stmt 0 view .LVU255
+ 868 00f6 E374     		strb	r3, [r4, #19]
+ 181:Modules/ps2_controller.c ****             state->raw_ly = 128U;
+ 869              		.loc 1 181 13 is_stmt 1 view .LVU256
+ 181:Modules/ps2_controller.c ****             state->raw_ly = 128U;
+ 870              		.loc 1 181 27 is_stmt 0 view .LVU257
+ 871 00f8 2375     		strb	r3, [r4, #20]
+ 182:Modules/ps2_controller.c ****             state->rx = 0;
+ 872              		.loc 1 182 13 is_stmt 1 view .LVU258
+ 182:Modules/ps2_controller.c ****             state->rx = 0;
+ 873              		.loc 1 182 27 is_stmt 0 view .LVU259
+ 874 00fa 6375     		strb	r3, [r4, #21]
+ 183:Modules/ps2_controller.c ****             state->ry = 0;
+ 875              		.loc 1 183 13 is_stmt 1 view .LVU260
+ 183:Modules/ps2_controller.c ****             state->ry = 0;
+ 876              		.loc 1 183 23 is_stmt 0 view .LVU261
+ 877 00fc 0023     		movs	r3, #0
+ 878 00fe E381     		strh	r3, [r4, #14]	@ movhi
+ 184:Modules/ps2_controller.c ****             state->lx = 0;
+ 879              		.loc 1 184 13 is_stmt 1 view .LVU262
+ 184:Modules/ps2_controller.c ****             state->lx = 0;
+ 880              		.loc 1 184 23 is_stmt 0 view .LVU263
+ 881 0100 2382     		strh	r3, [r4, #16]	@ movhi
+ 185:Modules/ps2_controller.c ****             state->ly = 0;
+ 882              		.loc 1 185 13 is_stmt 1 view .LVU264
+ 185:Modules/ps2_controller.c ****             state->ly = 0;
+ 883              		.loc 1 185 23 is_stmt 0 view .LVU265
+ 884 0102 6381     		strh	r3, [r4, #10]	@ movhi
+ 186:Modules/ps2_controller.c ****         }
+ 885              		.loc 1 186 13 is_stmt 1 view .LVU266
+ 186:Modules/ps2_controller.c ****         }
+ 886              		.loc 1 186 23 is_stmt 0 view .LVU267
+ 887 0104 A381     		strh	r3, [r4, #12]	@ movhi
+ 888 0106 EDE7     		b	.L48
+ 889              	.LVL72:
+ 890              	.L44:
+ 186:Modules/ps2_controller.c ****         }
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccK0c6Bb.s 			page 23
+
+
+ 891              		.loc 1 186 23 view .LVU268
+ 892              	.LBE48:
+ 192:Modules/ps2_controller.c ****     {
+ 893              		.loc 1 192 36 discriminator 1 view .LVU269
+ 894 0108 064B     		ldr	r3, .L54+8
+ 895 010a 1868     		ldr	r0, [r3]
+ 896 010c 281A     		subs	r0, r5, r0
+ 192:Modules/ps2_controller.c ****     {
+ 897              		.loc 1 192 27 discriminator 1 view .LVU270
+ 898 010e B0F5AF7F 		cmp	r0, #350
+ 899 0112 8FD2     		bcs	.L45
+ 206:Modules/ps2_controller.c **** }
+ 900              		.loc 1 206 12 view .LVU271
+ 901 0114 0020     		movs	r0, #0
+ 902 0116 9BE7     		b	.L41
+ 903              	.LVL73:
+ 904              	.L49:
+ 137:Modules/ps2_controller.c ****     }
+ 905              		.loc 1 137 16 view .LVU272
+ 906 0118 0020     		movs	r0, #0
+ 907              	.LVL74:
+ 137:Modules/ps2_controller.c ****     }
+ 908              		.loc 1 137 16 view .LVU273
+ 909 011a 99E7     		b	.L41
+ 910              	.L55:
+ 911              		.align	2
+ 912              	.L54:
+ 913 011c 00000000 		.word	cmd_poll.0
+ 914 0120 00000000 		.word	s_ever_connected
+ 915 0124 00000000 		.word	s_last_valid_tick
+ 916 0128 00000000 		.word	s_last_reconfig_tick
+ 917              		.cfi_endproc
+ 918              	.LFE79:
+ 920              		.section	.rodata.cmd_poll.0,"a"
+ 921              		.align	2
+ 924              	cmd_poll.0:
+ 925 0000 01420000 		.ascii	"\001B\000\000\000\000\000\000\000"
+ 925      00000000 
+ 925      00
+ 926              		.section	.rodata.cmd_exit_cfg.1,"a"
+ 927              		.align	2
+ 930              	cmd_exit_cfg.1:
+ 931 0000 01430000 		.ascii	"\001C\000\000ZZZZZ"
+ 931      5A5A5A5A 
+ 931      5A
+ 932              		.section	.rodata.cmd_set_analog.2,"a"
+ 933              		.align	2
+ 936              	cmd_set_analog.2:
+ 937 0000 01440001 		.ascii	"\001D\000\001\003\000\000\000\000"
+ 937      03000000 
+ 937      00
+ 938              		.section	.rodata.cmd_enter_cfg.3,"a"
+ 939              		.align	2
+ 942              	cmd_enter_cfg.3:
+ 943 0000 01430001 		.ascii	"\001C\000\001\000"
+ 943      00
+ 944              		.section	.bss.s_last_reconfig_tick,"aw",%nobits
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccK0c6Bb.s 			page 24
+
+
+ 945              		.align	2
+ 948              	s_last_reconfig_tick:
+ 949 0000 00000000 		.space	4
+ 950              		.section	.bss.s_ever_connected,"aw",%nobits
+ 953              	s_ever_connected:
+ 954 0000 00       		.space	1
+ 955              		.section	.bss.s_last_valid_tick,"aw",%nobits
+ 956              		.align	2
+ 959              	s_last_valid_tick:
+ 960 0000 00000000 		.space	4
+ 961              		.text
+ 962              	.Letext0:
+ 963              		.file 2 "E:\\STM32\\STM32CubeIDE_1.19.0\\STM32CubeIDE\\plugins\\com.st.stm32cube.ide.mcu.externalt
+ 964              		.file 3 "E:\\STM32\\STM32CubeIDE_1.19.0\\STM32CubeIDE\\plugins\\com.st.stm32cube.ide.mcu.externalt
+ 965              		.file 4 "Modules/ps2_controller.h"
+ 966              		.file 5 "Drivers/CMSIS/Device/ST/STM32F1xx/Include/stm32f103xb.h"
+ 967              		.file 6 "Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_gpio.h"
+ 968              		.file 7 "Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal.h"
+ARM GAS  C:\Users\Rephon\AppData\Local\Temp\ccK0c6Bb.s 			page 25
+
+
+DEFINED SYMBOLS
+                            *ABS*:00000000 ps2_controller.c
+C:\Users\Rephon\AppData\Local\Temp\ccK0c6Bb.s:19     .text.ps2_delay_us:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\ccK0c6Bb.s:24     .text.ps2_delay_us:00000000 ps2_delay_us
+C:\Users\Rephon\AppData\Local\Temp\ccK0c6Bb.s:68     .text.normalize_stick:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\ccK0c6Bb.s:73     .text.normalize_stick:00000000 normalize_stick
+C:\Users\Rephon\AppData\Local\Temp\ccK0c6Bb.s:174    .text.normalize_stick:00000060 $d
+C:\Users\Rephon\AppData\Local\Temp\ccK0c6Bb.s:183    .text.ps2_xfer_byte:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\ccK0c6Bb.s:188    .text.ps2_xfer_byte:00000000 ps2_xfer_byte
+C:\Users\Rephon\AppData\Local\Temp\ccK0c6Bb.s:324    .text.ps2_xfer_byte:0000006c $d
+C:\Users\Rephon\AppData\Local\Temp\ccK0c6Bb.s:329    .text.ps2_send_packet:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\ccK0c6Bb.s:334    .text.ps2_send_packet:00000000 ps2_send_packet
+C:\Users\Rephon\AppData\Local\Temp\ccK0c6Bb.s:443    .text.ps2_send_packet:00000048 $d
+C:\Users\Rephon\AppData\Local\Temp\ccK0c6Bb.s:448    .text.ps2_configure_analog_mode:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\ccK0c6Bb.s:453    .text.ps2_configure_analog_mode:00000000 ps2_configure_analog_mode
+C:\Users\Rephon\AppData\Local\Temp\ccK0c6Bb.s:502    .text.ps2_configure_analog_mode:00000034 $d
+C:\Users\Rephon\AppData\Local\Temp\ccK0c6Bb.s:942    .rodata.cmd_enter_cfg.3:00000000 cmd_enter_cfg.3
+C:\Users\Rephon\AppData\Local\Temp\ccK0c6Bb.s:936    .rodata.cmd_set_analog.2:00000000 cmd_set_analog.2
+C:\Users\Rephon\AppData\Local\Temp\ccK0c6Bb.s:930    .rodata.cmd_exit_cfg.1:00000000 cmd_exit_cfg.1
+C:\Users\Rephon\AppData\Local\Temp\ccK0c6Bb.s:509    .text.PS2_Init:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\ccK0c6Bb.s:515    .text.PS2_Init:00000000 PS2_Init
+C:\Users\Rephon\AppData\Local\Temp\ccK0c6Bb.s:595    .text.PS2_Init:00000048 $d
+C:\Users\Rephon\AppData\Local\Temp\ccK0c6Bb.s:959    .bss.s_last_valid_tick:00000000 s_last_valid_tick
+C:\Users\Rephon\AppData\Local\Temp\ccK0c6Bb.s:953    .bss.s_ever_connected:00000000 s_ever_connected
+C:\Users\Rephon\AppData\Local\Temp\ccK0c6Bb.s:948    .bss.s_last_reconfig_tick:00000000 s_last_reconfig_tick
+C:\Users\Rephon\AppData\Local\Temp\ccK0c6Bb.s:603    .text.PS2_Poll:00000000 $t
+C:\Users\Rephon\AppData\Local\Temp\ccK0c6Bb.s:609    .text.PS2_Poll:00000000 PS2_Poll
+C:\Users\Rephon\AppData\Local\Temp\ccK0c6Bb.s:913    .text.PS2_Poll:0000011c $d
+C:\Users\Rephon\AppData\Local\Temp\ccK0c6Bb.s:924    .rodata.cmd_poll.0:00000000 cmd_poll.0
+C:\Users\Rephon\AppData\Local\Temp\ccK0c6Bb.s:921    .rodata.cmd_poll.0:00000000 $d
+C:\Users\Rephon\AppData\Local\Temp\ccK0c6Bb.s:927    .rodata.cmd_exit_cfg.1:00000000 $d
+C:\Users\Rephon\AppData\Local\Temp\ccK0c6Bb.s:933    .rodata.cmd_set_analog.2:00000000 $d
+C:\Users\Rephon\AppData\Local\Temp\ccK0c6Bb.s:939    .rodata.cmd_enter_cfg.3:00000000 $d
+C:\Users\Rephon\AppData\Local\Temp\ccK0c6Bb.s:945    .bss.s_last_reconfig_tick:00000000 $d
+C:\Users\Rephon\AppData\Local\Temp\ccK0c6Bb.s:954    .bss.s_ever_connected:00000000 $d
+C:\Users\Rephon\AppData\Local\Temp\ccK0c6Bb.s:956    .bss.s_last_valid_tick:00000000 $d
+
+UNDEFINED SYMBOLS
+HAL_GPIO_WritePin
+HAL_GPIO_ReadPin
+HAL_Delay
+HAL_GetTick
